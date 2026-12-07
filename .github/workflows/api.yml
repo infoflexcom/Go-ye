@@ -94,6 +94,13 @@ jobs:
           GRANT ALL ON SCHEMA public TO goye_app;
           SQL
 
+      - name: Diagnose service networking (printed only if a step fails)
+        run: |
+          echo "DATABASE_ADMIN_URL=$DATABASE_ADMIN_URL" | sed 's/:[^:@]*@/:***@/'
+          getent hosts localhost || true
+          (command -v nc && nc -vz localhost 5432) 2>&1 || true
+          PGPASSWORD=postgres psql "host=localhost port=5432 user=postgres dbname=goye" -c 'select version();' 2>&1 | head -n 5 || true
+
       - name: Migrate
         run: npm run db:migrate
 
