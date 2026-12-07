@@ -71,7 +71,20 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.byKey(MemberFormSheet.warningKey), findsOneWidget);
-    expect(find.textContaining('Grace Adeyemi'), findsOneWidget);
+    // The name appears twice once the warning fires: the row on the register
+    // behind the sheet, and the warning that names the duplicate.
+    expect(
+      find.textContaining('Grace Adeyemi'),
+      findsNWidgets(2),
+      reason: 'the register row plus the duplicate warning',
+    );
+    expect(
+      find.descendant(
+        of: find.byKey(MemberFormSheet.warningKey),
+        matching: find.textContaining('Grace Adeyemi'),
+      ),
+      findsOneWidget,
+    );
   });
 
   testWidgets('a unique member is added and the list refreshes', (

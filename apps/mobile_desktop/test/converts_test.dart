@@ -78,11 +78,20 @@ void main() {
       ],
     );
 
+    // The chip strip scrolls horizontally, so scroll it into view first: the
+    // later stages sit off-screen on a phone-width test surface.
+    await tester.scrollUntilVisible(
+      find.widgetWithText(ChoiceChip, 'Baptised'),
+      120,
+      scrollable: find.byType(Scrollable).last,
+    );
     await tester.tap(find.widgetWithText(ChoiceChip, 'Baptised'));
     await tester.pumpAndSettle();
 
-    expect(transport.requestsTo('GET', '/converts').last.query?['stage'],
-        'Baptised');
+    expect(
+      transport.requestsTo('GET', '/converts').last.query?['stage'],
+      'Baptised',
+    );
   });
 
   testWidgets('the form refuses a decision without consent', (tester) async {

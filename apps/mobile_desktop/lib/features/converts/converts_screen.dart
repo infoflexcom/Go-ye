@@ -62,26 +62,33 @@ class ConvertsScreen extends ConsumerWidget {
               ),
               SizedBox(
                 height: 40,
-                child: ListView(
+                // All six stage chips are built, even off-screen: a lazy
+                // horizontal ListView only materialises what fits the viewport,
+                // which hides the later stages from both the user (no scroll
+                // affordance) and a widget test.
+                child: SingleChildScrollView(
                   scrollDirection: Axis.horizontal,
                   padding: const EdgeInsets.symmetric(horizontal: 12),
-                  children: <Widget>[
-                    ChoiceChip(
-                      label: const Text('All stages'),
-                      selected: filter.stage == null,
-                      onSelected: (_) =>
-                          ref.read(convertFilterProvider.notifier).stage(null),
-                    ),
-                    for (final String stage in convertStages) ...<Widget>[
-                      const SizedBox(width: 8),
+                  child: Row(
+                    children: <Widget>[
                       ChoiceChip(
-                        label: Text(stage),
-                        selected: filter.stage == stage,
+                        label: const Text('All stages'),
+                        selected: filter.stage == null,
                         onSelected: (_) =>
-                            ref.read(convertFilterProvider.notifier).stage(stage),
+                            ref.read(convertFilterProvider.notifier).stage(null),
                       ),
+                      for (final String stage in convertStages) ...<Widget>[
+                        const SizedBox(width: 8),
+                        ChoiceChip(
+                          label: Text(stage),
+                          selected: filter.stage == stage,
+                          onSelected: (_) => ref
+                              .read(convertFilterProvider.notifier)
+                              .stage(stage),
+                        ),
+                      ],
                     ],
-                  ],
+                  ),
                 ),
               ),
               const SizedBox(height: 8),

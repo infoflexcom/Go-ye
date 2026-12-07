@@ -217,8 +217,13 @@ void main() {
   });
 
   test('language codes round-trip with the API', () {
+    // The API stores names, a saved preference may hold a BCP-47 tag, and both
+    // have to resolve: 'fr' used to fall through to English.
     expect(GoYeLanguage.fromApiCode('Yoruba'), GoYeLanguage.yo);
     expect(GoYeLanguage.fromApiCode('fr'), GoYeLanguage.fr);
+    expect(GoYeLanguage.fromApiCode('FR'), GoYeLanguage.fr);
+    expect(GoYeLanguage.fromApiCode('yo'), GoYeLanguage.yo);
+    expect(GoYeLanguage.fromApiCode('Pidgin'), GoYeLanguage.pcm);
     expect(GoYeLanguage.fromApiCode(null), GoYeLanguage.en);
     expect(GoYeLanguage.pcm.apiCode, 'Pidgin');
     // Only English and French have framework translations; the others fall back

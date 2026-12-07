@@ -42,9 +42,17 @@ enum GoYeLanguage {
   /// Native label, so the switcher is readable to the person using it.
   final String label;
 
+  /// Reads either the name the API stores (`'Yoruba'`) or the BCP-47 tag a
+  /// device locale or a saved preference may carry (`'yo'`, `'fr'`).
+  ///
+  /// Both spellings reach this method: the API stores names, while the
+  /// preference the switcher writes could be either depending on the build.
   static GoYeLanguage fromApiCode(String? code) {
+    final String needle = (code ?? '').trim().toLowerCase();
+    if (needle.isEmpty) return GoYeLanguage.en;
     for (final GoYeLanguage language in GoYeLanguage.values) {
-      if (language.apiCode.toLowerCase() == (code ?? '').toLowerCase()) {
+      if (language.apiCode.toLowerCase() == needle ||
+          language.tag.toLowerCase() == needle) {
         return language;
       }
     }

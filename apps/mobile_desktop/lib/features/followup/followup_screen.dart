@@ -256,41 +256,13 @@ class _TaskCard extends ConsumerWidget {
   };
 
   Future<void> _complete(BuildContext context, WidgetRef ref) async {
-    final TextEditingController note = TextEditingController();
     final String? outcome = await showDialog<String>(
       context: context,
-      builder: (BuildContext context) => AlertDialog(
-        title: Text('Done: ${task.convertName}'),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: <Widget>[
-            Text(taskKindLabel(task.kind)),
-            const SizedBox(height: 12),
-            TextField(
-              controller: note,
-              autofocus: true,
-              maxLines: 3,
-              decoration: const InputDecoration(
-                labelText: 'What happened?',
-                hintText: 'e.g. Prayed with her, she will come on Sunday',
-                border: OutlineInputBorder(),
-              ),
-            ),
-          ],
-        ),
-        actions: <Widget>[
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(),
-            child: const Text('Cancel'),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.of(context).pop(note.text.trim()),
-            child: const Text('Mark done'),
-          ),
-        ],
+      builder: (BuildContext context) => _OutcomeDialog(
+        title: 'Done: ${task.convertName}',
+        subtitle: taskKindLabel(task.kind),
       ),
     );
-    note.dispose();
     if (outcome == null) return;
     if (outcome.isEmpty) {
       if (context.mounted) {
@@ -452,5 +424,66 @@ class _TaskCard extends ConsumerWidget {
   static String _stamp(DateTime d) {
     String two(int v) => v.toString().padLeft(2, '0');
     return '${two(d.day)}/${two(d.month)}/${d.year} ${two(d.hour)}:${two(d.minute)}';
+  }
+}
+
+/// Asks for the note that closes a follow-up task.
+///
+/// A [StatefulWidget] with its own [TextEditingController] rather than a
+/// controller created next to `showDialog`: the dialog fades out after it pops,
+/// so disposing the controller the moment the future completes tears it down
+/// while a TextField still depends on it ("A TextEditingController was used
+/// after being disposed").
+class _OutcomeDialog extends StatefulWidget {
+  const _OutcomeDialog({required this.title, required this.subtitle});
+
+  final String title;
+  final String subtitle;
+
+  @override
+  State<_OutcomeDialog> createState() => _OutcomeDialogState();
+}
+
+class _OutcomeDialogState extends State<_OutcomeDialog> {
+  final TextEditingController _note = TextEditingController();
+
+  @override
+  void dispose() {
+    _note.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      title: Text(widget.title),
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: <Widget>[
+          Text(widget.subtitle),
+          const SizedBox(height: 12),
+          TextField(
+            controller: _note,
+            autofocus: true,
+            maxLines: 3,
+            decoration: const InputDecoration(
+              labelText: 'What happened?',
+              hintText: 'e.g. Prayed with her, she will come on Sunday',
+              border: OutlineInputBorder(),
+            ),
+          ),
+        ],
+      ),
+      actions: <Widget>[
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(),
+          child: const Text('Cancel'),
+        ),
+        FilledButton(
+          onPressed: () => Navigator.of(context).pop(_note.text.trim()),
+          child: const Text('Mark done'),
+        ),
+      ],
+    );
   }
 }

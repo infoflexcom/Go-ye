@@ -67,27 +67,32 @@ class _TractsScreenState extends ConsumerState<TractsScreen> {
           preferredSize: const Size.fromHeight(46),
           child: SizedBox(
             height: 46,
-            child: ListView(
+            // Built in full rather than lazily: seven chips, and every language
+            // must be reachable by drag, not only the ones that fit on first
+            // paint.
+            child: SingleChildScrollView(
               scrollDirection: Axis.horizontal,
               padding: const EdgeInsets.symmetric(horizontal: 12),
-              children: <Widget>[
-                ChoiceChip(
-                  label: const Text('All languages'),
-                  selected: language == null,
-                  onSelected: (_) =>
-                      ref.read(tractLanguageProvider.notifier).select(null),
-                ),
-                for (final GoYeLanguage l in tractLanguages) ...<Widget>[
-                  const SizedBox(width: 8),
+              child: Row(
+                children: <Widget>[
                   ChoiceChip(
-                    label: Text(l.label),
-                    selected: language == l.apiCode,
-                    onSelected: (_) => ref
-                        .read(tractLanguageProvider.notifier)
-                        .select(l.apiCode),
+                    label: const Text('All languages'),
+                    selected: language == null,
+                    onSelected: (_) =>
+                        ref.read(tractLanguageProvider.notifier).select(null),
                   ),
+                  for (final GoYeLanguage l in tractLanguages) ...<Widget>[
+                    const SizedBox(width: 8),
+                    ChoiceChip(
+                      label: Text(l.label),
+                      selected: language == l.apiCode,
+                      onSelected: (_) => ref
+                          .read(tractLanguageProvider.notifier)
+                          .select(l.apiCode),
+                    ),
+                  ],
                 ],
-              ],
+              ),
             ),
           ),
         ),

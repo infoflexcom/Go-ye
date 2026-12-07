@@ -102,7 +102,13 @@ void main() {
         tasks: <Map<String, Object?>>[taskJson(overdue: true)],
       );
 
-      await tester.tap(find.text('Overdue'));
+      // 'Overdue' labels both the summary pill and the scope segment.
+      await tester.tap(
+        find.descendant(
+          of: find.byType(SegmentedButton<TaskScope>),
+          matching: find.text('Overdue'),
+        ),
+      );
       await tester.pumpAndSettle();
 
       expect(

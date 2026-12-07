@@ -37,9 +37,13 @@ class KpiTile extends StatelessWidget {
           borderRadius: BorderRadius.circular(14),
           border: Border.all(color: color.withValues(alpha: 0.22)),
         ),
+        // Shrink-wrapped: a tile is as tall as its own text (two label lines
+        // plus a footnote at phone widths), and [KpiGrid] stretches the rest of
+        // the row to match.
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           mainAxisAlignment: MainAxisAlignment.center,
+          mainAxisSize: MainAxisSize.min,
           children: <Widget>[
             Row(
               children: <Widget>[
@@ -104,6 +108,12 @@ class KpiTile extends StatelessWidget {
 
 /// A KPI grid that reflows from 2 to 4 columns, so a phone and a Windows window
 /// show the same tiles without a second layout.
+///
+/// Rows of equal-height tiles rather than a [GridView]: the grid gives every
+/// cell the same aspect-ratio height, and a tile whose label wraps to two lines
+/// plus a footnote needs more than that ratio allows — it overflowed by 16 px on
+/// a 360 dp phone. Here the tiles in a row are stretched to the tallest of them
+/// (so the cards stay level) and each row is only as tall as its own content.
 class KpiGrid extends StatelessWidget {
   const KpiGrid({super.key, required this.tiles, this.minTileWidth = 160});
 
@@ -114,18 +124,39 @@ class KpiGrid extends StatelessWidget {
   Widget build(BuildContext context) {
     return LayoutBuilder(
       builder: (BuildContext context, BoxConstraints constraints) {
+        const double gap = 10;
         final int columns = (constraints.maxWidth / minTileWidth)
             .floor()
             .clamp(2, 4);
-        return GridView.count(
-          shrinkWrap: true,
-          physics: const NeverScrollableScrollPhysics(),
-          crossAxisCount: columns,
-          mainAxisSpacing: 10,
-          crossAxisSpacing: 10,
-          childAspectRatio: 1.75,
-          children: tiles,
-        );
+        final List<Widget> rows = <Widget>[];
+        for (int start = 0; start < tiles.length; start += columns) {
+          final List<Widget> row = tiles
+              .skip(start)
+              .take(columns)
+              .toList(growable: false);
+          rows.add(
+            Padding(
+              padding: EdgeInsets.only(top: start == 0 ? 0 : gap),
+              child: IntrinsicHeight(
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: <Widget>[
+                    for (int i = 0; i < row.length; i++) ...<Widget>[
+                      if (i > 0) const SizedBox(width: gap),
+                      Expanded(child: row[i]),
+                    ],
+                    // Keep a short final row aligned with the rows above it.
+                    for (int i = row.length; i < columns; i++) ...<Widget>[
+                      const SizedBox(width: gap),
+                      const Spacer(),
+                    ],
+                  ],
+                ),
+              ),
+            ),
+          );
+        }
+        return Column(mainAxisSize: MainAxisSize.min, children: rows);
       },
     );
   }
