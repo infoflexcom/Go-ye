@@ -151,17 +151,39 @@ Phase 2 is complete and tagged `v0.2`. Await instruction to start **Phase 3 — 
 
 | Check | Result |
 |---|---|
-| `npx jest --config ./test/jest-hierarchy.json --runInBand` | **3 suites / 58 tests passing** |
+| `npx jest --config ./test/jest-hierarchy.json --runInBand` | **3 suites / 62 tests passing** |
 | `npm run test:unit` | **71/71** |
 | `npm run lint`, `npx tsc --noEmit` | clean |
-| `python3 tools/gen_dart_client.py` + `check_dart_client.py` | OK (52 models, 53 operations) |
-| `flutter analyze` / `flutter test` / `flutter build` | CI only — **no Dart SDK is obtainable in this sandbox** |
+| `python3 tools/gen_dart_client.py` + `check_dart_client.py` | OK (52 models, 54 operations) |
+| `flutter analyze --fatal-infos` + `flutter test` | ✅ CI, Flutter 3.47.8 |
+| Android emulator sign-in gate (same account as Windows) | ✅ CI — app-signed-in status line from the device |
+| Windows release build + sign-in gate | ✅ CI |
 
 ### Known gaps still open
 
-- `shell_test.dart`: 4 failures from Phase 3.0 (`NavigationBar destinations.length >= 2`).
-  Fixed in this slice by giving the shell five destinations (four primary + "More");
-  the tests were updated to the new dashboard provider.
-- Windows CI job 47882874988 fails right after `Start PostgreSQL` — needs a CI-side
-  look (service container + `pg_ctl` ordering), not an app change.
 - SQLCipher, ARB localisation and OS Downloads integration are deferred (D-18/D-19/D-23).
+- The client store is not yet path_provider/SQLite: it resolves the app's private
+  directory from `TMPDIR` on mobile and degrades to memory when that directory is
+  not writable.
+
+### Phase 3.0 client gates — what they actually proved (and cost)
+
+All seven workflows are green on this branch. Getting there surfaced defects that
+only a real device or a real PowerShell differ from a jest suite:
+
+| Defect | Why it had never been seen | Fix |
+|---|---|---|
+| Android app crashed before the first frame: the store path was `/goye_data` (the app's cwd is `/`, read-only) | the crash only happens on a device; the sandbox has no emulator | store directory derived from `TMPDIR` on mobile, and an unwritable store falls back to memory instead of killing start-up |
+| Windows sign-in failed with "Cannot reach the server" while the API was healthy | app-side URL used `localhost`, which Windows resolves to IPv6 first, and the probe used IPv6 too | `127.0.0.1` in the gate build; `HOST` env is now honoured by `listen()` |
+| `npm run build` exited 1 on Windows | the build script shelled `mkdir -p && cp`, which is POSIX-only | `apps/api/scripts/copy-migrations.js` (node, cross-platform) |
+| Windows gate failed at `Start PostgreSQL` | the image has no fixed PostgreSQL layout | discover → PATH → choco → throwaway cluster in a temp dir, with per-stage annotations |
+| Windows/emulator jobs probed port 3099 while the API listened on 3000 | the workflow never set the port | `GOYE_API_PORT` → `PORT` for the server, `env PORT=… node` inline (`PORT` alone is a YAML 1.1 boolean key and makes GitHub reject the file) |
+| `openapi.json` drift check could never fail | `write-openapi.ts` joined one `..` too many and wrote `apps/openapi.json` | correct path, regenerated spec, new `GET /dashboards/children` |
+| The Flutter job reported one exception for eight failing tests | the expanded reporter prints the first exception only | `tools/flutter_test_failures.py` publishes the JSON reporter's per-test message |
+
+The sign-in gates no longer click screen coordinates. Both builds compile
+`GOYE_GATE_EMAIL` / `GOYE_GATE_PASSWORD` in (`lib/data/credentials.dart`), sign in
+once after the first frame, and write
+`GOYE_GATE login ok=… status=… unit=… error=…` to the log and to
+`<data dir>/gate-status.txt`; the Android script greps logcat, the Windows script
+reads the status file. A shipped build has no credentials at all.
