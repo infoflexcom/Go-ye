@@ -167,11 +167,8 @@
           }
         },
         "responses": {
-          "200": {
-            "description": "Token revoked; no body."
-          },
           "204": {
-            "description": ""
+            "description": "Token revoked; no body."
           }
         },
         "tags": [

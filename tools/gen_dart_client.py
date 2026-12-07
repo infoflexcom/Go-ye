@@ -332,6 +332,11 @@ def decode_expr(spec: dict | None) -> str | None:
 
 
 def success_code(op: dict) -> int | None:
+    """The status the route actually returns.
+
+    Checked in ascending order: a handler marked @HttpCode(204) has only a 204
+    (an @ApiOkResponse would otherwise add a misleading 200 alongside it).
+    """
     for code in ("200", "201", "202", "204"):
         if code in (op.get("responses") or {}):
             return int(code)

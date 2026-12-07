@@ -116,6 +116,16 @@ describe('API surface (real Postgres)', () => {
       .post('/auth/refresh')
       .send({ refreshToken: 'not-a-token' })
       .expect(401);
+
+    // logout is 204 with no body, and the token it revoked stops working
+    await http()
+      .post('/auth/logout')
+      .send({ refreshToken: rotated.body.refreshToken })
+      .expect(204);
+    await http()
+      .post('/auth/refresh')
+      .send({ refreshToken: rotated.body.refreshToken })
+      .expect(401);
   });
 
   // ---------------------------------------------------------------- org units

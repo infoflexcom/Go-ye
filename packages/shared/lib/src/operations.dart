@@ -107,7 +107,7 @@ extension GoYeApi on ApiClient {
       headers: headers,
       query: null,
       body: body.toJson(),
-      expectStatus: 200,
+      expectStatus: 204,
     ),
       bearerToken: bearerToken,
     );

@@ -10,6 +10,7 @@ Exit code 0 = clean, 1 = problems (printed).
 """
 from __future__ import annotations
 
+import json
 import re
 import sys
 from pathlib import Path
@@ -153,6 +154,21 @@ def main() -> int:
                 # no decoder means the raw JSON is cast to the model type — only
                 # acceptable for dynamic
                 problems.append(f"{fn}: returns {ret} with no decoder")
+
+    # 3b. Every operation must declare exactly one success status, otherwise
+    #     expectStatus is a guess (logout was documented as 200 while returning 204).
+    spec_path = Path("apps/api/openapi.json")
+    if spec_path.exists():
+        spec = json.loads(spec_path.read_text())
+        for path, ops in spec.get("paths", {}).items():
+            for method, op in ops.items():
+                if method not in ("get", "post", "put", "patch", "delete"):
+                    continue
+                codes = [c for c in (op.get("responses") or {}) if str(c).startswith("2")]
+                if len(codes) != 1:
+                    problems.append(
+                        f"{method.upper()} {path}: expected exactly one 2xx response, got {codes}"
+                    )
 
     # 4. Request-body round-trip: toJson keys must be the schema's keys.
     for block in re.split(r"\n(?=class )", models):
