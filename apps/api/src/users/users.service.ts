@@ -7,9 +7,15 @@ import * as bcrypt from 'bcryptjs';
 import { DbService, RequestUser } from '../db/db.service';
 import { CreateUserDto, ListUsersQuery, UpdateUserDto } from './users.dto';
 
-const PUBLIC_FIELDS = `
-  u.id, u.name, u.phone, u.email, u.role, u.org_unit_id, u.language,
-  u.is_active, u.last_login_at, u.created_at
+/**
+ * Column list, parameterised by alias. Reusing one string with
+ * `.replace('u.', 'i.')` broke CTE read-backs ("missing FROM-clause entry for
+ * u"), so the alias is always explicit.
+ */
+const publicFields = (alias: string) => `
+  ${alias}.id, ${alias}.name, ${alias}.phone, ${alias}.email, ${alias}.role,
+  ${alias}.org_unit_id, ${alias}.language, ${alias}.is_active,
+  ${alias}.last_login_at, ${alias}.created_at
 `;
 
 @Injectable()
@@ -19,7 +25,7 @@ export class UsersService {
   async list(user: RequestUser, query: ListUsersQuery) {
     return this.db.asUser(user.id, async (c) => {
       const res = await c.query(
-        `SELECT ${PUBLIC_FIELDS} FROM users u
+        `SELECT ${publicFields('u')} FROM users u
           WHERE ($1::uuid IS NULL OR u.org_unit_id = $1::uuid)
             AND ($2::user_role IS NULL OR u.role = $2::user_role)
           ORDER BY u.name`,
@@ -32,7 +38,7 @@ export class UsersService {
   async get(user: RequestUser, id: string) {
     return this.db.asUser(user.id, async (c) => {
       const res = await c.query(
-        `SELECT ${PUBLIC_FIELDS} FROM users u WHERE u.id = $1`,
+        `SELECT ${publicFields('u')} FROM users u WHERE u.id = $1`,
         [id],
       );
       if (!res.rows[0])
@@ -69,7 +75,7 @@ export class UsersService {
            VALUES ($1,$2,$3,$4,$5,COALESCE($6,'EN'),$7)
            RETURNING *
          )
-         SELECT ${PUBLIC_FIELDS.replace('u.', 'i.')} FROM inserted i`,
+         SELECT ${publicFields('i')} FROM inserted i`,
         [
           dto.name,
           dto.phone ?? null,
@@ -115,7 +121,7 @@ export class UsersService {
       );
       if (!res.rows[0]) throw new NotFoundException('User not found.');
       const row = await c.query(
-        `SELECT ${PUBLIC_FIELDS} FROM users u WHERE u.id = $1`,
+        `SELECT ${publicFields('u')} FROM users u WHERE u.id = $1`,
         [id],
       );
       return row.rows[0];

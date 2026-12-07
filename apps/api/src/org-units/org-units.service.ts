@@ -21,6 +21,32 @@ export interface OrgUnitRow {
   is_active: boolean;
 }
 
+/** Hierarchy is strictly top-down: each level sits exactly one below the last. */
+const LEVELS: OrgLevel[] = [
+  'country',
+  'region',
+  'province',
+  'zone',
+  'area',
+  'parish',
+];
+
+const levelIndex = (level: string): number => LEVELS.indexOf(level as OrgLevel);
+
+/**
+ * The database enforces the same rule (trigger + constraint); checking here first
+ * turns a 400 from Postgres into a message a parish clerk can act on, and stops
+ * the write before it touches the transaction.
+ */
+function assertChildLevel(childLevel: OrgLevel, parentLevel: string): void {
+  if (levelIndex(childLevel) !== levelIndex(parentLevel) + 1) {
+    throw new BadRequestException(
+      `A ${childLevel} must be exactly one level below its parent, and a ` +
+        `${parentLevel} is not its parent.`,
+    );
+  }
+}
+
 const SELECT_COLUMNS = `
   id, parent_id, level, name, code, path::text AS path, address, lat, lng,
   leader_name, leader_phone, is_active
@@ -97,6 +123,15 @@ export class OrgUnitsService {
           'Only a country can be created without a parent.',
         );
       }
+      if (dto.parentId) {
+        const parent = await c.query<{ level: string }>(
+          'SELECT level FROM org_units WHERE id = $1',
+          [dto.parentId],
+        );
+        if (!parent.rows[0])
+          throw new BadRequestException('Parent unit not found.');
+        assertChildLevel(dto.level, parent.rows[0].level);
+      }
       const res = await c.query(
         `INSERT INTO org_units
            (parent_id, level, name, code, address, lat, lng, leader_name, leader_phone)
@@ -164,15 +199,38 @@ export class OrgUnitsService {
     parentId: string | null,
   ): Promise<OrgUnitRow> {
     return this.db.asUser(user.id, async (c) => {
-      const current = await c.query<{ level: OrgLevel }>(
-        'SELECT level FROM org_units WHERE id = $1',
+      const current = await c.query<{ level: OrgLevel; path: string }>(
+        'SELECT level, path::text AS path FROM org_units WHERE id = $1',
         [id],
       );
       if (!current.rows[0]) throw new NotFoundException('Org unit not found.');
-      if (current.rows[0].level === 'country' && parentId !== null) {
+      if (current.rows[0].level === 'country') {
         throw new BadRequestException(
           'A country is a root unit and cannot be moved.',
         );
+      }
+      if (parentId === id) {
+        throw new BadRequestException('A unit cannot be its own parent.');
+      }
+
+      if (parentId) {
+        const parent = await c.query<{ level: string; path: string }>(
+          'SELECT level, path::text AS path FROM org_units WHERE id = $1',
+          [parentId],
+        );
+        if (!parent.rows[0])
+          throw new BadRequestException('New parent not found.');
+        assertChildLevel(current.rows[0].level, parent.rows[0].level);
+        // Moving a unit under its own descendant would detach the subtree from
+        // the tree; ltree cannot express the resulting cycle.
+        if (parent.rows[0].path.startsWith(`${current.rows[0].path}.`)) {
+          throw new BadRequestException(
+            'A unit cannot be moved under its own descendant.',
+          );
+        }
+      } else {
+        // A country is the only root; it can never be detached (checked above).
+        throw new BadRequestException('Only a country can be a root unit.');
       }
 
       const res = await c.query(

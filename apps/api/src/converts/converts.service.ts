@@ -232,6 +232,18 @@ export class ConvertsService {
         );
       }
 
+      // Promotion is one-way and one-time: a second click must not duplicate the
+      // person in the member register.
+      const already = await c.query<{ id: string }>(
+        'SELECT id FROM members WHERE promoted_from_convert_id = $1',
+        [id],
+      );
+      if (already.rows[0]) {
+        throw new BadRequestException(
+          'This convert has already been promoted to a member.',
+        );
+      }
+
       const res = await c.query(
         `INSERT INTO members
            (full_name, phone, gender, address, department, marital_status,
