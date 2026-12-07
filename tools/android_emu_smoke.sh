@@ -27,7 +27,7 @@ trace_run adb wait-for-device
 trace_run adb devices
 trace_run ls -la build/app/outputs/flutter-apk/
 trace_run adb install -r "$APK"
-trace_run adb shell pm list packages
+trace_run adb shell pm list packages "$PKG"
 trace_run adb shell am start -n "$PKG/.MainActivity"
 
 focused=0
@@ -42,9 +42,10 @@ while [ "$i" -lt 24 ]; do
   fi
 done
 
-trace_run adb shell dumpsys window
-trace_run adb shell ps -A
-trace_run adb logcat -d -b crash -t 60
+adb shell dumpsys window 2>>"$TRACE" | grep -E "mCurrentFocus|mFocusedApp" >> "$TRACE" 2>&1
+adb shell ps -A 2>>"$TRACE" | grep -i infoflex >> "$TRACE" 2>&1
+adb logcat -d -b crash -t 40 >> "$TRACE" 2>&1
+adb logcat -d -t 500 2>>"$TRACE" | grep -iE "flutter|infoflex|AndroidRuntime|E/" | tail -n 40 >> "$TRACE" 2>&1
 mkdir -p build/screenshots
 adb exec-out screencap -p > "$SHOT" 2>>"$TRACE"
 size=$(stat -c%s "$SHOT" 2>/dev/null || echo 0)
