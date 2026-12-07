@@ -5,10 +5,12 @@ on:
     branches: [main, 'arena/**']
     paths:
       - 'apps/mobile_desktop/**'
+      - 'tools/windows_login_gate.ps1'
       - '.github/workflows/windows.yml'
   pull_request:
     paths:
       - 'apps/mobile_desktop/**'
+      - 'tools/windows_login_gate.ps1'
       - '.github/workflows/windows.yml'
   workflow_dispatch:
 
