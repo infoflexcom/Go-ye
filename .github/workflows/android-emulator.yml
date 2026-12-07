@@ -45,6 +45,11 @@ jobs:
     env:
       FLUTTER_VERSION: '3.47.8'
       API_LEVEL: '34'
+      # The API listens on PORT (default 3000). Every probe and the APK's
+      # GOYE_API_URL below agree on 3099, so the port is pinned here rather than
+      # assumed: the run that failed had a perfectly healthy API on :3000 while
+      # the job polled :3099 until it gave up.
+      PORT: '3099'
       DATABASE_URL: postgresql://goye_app:goye_app@localhost:5432/goye
       DATABASE_ADMIN_URL: postgresql://postgres:postgres@localhost:5432/goye
       JWT_SECRET: ci-jwt-secret-for-the-shell-gate
