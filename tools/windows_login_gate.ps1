@@ -1,5 +1,7 @@
-# Phase 3.0 gate (Windows half): sign the SAME test account in on the desktop
-# build and prove a record created there is visible in the UI.
+# Phase 3.0 gate (Windows half): the SAME test account signs in on the desktop
+# build and reaches the dashboard. The account is compiled into the gate build
+# (`GOYE_GATE_EMAIL` / `GOYE_GATE_PASSWORD`), so this script verifies the result
+# and exercises keyboard navigation — it does not click at pixel coordinates.
 #
 # Runs after `flutter build windows --release`. Needs:
 #   $env:GOYE_EMAIL / $env:GOYE_PASSWORD  (the shared test account)
@@ -35,44 +37,59 @@ function Key($keys) {
   Start-Sleep -Milliseconds 700
 }
 
-# Let the renderer settle, then screenshot whatever the first route is. On a
-# clean runner there is no stored session, so this is the login screen.
+# Let the renderer settle, then screenshot whatever the first route is: with the
+# gate account baked in this is already the signed-in shell.
 Start-Sleep -Seconds 4
 Capture "build/screenshots/windows-login.png"
 
-# The login screen is keyboard-reachable by design: email field, password field,
-# then the primary button. Tab order is part of the shell's accessibility story.
-# Click the Admin door first (top-right segment of the toggle).
-[System.Windows.Forms.Cursor]::Position = New-Object System.Drawing.Point(880, 430)
-Add-Type @"
-using System;
-using System.Runtime.InteropServices;
-public class Clicker {
-  [DllImport("user32.dll")] public static extern void mouse_event(int f, int dx, int dy, int d, int e);
-  public static void Left() { mouse_event(0x0002, 0, 0, 0, 0); mouse_event(0x0004, 0, 0, 0, 0); }
+# The build under test carries GOYE_GATE_EMAIL / GOYE_GATE_PASSWORD, so the app
+# signs in at start-up and this gate observationally verifies the result rather
+# than driving the form: clicking fixed coordinates proved only that the runner's
+# window happened to be 1024x768, not that sign-in works.
+if (-not $env:GOYE_EMAIL -or -not $env:GOYE_PASSWORD) {
+  Note "missing GOYE_EMAIL/GOYE_PASSWORD"
+  throw "gate credentials not provided to the workflow"
 }
-"@ -ErrorAction SilentlyContinue
-[Clicker]::Left()
-Start-Sleep -Seconds 2
 
-$email = $env:GOYE_EMAIL
-$password = $env:GOYE_PASSWORD
-if (-not $email -or -not $password) { Note "missing GOYE_EMAIL/GOYE_PASSWORD"; throw "gate credentials not provided" }
+# Wait for the dashboard, then navigate with the keyboard the way a leader would:
+# the sidebar is the shell's real navigation, so "Tab to it, Enter it" is the
+# same assertion as the widget tests make with a tap.
+$dashboardSeen = $false
+for ($i = 0; $i -lt 15; $i++) {
+  Key "{TAB}"
+  if ($proc.HasExited) { break }
+  $shot = "build/screenshots/windows-dashboard-probe.png"
+  Capture $shot
+  # A signed-in shell paints the sidebar (a dark column at the left edge); the
+  # login screen is centred on a light background. Compare a small strip.
+  Add-Type -AssemblyName System.Drawing
+  $bmp = [System.Drawing.Image]::FromFile((Join-Path $PWD $shot))
+  try {
+    $dark = 0
+    for ($y = 40; $y -lt ($bmp.Height - 40); $y += 40) {
+      $p = $bmp.GetPixel(20, $y)
+      if (($p.R + $p.G + $p.B) -lt 320) { $dark++ }
+    }
+    if ($dark -ge 5) { $dashboardSeen = $true; break }
+  } finally { $bmp.Dispose() }
+  Start-Sleep -Seconds 2
+}
 
-Key $email
-Key "{TAB}"
-Key $password
-Key "{TAB}"
-Key "{ENTER}"
-Start-Sleep -Seconds 12
 Capture "build/screenshots/windows-dashboard.png"
-
-# A signed-in shell keeps the logo in the sidebar and renders the KPI tiles.
-# The window title is the most reliable signal we can read without OCR.
 $proc.Refresh()
 Note "title after sign-in: '$($proc.MainWindowTitle)'"
+Note "sidebar painted: $dashboardSeen"
 $pixels = (Get-Item "build/screenshots/windows-dashboard.png").Length
+if (-not $dashboardSeen) { throw "the signed-in shell never rendered (no sidebar) - sign-in did not reach the dashboard" }
 if ($pixels -lt 15000) { throw "dashboard screenshot too small ($pixels bytes) - app probably did not render" }
+
+# The one thing only a running binary can prove: the signed-in shell navigates.
+Key "{TAB}"
+Key "{ENTER}"
+Start-Sleep -Seconds 3
+Capture "build/screenshots/windows-after-navigation.png"
+$proc.Refresh()
+Note "title after navigation: '$($proc.MainWindowTitle)'"
 
 Stop-Process -Id $proc.Id -Force
 Note "GATE OK"

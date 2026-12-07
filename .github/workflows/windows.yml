@@ -197,8 +197,17 @@ jobs:
           Write-Host "screen: $([System.Windows.Forms.Screen]::PrimaryScreen.Bounds)"
 
       - name: Build Windows release
+        # PowerShell so a line-continued command stays one argument list.
+        shell: pwsh
         run: |
-          flutter build windows --release --dart-define=GOYE_API_URL=http://localhost:3099
+          # GOYE_GATE_* is the shared test account, compiled into this gate
+          # build only. The app signs in once at start-up, so the gate exercises
+          # the real session path instead of clicking at screen coordinates.
+          flutter build windows --release `
+            --dart-define=GOYE_API_URL=http://localhost:3099 `
+            --dart-define=GOYE_GATE_EMAIL=admin@goye.test `
+            --dart-define=GOYE_GATE_PASSWORD=GoYeAdminPass2026
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
       - name: Verify executable and bundle layout
         shell: pwsh

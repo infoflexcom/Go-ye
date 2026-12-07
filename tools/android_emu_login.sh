@@ -7,6 +7,11 @@
 #
 # Drives the app with `adb shell input` and verifies success by reading the
 # Flutter accessibility tree, then screenshots the signed-in dashboard.
+#
+# Every step POLLS for the label it needs instead of sleeping a fixed time: the
+# first emulator run failed because the tree took longer to expose the login
+# screen than the script's 12 s sleep, so "Admin" was never on screen when the
+# tap fired and the whole sequence typed into nothing.
 set -u
 
 TRACE="build/screenshots/login-trace.txt"
@@ -24,17 +29,22 @@ step() {
   printf 'rc=%s\n' "$?" >> "$TRACE"
 }
 
-# Flutter renders to a single Android view, so input commands need a tap on a
-# widget: dump the semantics tree, find the label, tap its centre.
-tap_label() {
-  local label="$1"
+# Pull the current accessibility tree into build/screenshots/ui.xml.
+dump_tree() {
   adb shell uiautomator dump /sdcard/ui.xml >> "$TRACE" 2>&1
   adb pull /sdcard/ui.xml build/screenshots/ui.xml >> "$TRACE" 2>&1
-  local bounds
-  bounds=$(python3 - "$label" << 'PY'
+}
+
+# Bounds (x y) of the first node whose dump mentions $1, case-insensitively.
+# Empty when the label is not on screen.
+label_bounds() {
+  python3 - "$1" << 'PY'
 import re, sys
 label = sys.argv[1].lower()
-text = open('build/screenshots/ui.xml', encoding='utf-8', errors='ignore').read()
+try:
+    text = open('build/screenshots/ui.xml', encoding='utf-8', errors='ignore').read()
+except OSError:
+    sys.exit(0)
 for m in re.finditer(r'<node[^>]*>', text):
     node = m.group(0)
     if label in node.lower():
@@ -44,11 +54,30 @@ for m in re.finditer(r'<node[^>]*>', text):
             print((x1 + x2) // 2, (y1 + y2) // 2)
             break
 PY
-)
-  if [ -z "$bounds" ]; then
-    printf 'label not found: %s\n' "$label" >> "$TRACE"
-    return 1
-  fi
+}
+
+# wait_label <label> <timeout-seconds>: 0 when the label appears.
+wait_label() {
+  local label="$1" timeout="${2:-60}" waited=0 bounds
+  while [ "$waited" -lt "$timeout" ]; do
+    dump_tree
+    bounds=$(label_bounds "$label")
+    if [ -n "$bounds" ]; then
+      printf 'found %s at %s after %ss\n' "$label" "$bounds" "$waited" >> "$TRACE"
+      return 0
+    fi
+    sleep 3
+    waited=$((waited + 3))
+  done
+  printf 'label never appeared: %s (%ss)\n' "$label" "$timeout" >> "$TRACE"
+  return 1
+}
+
+tap_label() {
+  local label="$1" bounds
+  wait_label "$label" "${2:-60}" || return 1
+  bounds=$(label_bounds "$label")
+  [ -z "$bounds" ] && return 1
   adb shell input tap $bounds >> "$TRACE" 2>&1
   sleep 1
 }
@@ -58,37 +87,56 @@ type_text() { adb shell input text "$1" >> "$TRACE" 2>&1; sleep 1; }
 step adb wait-for-device
 step adb install -r "$APK"
 step adb shell am start -n "$PKG/.MainActivity"
-sleep 12
 
-# Admin door -> email + password. The login screen is the first route when no
-# session is stored, which is the case on a fresh install.
-tap_label 'Admin' || true
-sleep 2
-tap_label 'Email' || true
-type_text "$EMAIL"
-tap_label 'Password' || true
-type_text "$PASSWORD"
-adb shell input keyevent 111 >> "$TRACE" 2>&1   # ESC closes the soft keyboard
-sleep 1
-tap_label 'Sign in' || true
-sleep 10
+# The login screen is the first route when no session is stored, which is the
+# case on a fresh install. Give the first frame up to 90 s: a cold debug build on
+# a KVM-less fallback emulator is slow.
+if ! wait_label 'Phone OTP' 90 && ! wait_label 'Admin' 30; then
+  adb exec-out screencap -p > "build/screenshots/android-login-missing.png" 2>>"$TRACE"
+  printf 'the login screen never rendered\n' >> "$TRACE"
+  cat "$TRACE"
+  echo 'GOYE_ANDROID_LOGIN_FAIL: the login screen never rendered'
+  exit 1
+fi
 
-adb shell uiautomator dump /sdcard/ui.xml >> "$TRACE" 2>&1
+# Admin door -> email + password.
+if tap_label 'Admin' 60; then
+  wait_label 'Email' 30 || true
+  tap_label 'Email' 30 || true
+  type_text "$EMAIL"
+  tap_label 'Password' 30 || true
+  type_text "$PASSWORD"
+  adb shell input keyevent 111 >> "$TRACE" 2>&1   # ESC closes the soft keyboard
+  sleep 1
+  tap_label 'Sign in' 30 || true
+fi
+
+# The dashboard proves the whole path: login -> token -> /dashboards/me.
+signed_in=0
+waited=0
+while [ "$waited" -lt 45 ]; do
+  dump_tree
+  if grep -qi 'dashboard' build/screenshots/ui.xml; then
+    signed_in=1
+    break
+  fi
+  sleep 3
+  waited=$((waited + 3))
+done
+
 adb pull /sdcard/ui.xml build/screenshots/ui-after-login.xml >> "$TRACE" 2>&1
 adb exec-out screencap -p > "$SHOT" 2>>"$TRACE"
 size=$(stat -c%s "$SHOT" 2>/dev/null || echo 0)
 
-if grep -qi 'dashboard' build/screenshots/ui-after-login.xml; then
+if [ "$signed_in" -eq 1 ]; then
   printf 'signed in: dashboard visible\n' >> "$TRACE"
-  ok=1
 else
-  printf 'signed in: dashboard NOT visible\n' >> "$TRACE"
-  ok=0
+  printf 'signed in: dashboard NOT visible after %ss\n' "$waited" >> "$TRACE"
 fi
 printf 'screenshot bytes=%s\n' "$size" >> "$TRACE"
 cat "$TRACE"
 
-if [ "$ok" -ne 1 ]; then
+if [ "$signed_in" -ne 1 ]; then
   echo "GOYE_ANDROID_LOGIN_FAIL: the dashboard was never reached"
   exit 1
 fi

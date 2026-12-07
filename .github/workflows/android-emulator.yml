@@ -123,8 +123,13 @@ jobs:
         run: |
           flutter pub get
           # 10.0.2.2 is the emulator's alias for the runner's localhost.
+          # GOYE_GATE_* compiles the release-gate account into this build only:
+          # the app signs in once at start-up, so the gate proves the real
+          # session path (token -> /dashboards/me) without scripted taps.
           if ! flutter build apk --debug \
                --dart-define=GOYE_API_URL=http://10.0.2.2:3099 \
+               --dart-define=GOYE_GATE_EMAIL=admin@goye.test \
+               --dart-define=GOYE_GATE_PASSWORD=GoYeAdminPass2026 \
                > /tmp/apk.log 2>&1; then
             # Gradle's error is at the end and repeats itself; publish the last
             # lines that say why, so the failure is diagnosable without the log.

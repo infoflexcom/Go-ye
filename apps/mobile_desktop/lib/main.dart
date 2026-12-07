@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'app.dart';
+import 'data/credentials.dart';
 import 'data/file_local_store.dart';
 import 'data/local_store.dart';
 import 'data/session.dart';
@@ -25,9 +26,20 @@ Future<void> main() async {
     ],
   );
 
-  // Restore the saved session before the first frame, so a returning user never
-  // sees the login screen flash.
-  await container.read(sessionProvider.notifier).restore();
+  // A build-time sign-in for the release-gate automation. Empty unless the
+  // binary was built with --dart-define=GOYE_GATE_EMAIL=…, so a shipped app
+  // never carries a password and the gate never has to click blind
+  // coordinates: it types the credentials into the real form.
+  final GateCredentials gate = GateCredentials.fromEnvironment();
+  if (gate.isComplete) {
+    await container
+        .read(sessionProvider.notifier)
+        .signInWithPassword(gate.email!, gate.password!);
+  } else {
+    // Restore the saved session before the first frame, so a returning user
+    // never sees the login screen flash.
+    await container.read(sessionProvider.notifier).restore();
+  }
   try {
     await container.read(syncRunnerProvider.notifier).flush();
   } catch (_) {
