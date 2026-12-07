@@ -49,10 +49,17 @@ jobs:
       - name: Build debug APK
         run: flutter build apk --debug
 
+      - name: Verify APK exists
+        run: |
+          ls -la build/app/outputs/flutter-apk/
+          test -f build/app/outputs/flutter-apk/app-debug.apk
+
+      # NOTE: `defaults.run.working-directory` does not apply to `uses:` steps,
+      # so artifact paths must be repo-root relative.
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
           name: goye-android-debug-apk
-          path: build/app/outputs/flutter-apk/app-debug.apk
+          path: apps/mobile_desktop/build/app/outputs/flutter-apk/app-debug.apk
           if-no-files-found: error
           retention-days: 14
