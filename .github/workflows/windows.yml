@@ -163,7 +163,10 @@ jobs:
           # migration failure look identical when the step's output is read
           # through annotations, and both stop the job before the gate.
           npm ci
-          if ($LASTEXITCODE -ne 0) { throw 'npm ci failed' }
+          if ($LASTEXITCODE -ne 0) {
+            Write-Host "::error title=API dependencies failed::npm ci exited $LASTEXITCODE"
+            exit 1
+          }
           npm run db:migrate
           if ($LASTEXITCODE -ne 0) {
             Write-Host "::error title=database migration failed::db:migrate exited $LASTEXITCODE"
@@ -175,7 +178,10 @@ jobs:
             exit 1
           }
           npm run build
-          if ($LASTEXITCODE -ne 0) { throw 'nest build failed' }
+          if ($LASTEXITCODE -ne 0) {
+            Write-Host "::error title=API build failed::nest build exited $LASTEXITCODE"
+            exit 1
+          }
           $env:PORT = if ($env:GOYE_API_PORT) { $env:GOYE_API_PORT } else { '3099' }
           Start-Process -FilePath "node" -ArgumentList "dist/main.js" `
             -RedirectStandardOutput "$env:RUNNER_TEMP\api-out.log" `

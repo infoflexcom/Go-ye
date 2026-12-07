@@ -87,6 +87,10 @@ type_text() { adb shell input text "$1" >> "$TRACE" 2>&1; sleep 1; }
 step adb wait-for-device
 step adb install -r "$APK"
 step adb shell am start -n "$PKG/.MainActivity"
+# A debug APK that dies during start-up leaves the launcher on screen and no
+# trace of its own; `adb logcat -d` after the fact has usually scrolled past it.
+# Clear the buffer first, so the dump below is only this launch.
+adb logcat -c >> "$TRACE" 2>&1
 
 # The authoritative signal is the line the app prints once the gate build has
 # signed in (see lib/main.dart). Accessibility labels are a nicer screenshot but
@@ -110,7 +114,7 @@ wait_gate_line() {
   return 2
 }
 
-wait_gate_line 240
+wait_gate_line "${GATE_TIMEOUT:-240}"
 gate_rc=$?
 
 if [ "$gate_rc" -ne 0 ]; then
@@ -120,7 +124,12 @@ if [ "$gate_rc" -ne 0 ]; then
   printf 'gate result rc=%s\n' "$gate_rc" >> "$TRACE"
   cat "$TRACE"
   why=$(grep -a 'GOYE_GATE ' "build/screenshots/logcat.txt" | tail -n 2 | tr '\n' ' ')
-  echo "::error title=Android login gate::${why:-no GOYE_GATE line: the app did not finish signing in}"
+  if [ -z "$why" ]; then
+    # Nothing of ours printed: the app itself failed. Surface its own words.
+    why=$(grep -aE 'FATAL|AndroidRuntime|flutter|GoYe|goye' "build/screenshots/logcat.txt" \
+      | tail -n 12 | tr '\n' '~' | cut -c1-1500)
+  fi
+  echo "::error title=Android login gate::${why:-the app printed nothing and did not sign in}"
   exit 1
 fi
 

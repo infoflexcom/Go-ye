@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
@@ -32,7 +33,12 @@ Future<void> main() async {
   // coordinates.
   final GateCredentials gate = GateCredentials.fromEnvironment();
   if (gate.isComplete) {
-    await _gateSignIn(container, gate);
+    // Deliberately NOT awaited before the first frame: with no network the
+    // request would sit on its socket and the app would show nothing at all
+    // (the blank screen the emulator gate photographed). The frame paints, the
+    // router shows the login screen, and the dashboard appears when the session
+    // lands.
+    unawaited(_gateSignIn(container, gate));
   } else {
     // Restore the saved session before the first frame, so a returning user
     // never sees the login screen flash.
@@ -94,7 +100,11 @@ Future<void> _gateSignIn(
   try {
     ok = await container
         .read(sessionProvider.notifier)
-        .signInWithPassword(gate.email!, gate.password!);
+        .signInWithPassword(gate.email!, gate.password!)
+        .timeout(
+          const Duration(seconds: 90),
+          onTimeout: () => throw TimeoutException('sign-in timed out'),
+        );
   } catch (e) {
     // A missing plugin, a refused socket: report it instead of dying silently.
     failure = e.toString();
