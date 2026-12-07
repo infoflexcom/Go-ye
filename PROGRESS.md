@@ -102,7 +102,11 @@ the app under test read different databases; and the generator emitted
 
 ## Failing tests
 
-None. `npm run test:unit` 71/71, `npm run test:hierarchy` 34/34 (real Postgres), `npm run test:cov` meets its thresholds. Phase 1 workflows remain green on `arena/152eb11a-go-ye` (iOS intentionally stubbed, not a gate).
+None. `npm run test:unit` 71/71, the hierarchy suite 60/60 on real Postgres
+(3 suites), and every client workflow is green on `b4b2179`
+(API, OpenAPI + Dart client, Docker, Flutter analyze/test, Android debug,
+Android emulator sign-in, Windows release + sign-in gate). The iOS workflow
+remains an intentional stub: it cannot run without a macOS runner.
 
 ## Known issues / carried forward
 
@@ -112,7 +116,10 @@ None. `npm run test:unit` 71/71, `npm run test:hierarchy` 34/34 (real Postgres),
 - **Dart client compiled only in CI.** The sandbox cannot reach `pub.dev` or a Dart SDK download host, so `dart analyze` runs in `.github/workflows/openapi-client.yml`; locally the generated code is checked structurally by `tools/check_dart_client.py`. If CI and local ever disagree, CI is the authority. `apps/api/openapi.json` is committed (it is the published contract the client is generated from and CI drift-checks it).
 - **Privileged DB role.** Migrations and the seed run as `DATABASE_ADMIN_URL` (owner) because `goye_app` is `NOSUPERUSER NOBYPASSRLS` and has no `CREATE` on `public`. The API itself always connects as `goye_app`, so RLS is genuinely in force.
 - **Nest Swagger needs compiled metadata.** `npm run openapi` boots the built app; the tsx/ts-jest transpile path does not emit the decorator metadata DTOs need, so generating from source fails with "circular dependency detected". Always generate from `dist`.
-- **Unused route surface.** `followup_tasks` / `followup_logs` / `tracts` / `tract_shares` have tables and RLS but no endpoints yet — they arrive in Phase 3.
+- **Route surface.** Every table now has endpoints (`/followup/*`, `/tracts/*`,
+  `/tracts/{id}/share`, `/t/{token}`) except `audit_logs`, `sync_events` and
+  `unit_stats`, which are written by triggers/jobs and read through the
+  dashboard aggregates.
 - **Mock SMS only.** Codes are printed to the API log; Twilio/Termii land in Phase 4 behind the same `SmsProvider` interface.
 - Sandbox cannot reach pub.dev / storage.googleapis.com, so Flutter runs only in CI; local Windows/Android runs were verified through GitHub Actions.
 
