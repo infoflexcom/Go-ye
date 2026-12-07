@@ -51,10 +51,14 @@ class ImportMembersQuery {
 }
 
 class ImportMembersResultModel {
-  @ApiProperty({ example: 42 })
+  @ApiProperty({ type: 'integer', example: 42 })
   created: number;
 
-  @ApiProperty({ example: 3, description: 'Rows whose phone already existed' })
+  @ApiProperty({
+    type: 'integer',
+    example: 3,
+    description: 'Rows whose phone already existed',
+  })
   duplicates: number;
 
   @ApiProperty({
@@ -143,7 +147,9 @@ export class MembersController {
   @Post('import')
   @HttpCode(200)
   @UseInterceptors(FileInterceptor('file'))
-  @ApiConsumes('multipart/form-data', 'text/csv')
+  // Multipart for browsers/apps that upload a file, plus the JSON form the
+  // Windows and mobile clients use (`{csv: "..."}`) — one transport everywhere.
+  @ApiConsumes('application/json', 'multipart/form-data', 'text/csv')
   @ApiOperation({
     summary:
       'Import members from a CSV (Excel: "Save as CSV"). Rows are validated individually; duplicate phones are warnings.',
@@ -151,7 +157,14 @@ export class MembersController {
   @ApiBody({
     schema: {
       type: 'object',
-      properties: { file: { type: 'string', format: 'binary' } },
+      properties: {
+        file: { type: 'string', format: 'binary' },
+        csv: {
+          type: 'string',
+          description:
+            'Raw CSV text, for clients that post JSON instead of a file upload',
+        },
+      },
     },
   })
   @ApiOkResponse({ type: ImportMembersResultModel })

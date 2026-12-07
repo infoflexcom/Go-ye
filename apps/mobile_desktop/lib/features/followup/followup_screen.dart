@@ -1,0 +1,456 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:goye_api/goye_api.dart';
+
+import '../../common/ui_states.dart';
+import '../../theme/app_theme.dart';
+import 'followup_repository.dart';
+
+/// 3.5 — the "Today" screen.
+///
+/// A follow-up worker opens this and sees only what they must do now: due today,
+/// then what is already late. Completing a task requires an outcome note,
+/// because that note is the hand-over to the next person in the ladder.
+class FollowupScreen extends ConsumerStatefulWidget {
+  const FollowupScreen({super.key});
+
+  static const Key todayTabKey = Key('followup-today');
+  static const Key overdueTabKey = Key('followup-overdue');
+  static const Key listKey = Key('followup-list');
+  static const Key mineToggleKey = Key('followup-mine');
+  static const Key escalateKey = Key('followup-escalate');
+
+  @override
+  ConsumerState<FollowupScreen> createState() => _FollowupScreenState();
+}
+
+class _FollowupScreenState extends ConsumerState<FollowupScreen> {
+  /// Runs the same escalation pass the BullMQ worker runs on a schedule. It is
+  /// idempotent and one step per overdue task: worker > pastor > area leader,
+  /// then it stops (a task nobody owns must not loop forever).
+  Future<void> _escalate(BuildContext context, WidgetRef ref) async {
+    try {
+      final Map<String, dynamic> result = await ref
+          .read(followupRepositoryProvider)
+          .escalate();
+      ref.invalidate(tasksProvider);
+      ref.invalidate(followupSummaryProvider);
+      if (context.mounted) {
+        final Object? escalated =
+            result['escalated'] ?? result['updated'] ?? result['count'];
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              escalated == null
+                  ? 'Escalation pass finished.'
+                  : 'Escalated $escalated reminder(s).',
+            ),
+          ),
+        );
+      }
+    } on ApiException catch (e) {
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(e.message)),
+        );
+      }
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final TaskScope scope = ref.watch(taskScopeProvider);
+    final bool mine = ref.watch(taskAssigneeProvider);
+    final AsyncValue<List<TaskRow>> tasks = ref.watch(tasksProvider);
+    final AsyncValue<FollowupSummaryModel> summary = ref.watch(
+      followupSummaryProvider,
+    );
+
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text('Follow-Up'),
+        actions: <Widget>[
+          IconButton(
+            key: FollowupScreen.escalateKey,
+            tooltip: 'Escalate overdue reminders now',
+            onPressed: () => _escalate(context, ref),
+            icon: const Icon(Icons.escalator_warning_outlined),
+          ),
+          IconButton(
+            key: FollowupScreen.mineToggleKey,
+            tooltip: mine ? 'Showing my tasks' : 'Showing the whole unit',
+            onPressed: () =>
+                ref.read(taskAssigneeProvider.notifier).setMine(!mine),
+            icon: Icon(
+              mine ? Icons.person_outline : Icons.groups_outlined,
+              color: mine ? GoYeColors.navy : GoYeColors.green,
+            ),
+          ),
+        ],
+        bottom: PreferredSize(
+          preferredSize: const Size.fromHeight(52),
+          child: Column(
+            children: <Widget>[
+              SegmentedButton<TaskScope>(
+                segments: <ButtonSegment<TaskScope>>[
+                  ButtonSegment<TaskScope>(
+                    value: TaskScope.today,
+                    label: const Text('Today'),
+                    icon: const Icon(Icons.today_outlined, size: 18),
+                  ),
+                  ButtonSegment<TaskScope>(
+                    value: TaskScope.overdue,
+                    label: const Text('Overdue'),
+                    icon: const Icon(Icons.schedule_outlined, size: 18),
+                  ),
+                  ButtonSegment<TaskScope>(
+                    value: TaskScope.all,
+                    label: const Text('All'),
+                    icon: const Icon(Icons.list_alt, size: 18),
+                  ),
+                ],
+                selected: <TaskScope>{scope},
+                showSelectedIcon: false,
+                onSelectionChanged: (Set<TaskScope> s) =>
+                    ref.read(taskScopeProvider.notifier).select(s.first),
+              ),
+              const SizedBox(height: 6),
+            ],
+          ),
+        ),
+      ),
+      body: Column(
+        children: <Widget>[
+          summary.maybeWhen(
+            data: (FollowupSummaryModel s) => _SummaryStrip(summary: s),
+            orElse: () => const SizedBox.shrink(),
+          ),
+          Expanded(
+            child: tasks.when(
+              loading: () => const LoadingState(message: 'Loading reminders…'),
+              error: (Object e, StackTrace _) => ErrorState(
+                message: e is ApiException
+                    ? e.message
+                    : 'Could not load your reminders.',
+                onRetry: () => ref.invalidate(tasksProvider),
+              ),
+              data: (List<TaskRow> rows) {
+                if (rows.isEmpty) {
+                  return EmptyState(
+                    key: scope == TaskScope.overdue
+                        ? FollowupScreen.overdueTabKey
+                        : FollowupScreen.todayTabKey,
+                    title: scope == TaskScope.overdue
+                        ? 'Nothing is overdue'
+                        : 'Nothing due right now',
+                    message: scope == TaskScope.overdue
+                        ? 'Every reminder is on time. That is the goal.'
+                        : 'Registering a convert creates the Day 1, 3, 7 and '
+                              'weekly reminders automatically.',
+                    icon: Icons.task_alt,
+                  );
+                }
+                return RefreshIndicator(
+                  onRefresh: () async {
+                    ref.invalidate(tasksProvider);
+                    ref.invalidate(followupSummaryProvider);
+                  },
+                  child: ListView.separated(
+                    key: FollowupScreen.listKey,
+                    padding: const EdgeInsets.fromLTRB(12, 12, 12, 24),
+                    itemCount: rows.length,
+                    separatorBuilder: (_, __) => const SizedBox(height: 8),
+                    itemBuilder: (BuildContext context, int i) => _TaskCard(
+                      task: rows[i],
+                      onCompleted: () {
+                        ref.invalidate(tasksProvider);
+                        ref.invalidate(followupSummaryProvider);
+                      },
+                    ),
+                  ),
+                );
+              },
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _SummaryStrip extends StatelessWidget {
+  const _SummaryStrip({required this.summary});
+
+  final FollowupSummaryModel summary;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+      color: GoYeColors.surface,
+      child: Row(
+        children: <Widget>[
+          _Pill('Due today', summary.dueToday, GoYeColors.navy),
+          const SizedBox(width: 10),
+          _Pill(
+            'Overdue',
+            summary.overdue,
+            summary.overdue > 0 ? GoYeColors.red : GoYeColors.green,
+          ),
+          const SizedBox(width: 10),
+          _Pill('Done this week', summary.doneThisWeek, GoYeColors.green),
+          const Spacer(),
+          Text(
+            '${summary.completionRate}% complete',
+            style: const TextStyle(
+              fontWeight: FontWeight.w600,
+              color: GoYeColors.navy,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _Pill extends StatelessWidget {
+  const _Pill(this.label, this.value, this.color);
+
+  final String label;
+  final int value;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: <Widget>[
+        Text(
+          '$value',
+          style: TextStyle(
+            fontSize: 19,
+            fontWeight: FontWeight.w700,
+            color: color,
+          ),
+        ),
+        Text(
+          label,
+          style: const TextStyle(fontSize: 11, color: GoYeColors.textMuted),
+        ),
+      ],
+    );
+  }
+}
+
+class _TaskCard extends ConsumerWidget {
+  const _TaskCard({required this.task, required this.onCompleted});
+
+  final TaskRow task;
+  final VoidCallback onCompleted;
+
+  IconData get _icon => switch (task.kind) {
+    'call' => Icons.call_outlined,
+    'pray' => Icons.volunteer_activism_outlined,
+    'visit' => Icons.home_outlined,
+    _ => Icons.repeat_outlined,
+  };
+
+  Future<void> _complete(BuildContext context, WidgetRef ref) async {
+    final TextEditingController note = TextEditingController();
+    final String? outcome = await showDialog<String>(
+      context: context,
+      builder: (BuildContext context) => AlertDialog(
+        title: Text('Done: ${task.convertName}'),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: <Widget>[
+            Text(taskKindLabel(task.kind)),
+            const SizedBox(height: 12),
+            TextField(
+              controller: note,
+              autofocus: true,
+              maxLines: 3,
+              decoration: const InputDecoration(
+                labelText: 'What happened?',
+                hintText: 'e.g. Prayed with her, she will come on Sunday',
+                border: OutlineInputBorder(),
+              ),
+            ),
+          ],
+        ),
+        actions: <Widget>[
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(context).pop(note.text.trim()),
+            child: const Text('Mark done'),
+          ),
+        ],
+      ),
+    );
+    note.dispose();
+    if (outcome == null) return;
+    if (outcome.isEmpty) {
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('An outcome note is required.')),
+        );
+      }
+      return;
+    }
+    try {
+      await ref.read(followupRepositoryProvider).complete(task, outcome);
+      onCompleted();
+    } on ApiException catch (e) {
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(e.message)),
+        );
+      }
+    }
+  }
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final Color accent = task.overdue ? GoYeColors.red : GoYeColors.navy;
+    return Card(
+      elevation: 0,
+      margin: EdgeInsets.zero,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(12),
+        side: BorderSide(color: accent.withValues(alpha: 0.25)),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.all(12),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: <Widget>[
+            Row(
+              children: <Widget>[
+                CircleAvatar(
+                  radius: 18,
+                  backgroundColor: accent.withValues(alpha: 0.10),
+                  child: Icon(_icon, size: 18, color: accent),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: <Widget>[
+                      Text(
+                        task.convertName,
+                        style: const TextStyle(
+                          fontWeight: FontWeight.w600,
+                          fontSize: 15.5,
+                        ),
+                      ),
+                      Text(
+                        taskKindLabel(task.kind),
+                        style: const TextStyle(
+                          fontSize: 12.5,
+                          color: GoYeColors.textMuted,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                if (task.done)
+                  const StatusChip(
+                    label: 'done',
+                    color: GoYeColors.green,
+                    icon: Icons.check,
+                  )
+                else if (task.overdue)
+                  StatusChip(
+                    label: 'late · L${task.escalationLevel}',
+                    color: GoYeColors.red,
+                  )
+                else
+                  StatusChip(
+                    label: _dueLabel(task.dueAt),
+                    color: GoYeColors.navy,
+                  ),
+              ],
+            ),
+            const SizedBox(height: 8),
+            Row(
+              children: <Widget>[
+                const Icon(
+                  Icons.schedule,
+                  size: 14,
+                  color: GoYeColors.textMuted,
+                ),
+                const SizedBox(width: 4),
+                Text(
+                  _stamp(task.dueAt),
+                  style: const TextStyle(
+                    fontSize: 12,
+                    color: GoYeColors.textMuted,
+                  ),
+                ),
+                if (task.assignedUserName != null) ...<Widget>[
+                  const SizedBox(width: 12),
+                  const Icon(
+                    Icons.person_outline,
+                    size: 14,
+                    color: GoYeColors.textMuted,
+                  ),
+                  const SizedBox(width: 4),
+                  Expanded(
+                    child: Text(
+                      task.assignedUserName!,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        fontSize: 12,
+                        color: GoYeColors.textMuted,
+                      ),
+                    ),
+                  ),
+                ] else
+                  const Spacer(),
+                if (!task.done)
+                  TextButton.icon(
+                    onPressed: () => _complete(context, ref),
+                    icon: const Icon(Icons.check_circle_outline, size: 18),
+                    label: const Text('Done'),
+                  ),
+              ],
+            ),
+            if (task.outcome != null && task.outcome!.isNotEmpty)
+              Padding(
+                padding: const EdgeInsets.only(top: 6),
+                child: Text(
+                  '“${task.outcome}”',
+                  style: const TextStyle(
+                    fontSize: 12.5,
+                    fontStyle: FontStyle.italic,
+                    color: GoYeColors.textMuted,
+                  ),
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  static String _dueLabel(DateTime due) {
+    final DateTime now = DateTime.now();
+    final int days = DateTime(
+      due.year,
+      due.month,
+      due.day,
+    ).difference(DateTime(now.year, now.month, now.day)).inDays;
+    if (days == 0) return 'today';
+    if (days == 1) return 'tomorrow';
+    if (days == -1) return 'yesterday';
+    return days < 0 ? '$days days ago' : 'in $days days';
+  }
+
+  static String _stamp(DateTime d) {
+    String two(int v) => v.toString().padLeft(2, '0');
+    return '${two(d.day)}/${two(d.month)}/${d.year} ${two(d.hour)}:${two(d.minute)}';
+  }
+}

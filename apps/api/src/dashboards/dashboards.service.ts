@@ -61,6 +61,24 @@ export class DashboardsService {
     });
   }
 
+  /**
+   * The whole church as one dashboard.
+   *
+   * Admin's home screen asks for "my numbers" and the honest answer is the grand
+   * total. Anchoring on a country would silently show one country's figures,
+   * which is the kind of wrong number that gets repeated in a meeting.
+   */
+  async global(userId: string): Promise<Dashboard> {
+    // Still under RLS: Admin's policy already grants every row, so the aggregate
+    // is the whole church without a privileged connection. The identity must be
+    // set, though — with no `app.user_id` the policies (correctly) hide all.
+    return this.db.asUser(userId, async (c) => {
+      const res = await c.query<Dashboard>(GLOBAL_DASHBOARD_SQL, []);
+      if (!res.rows[0]) throw new NotFoundException('No units yet.');
+      return res.rows[0];
+    });
+  }
+
   /** One row per child unit — the drill-down table. */
   async childrenOf(user: RequestUser, unitId: string): Promise<RollupRow[]> {
     return this.db.asUser(user.id, async (c) => {
@@ -256,6 +274,53 @@ SELECT t.id AS "unitId",
       FROM target t
       LEFT JOIN org_units u ON u.id = t.id
   ) t
+`;
+
+const GLOBAL_DASHBOARD_SQL = `
+WITH conv AS (SELECT c.* FROM converts c WHERE c.status = 'active'),
+mem AS (SELECT m.* FROM members m WHERE m.is_active),
+contacted AS (
+  SELECT DISTINCT c.id
+    FROM conv c
+    LEFT JOIN followup_logs l ON l.convert_id = c.id
+    LEFT JOIN followup_tasks t ON t.convert_id = c.id AND t.status = 'done'
+   WHERE COALESCE(l.created_at, t.completed_at, t.due_at) IS NOT NULL
+     AND COALESCE(l.created_at, t.completed_at, t.due_at) <= c.decision_date + interval '24 hours'
+),
+tasks AS (SELECT * FROM followup_tasks)
+SELECT ''::text AS "unitId",
+       'global' AS level,
+       'All units' AS name,
+       '' AS path,
+       (SELECT count(*)::int FROM conv) AS "directConverts",
+       (SELECT count(*)::int FROM conv) AS "totalConverts",
+       (SELECT count(*)::int FROM mem) AS "directMembers",
+       (SELECT count(*)::int FROM mem) AS "totalMembers",
+       COALESCE((
+         SELECT jsonb_agg(jsonb_build_object('stage', s.stage, 'count', s.n) ORDER BY s.ord)
+           FROM (
+             SELECT st.stage::text AS stage, count(*)::int AS n, st.ord
+               FROM (VALUES ('New Convert',1), ('Believers'' Class',2),
+                            ('Baptismal Class',3), ('Baptised',4), ('Planted in Parish',5))
+                    AS st(stage, ord)
+               LEFT JOIN conv c ON c.stage::text = st.stage
+              GROUP BY st.stage, st.ord
+           ) s
+       ), '[]'::jsonb) AS "byStage",
+       (SELECT count(*)::int FROM contacted) AS "contactedWithin24h",
+       COALESCE((SELECT round(100.0 * count(*) FILTER (WHERE status = 'done')
+                            / NULLIF(count(*), 0))::int FROM tasks), 0) AS "followupCompletionRate",
+       (SELECT count(*)::int FROM conv c2
+         WHERE c2.decision_date < now() - interval '7 days'
+           AND c2.id NOT IN (SELECT id FROM contacted)
+           AND NOT EXISTS (SELECT 1 FROM followup_logs l WHERE l.convert_id = c2.id)) AS "neglectedConverts",
+       COALESCE((SELECT round(100.0 * count(*) FILTER (WHERE stage IN ('Baptised','Planted in Parish'))
+                              / NULLIF(count(*), 0))::int FROM conv), 0) AS "baptisedPct",
+       COALESCE((SELECT round(100.0 * count(*) FILTER (WHERE stage = 'Planted in Parish')
+                              / NULLIF(count(*), 0))::int FROM conv), 0) AS "plantedPct",
+       (SELECT count(*)::int FROM conv WHERE created_at > now() - interval '7 days') AS "newThisWeek",
+       (SELECT count(*)::int FROM conv WHERE created_at > now() - interval '30 days') AS "newThisMonth",
+       (SELECT count(*)::int FROM tract_shares) AS "tractsShared"
 `;
 
 const CHILDREN_SQL = `

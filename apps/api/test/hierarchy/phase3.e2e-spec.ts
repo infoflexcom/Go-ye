@@ -388,6 +388,27 @@ describe('Core modules (real Postgres)', () => {
       expect(perCountry).toBe(summary.body.totalConverts);
     });
 
+    it("Admin's /dashboards/me is the whole church, not one country", async () => {
+      const dash = await http()
+        .get('/dashboards/me')
+        .set(auth(admin))
+        .expect(200);
+      const truth = await db.query(
+        `SELECT (SELECT count(*)::int FROM converts WHERE status='active') AS converts,
+                (SELECT count(*)::int FROM members WHERE is_active) AS members`,
+      );
+      expect(dash.body.level).toBe('global');
+      expect(dash.body.totalConverts).toBe(truth.rows[0].converts);
+      expect(dash.body.totalMembers).toBe(truth.rows[0].members);
+    });
+
+    it('a leader cannot ask for a dashboard outside their subtree', async () => {
+      await http()
+        .get('/dashboards/unit/00000000-0000-4000-8000-000000000001')
+        .set(auth(parish))
+        .expect(404);
+    });
+
     it('the export produces a spreadsheet a leader can open', async () => {
       const csv = await http()
         .get('/dashboards/export?format=csv')

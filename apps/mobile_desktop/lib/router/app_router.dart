@@ -5,7 +5,12 @@ import 'package:go_router/go_router.dart';
 import '../common/language.dart';
 import '../data/session.dart';
 import '../features/auth/login_screen.dart';
+import '../features/converts/converts_screen.dart';
 import '../features/dashboard/dashboard_screen.dart';
+import '../features/followup/followup_screen.dart';
+import '../features/members/members_screen.dart';
+import '../features/tracts/tracts_screen.dart';
+import '../features/units/units_screen.dart';
 import '../features/splash/splash_screen.dart';
 import '../features/shell/app_shell.dart';
 import '../theme/app_theme.dart';
@@ -21,6 +26,21 @@ abstract final class GoYeRoutes {
 
   static const String dashboard = 'dashboard';
   static const String dashboardPath = '/dashboard';
+
+  static const String converts = 'converts';
+  static const String convertsPath = '/converts';
+
+  static const String members = 'members';
+  static const String membersPath = '/members';
+
+  static const String followup = 'followup';
+  static const String followupPath = '/followup';
+
+  static const String units = 'units';
+  static const String unitsPath = '/units';
+
+  static const String tracts = 'tracts';
+  static const String tractsPath = '/tracts';
 }
 
 /// One bottom-bar / sidebar entry.
@@ -31,6 +51,7 @@ class GoYeDestination {
     required this.icon,
     required this.selectedIcon,
     required this.key,
+    this.primary = false,
   });
 
   final String path;
@@ -39,6 +60,11 @@ class GoYeDestination {
 
   /// Localisation key read through [Strings].
   final String key;
+
+  /// Shown on the phone bottom bar. The rest live behind "More": six labelled
+  /// bar items do not fit a 360 dp phone without truncating every word, and a
+  /// truncated label is worse than one extra tap.
+  final bool primary;
 
   String label(Strings strings) => strings.get(key);
 }
@@ -55,6 +81,43 @@ List<GoYeDestination> goYeDestinations(SessionState session) {
       icon: Icons.space_dashboard_outlined,
       selectedIcon: Icons.space_dashboard,
       key: 'dashboard',
+      primary: true,
+    ),
+    // The hierarchy screen exists for Admin and for any leader who has a legal
+    // level beneath them; a parish has none, so it is not offered.
+    if (session.isAdmin || session.creatableChildLevel != null)
+      const GoYeDestination(
+        path: GoYeRoutes.unitsPath,
+        icon: Icons.account_tree_outlined,
+        selectedIcon: Icons.account_tree,
+        key: 'units',
+      ),
+    const GoYeDestination(
+      path: GoYeRoutes.convertsPath,
+      icon: Icons.volunteer_activism_outlined,
+      selectedIcon: Icons.volunteer_activism,
+      key: 'converts',
+      primary: true,
+    ),
+    const GoYeDestination(
+      path: GoYeRoutes.membersPath,
+      icon: Icons.groups_outlined,
+      selectedIcon: Icons.groups,
+      key: 'members',
+      primary: true,
+    ),
+    const GoYeDestination(
+      path: GoYeRoutes.followupPath,
+      icon: Icons.checklist_outlined,
+      selectedIcon: Icons.checklist,
+      key: 'today',
+      primary: true,
+    ),
+    const GoYeDestination(
+      path: GoYeRoutes.tractsPath,
+      icon: Icons.menu_book_outlined,
+      selectedIcon: Icons.menu_book,
+      key: 'tracts',
     ),
   ];
 }
@@ -104,6 +167,36 @@ final Provider<GoRouter> appRouterProvider = Provider<GoRouter>((Ref ref) {
             path: GoYeRoutes.dashboardPath,
             builder: (BuildContext context, GoRouterState state) =>
                 const DashboardScreen(),
+          ),
+          GoRoute(
+            name: GoYeRoutes.units,
+            path: GoYeRoutes.unitsPath,
+            builder: (BuildContext context, GoRouterState state) =>
+                const UnitsScreen(),
+          ),
+          GoRoute(
+            name: GoYeRoutes.converts,
+            path: GoYeRoutes.convertsPath,
+            builder: (BuildContext context, GoRouterState state) =>
+                const ConvertsScreen(),
+          ),
+          GoRoute(
+            name: GoYeRoutes.members,
+            path: GoYeRoutes.membersPath,
+            builder: (BuildContext context, GoRouterState state) =>
+                const MembersScreen(),
+          ),
+          GoRoute(
+            name: GoYeRoutes.followup,
+            path: GoYeRoutes.followupPath,
+            builder: (BuildContext context, GoRouterState state) =>
+                const FollowupScreen(),
+          ),
+          GoRoute(
+            name: GoYeRoutes.tracts,
+            path: GoYeRoutes.tractsPath,
+            builder: (BuildContext context, GoRouterState state) =>
+                const TractsScreen(),
           ),
         ],
       ),

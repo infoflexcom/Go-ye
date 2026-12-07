@@ -258,13 +258,18 @@ def render_model(name: str, schema: dict) -> str:
         out.append("    return " + cls + "(")
         for prop, spec in props.items():
             json_src = "json['" + prop + "']"
-            # A request body can also arrive as a response (POST /converts),
-            # so read snake_case aliases as well as the wire spelling.
+            # SQL rows reach the wire under their column names (`full_name`),
+            # while DTOs and computed aliases use camelCase (`totalConverts`).
+            # Both spellings are read so a model can never silently arrive
+            # empty because the two halves of the API disagreed — that bug
+            # reads as "the app has no data" and is expensive to chase.
             aliases = [prop]
-            if keys:
-                snake_prop = re.sub(r"([A-Z])", lambda m: "_" + m.group(1).lower(), prop)
-                if snake_prop not in aliases:
-                    aliases.append(snake_prop)
+            snake_prop = re.sub(r"([A-Z])", lambda m: "_" + m.group(1).lower(), prop)
+            if snake_prop != prop:
+                aliases.append(snake_prop)
+            camel_prop = camel(prop)
+            if camel_prop != prop:
+                aliases.append(camel_prop)
             if len(aliases) == 1:
                 src_expr = json_src
             else:
@@ -370,9 +375,17 @@ def render_op(path: str, method: str, op: dict) -> str:
     summary = (op.get("summary") or f"{method.upper()} {path}").replace("\n", " ")
 
     params = [p for p in op.get("parameters") or [] if p.get("in") in ("path", "query")]
-    body_spec = ((op.get("requestBody") or {}).get("content") or {}).get(
-        "application/json", {}
-    ).get("schema")
+    content = (op.get("requestBody") or {}).get("content") or {}
+    json_spec = (content.get("application/json") or {}).get("schema")
+    json_props = (json_spec or {}).get("properties") or {}
+    # The member CSV import is the one route whose body is *text*: it accepts a
+    # multipart upload from browsers and a JSON `{csv: "..."}` from our clients.
+    # Both map to one Dart parameter, `file`, carrying the CSV text.
+    csv_import = "csv" in json_props and "$ref" not in (json_spec or {})
+    body_spec = None if csv_import else json_spec
+    multipart = None if (body_spec or csv_import) else (
+        (content.get("multipart/form-data") or {}).get("schema")
+    )
 
     args = []
     path_fmt = path
@@ -390,6 +403,12 @@ def render_op(path: str, method: str, op: dict) -> str:
         )
     if body_spec:
         args.append(f"    required {dart_type(body_spec, True)} body,")
+    elif csv_import:
+        args.append("    required String file, // CSV text (`csv` field)")
+    elif multipart:
+        props = (multipart.get("properties") or {})
+        if "file" in props:
+            args.append("    required String file, // multipart field `file`")
 
     rt = response_type(op)
     out = [f"  /// {summary}", f"  Future<ApiResponse<{rt}>> {fn}({{"]
@@ -409,6 +428,11 @@ def render_op(path: str, method: str, op: dict) -> str:
 
     if body_spec:
         body_expr = "body.toJson()"
+    elif csv_import:
+        # The API's import route reads the raw body as CSV when no uploaded file
+        # is present, so the client sends the text as JSON `{csv: ...}` — one
+        # transport for every client, and no multipart encoder in the app.
+        body_expr = "{'csv': file}"
     else:
         body_expr = "null"
 
@@ -426,6 +450,9 @@ def render_op(path: str, method: str, op: dict) -> str:
     out.append("      headers: headers,")
     out.append(f"      query: {q},")
     out.append(f"      body: {body_expr},")
+    if multipart and not body_spec:
+        out[-1] = f"      body: {body_expr},"
+        out.append("      // JSON body: the route also accepts `{csv: string}`.")
     out.append(f"      expectStatus: {code},")
     out.append("    ),")
     out.append("      bearerToken: bearerToken,")

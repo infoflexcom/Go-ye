@@ -123,3 +123,72 @@ Registering a member whose phone already exists returns the created row plus a
 `warning`, because blocking a parish clerk at the door is worse than a messy
 register (Master Spec). Promoting a convert that is already a member is a `400`,
 because that would duplicate a person.
+
+## D-18 — The offline store is a JSON document store today, not SQLCipher
+
+`LocalStore` is a two-method interface (`read`/`write`) with two implementations:
+`FileLocalStore` (one JSON file per key under the app's support directory) in the
+app, `MemoryLocalStore` in tests.
+**Why:** SQLCipher needs `sqflite_sqlcipher` + `path_provider` from pub.dev, and the
+build sandbox cannot reach pub.dev, so a drift/SQLCipher store could not be compiled
+here at all — a dependency that cannot be built is a dependency that cannot be
+reviewed. The interface is the part that matters: every screen talks to `LocalStore`,
+so swapping the implementation touches one file plus `main.dart`.
+**Consequence:** the queue and caches are encrypted only by the OS sandbox today;
+Phase 4 (Security) replaces the implementation with SQLCipher and proves it with a
+read-the-file test. Recorded as a known gap in `docs/ASSUMPTIONS.md` (A-20).
+
+## D-19 — Strings live in a typed Dart table, not in ARB files
+
+`lib/common/language.dart` holds `Strings`, one map per key with all six languages
+(EN, Yoruba, Hausa, Igbo, French, Pidgin), and a `languageProvider` that persists the
+choice through `LocalStore`.
+**Why:** the ARB toolchain needs `flutter_localizations` code generation and a
+`l10n.yaml` build step; a plain table is reviewable in one diff, and a missing
+translation is visible as the English fallback rather than as a build error nobody
+reads. Tests assert the switcher re-renders the shell.
+**Consequence:** migrate to ARB before Phase 7 (Training & Adoption), when the full
+string set is final; `GoYeLanguage.tag` already carries the BCP-47 codes the ARB
+files will need.
+
+## D-20 — Exports are CSV and SpreadsheetML 2003 (`.xls`), not binary XLSX
+
+`GET /dashboards/export?format=csv|xlsx` returns CSV or SpreadsheetML.
+**Why:** a real `.xlsx` writer is a dependency (and a licence) for a feature whose
+job is "open it in Excel, which every leader has"; SpreadsheetML is XML that Excel
+and LibreOffice both open, and it is generated from the same rows as the CSV, so the
+two can never disagree.
+**Consequence:** the file is named `.xls` and carries `application/vnd.ms-excel`; the
+app writes it to its own export directory and shows the path (D-23).
+
+## D-21 — Two independent duplicate-phone checks, both warnings
+
+The member form checks the local cache before enqueuing (instant, works offline) and
+the API checks the database when the row arrives. Neither blocks the save.
+**Why:** families share phones and a refused row loses a member; but a duplicate
+created by two devices has to be visible somewhere. The local check makes the warning
+immediate, the server check makes it correct.
+**Consequence:** `MemberSaveResult.duplicatePhoneOf` carries the name the cache knew,
+and the API answers `duplicate_phone_of` in the same shape (D-17).
+
+## D-22 — "Nearest parish" is derived from the caller's own subtree, not from GPS
+
+The convert form suggests the parish in the caller's visible subtree nearest their
+own level, and the user can change it.
+**Why:** coordinates are not collected by the app yet (no location plugin in the
+dependency set), and the set of parishes a leader may assign is exactly their subtree
+— so a *scope* answer is both honest and sufficient for the gate.
+**Consequence:** when Phase 4 adds location, the suggestion becomes lat/lng distance
+and the picker stays; the UI already shows the choice rather than hiding it.
+
+## D-23 — Exports are downloaded through the authenticated client and written next to the database
+
+`ApiClient.downloadText()` uses the same bearer token and transport as every other
+call, and `data/export_files.dart` writes the body to the app's export directory,
+returning the path for display.
+**Why:** opening the URL in a browser would require the token in the URL (a leak) or
+a cookie session (which the API does not use), and `url_launcher`/`path_provider` are
+pub.dev plugins the sandbox cannot fetch.
+**Consequence:** CSV *and* Excel exports work identically on Android, iOS and
+Windows, and the trade-off is one extra step (open the file from Files/Explorer) that
+a plugin can remove later without touching the API.

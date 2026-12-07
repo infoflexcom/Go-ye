@@ -56,7 +56,12 @@ export class DashboardsController {
     @Req() req: AuthedRequest,
     @Query() query: RollupQuery,
   ): Promise<DashboardModel> {
-    return this.service.forUnit(callerOf(req), query.unitId);
+    const caller = callerOf(req);
+    // Admin has no unit of their own, so "my dashboard" is a roll-up *request*
+    // (unitId) or the whole church (no unitId) — never a 404.
+    if (query.unitId) return this.service.forUnit(caller, query.unitId);
+    if (caller.role === 'ADMIN') return this.service.global(caller.id);
+    return this.service.forUnit(caller);
   }
 
   @Get('unit/:id')

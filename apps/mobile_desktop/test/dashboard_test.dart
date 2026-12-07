@@ -1,0 +1,221 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:goye/data/dashboard_repository.dart';
+import 'package:goye/features/dashboard/dashboard_screen.dart';
+import 'package:goye/features/dashboard/drilldown_screen.dart';
+import 'package:goye_api/goye_api.dart';
+
+import 'support/fake_api.dart';
+
+/// 3.4 — the roll-up dashboard: every KPI, the funnel, the drill-down table,
+/// and the export path.
+void main() {
+  Map<String, Object?> dashboardJson({
+    String unitId = 'unit-parish',
+    String level = 'parish',
+    String name = 'Grace Parish',
+    int directConverts = 3,
+    int totalConverts = 16,
+    int directMembers = 1,
+    int totalMembers = 9,
+  }) => <String, Object?>{
+    'unitId': unitId,
+    'level': level,
+    'name': name,
+    'path': 'ng.lag.ikeja.zone1.area1.parish1',
+    'directConverts': directConverts,
+    'totalConverts': totalConverts,
+    'directMembers': directMembers,
+    'totalMembers': totalMembers,
+    'byStage': <Object?>[
+      <String, Object?>{'stage': 'New Convert', 'count': 6},
+      <String, Object?>{'stage': "Believers' Class", 'count': 4},
+      <String, Object?>{'stage': 'Baptismal Class', 'count': 3},
+      <String, Object?>{'stage': 'Baptised', 'count': 2},
+      <String, Object?>{'stage': 'Planted in Parish', 'count': 1},
+    ],
+    'contactedWithin24h': 80,
+    'followupCompletionRate': 75,
+    'neglectedConverts': 2,
+    'baptisedPct': 18,
+    'plantedPct': 6,
+    'newThisWeek': 5,
+    'newThisMonth': 11,
+    'tractsShared': 7,
+  };
+
+  Future<FakeTransport> pumpDashboard(
+    WidgetTester tester, {
+    String role = 'AREA_LEADER',
+    List<Map<String, Object?>> children = const <Map<String, Object?>>[],
+    Map<String, Object? Function(ApiRequest)> extra =
+        const <String, Object? Function(ApiRequest)>{},
+  }) async {
+    final FakeTransport transport = FakeTransport(<String, Object? Function(ApiRequest)>{
+      'GET /dashboards/me': (ApiRequest _) => dashboardJson(),
+      'GET /dashboards/unit/unit-parish': (ApiRequest _) => dashboardJson(),
+      'GET /dashboards/unit/unit-area/children': (ApiRequest _) => children,
+      'GET /dashboards/unit/unit-area': (ApiRequest _) => dashboardJson(
+        unitId: 'unit-area',
+        level: 'area',
+        name: 'Ikeja Area',
+        directConverts: 2,
+        totalConverts: 30,
+      ),
+      ...extra,
+    });
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: featureOverrides(
+          transport: transport,
+          session: testSession(
+            role: role,
+            unitId: role == 'ADMIN' ? null : 'unit-parish',
+            path: role == 'ADMIN' ? null : 'ng.lag.ikeja.zone1.area1.parish1',
+          ),
+        ),
+        child: const MaterialApp(home: DashboardScreen()),
+      ),
+    );
+    await tester.pumpAndSettle();
+    return transport;
+  }
+
+  testWidgets('every Master Spec KPI has a tile', (tester) async {
+    await pumpDashboard(tester);
+
+    for (final String label in <String>[
+      'Converts (own)',
+      'Converts (with below)',
+      'Members (own)',
+      'Members (with below)',
+      'New this week',
+      'New this month',
+      'Contacted < 24 h',
+      'Follow-up completion',
+      'Baptised',
+      'Planted',
+      'Neglected',
+      'Tracts shared',
+    ]) {
+      expect(find.text(label), findsOneWidget, reason: label);
+    }
+    expect(find.byKey(DashboardScreen.funnelKey), findsOneWidget);
+  });
+
+  testWidgets('own totals and rolled-up totals are both on screen', (
+    tester,
+  ) async {
+    await pumpDashboard(tester);
+
+    expect(find.text('16'), findsOneWidget);
+    expect(find.text('9'), findsOneWidget);
+    expect(find.text('3'), findsWidgets);
+  });
+
+  testWidgets('the child table shows a total row and each level below', (
+    tester,
+  ) async {
+    await pumpDashboard(
+      tester,
+      children: <Map<String, Object?>>[
+        <String, Object?>{
+          'unitId': 'unit-parish',
+          'name': 'Grace Parish',
+          'level': 'parish',
+          'path': 'p1',
+          'directConverts': 3,
+          'totalConverts': 16,
+          'directMembers': 1,
+          'totalMembers': 9,
+        },
+        <String, Object?>{
+          'unitId': 'unit-parish2',
+          'name': 'Faith Parish',
+          'level': 'parish',
+          'path': 'p2',
+          'directConverts': 1,
+          'totalConverts': 4,
+          'directMembers': 0,
+          'totalMembers': 2,
+        },
+      ],
+    );
+
+    expect(find.byKey(DashboardScreen.drillKey), findsOneWidget);
+    expect(find.text('Total'), findsOneWidget);
+    expect(find.text('20'), findsOneWidget); // 16 + 4 rolled up
+    expect(find.text('Grace Parish'), findsWidgets);
+    expect(find.text('Faith Parish'), findsOneWidget);
+  });
+
+  testWidgets('tapping a child opens that unit, one level down', (tester) async {
+    await pumpDashboard(
+      tester,
+      children: <Map<String, Object?>>[
+        <String, Object?>{
+          'unitId': 'unit-area',
+          'name': 'Ikeja Area',
+          'level': 'area',
+          'path': 'a1',
+          'directConverts': 2,
+          'totalConverts': 30,
+          'directMembers': 2,
+          'totalMembers': 10,
+        },
+      ],
+    );
+
+    await tester.tap(find.text('Ikeja Area'));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(DrilldownScreen), findsOneWidget);
+    expect(find.byKey(DrilldownScreen.kpisKey), findsOneWidget);
+    expect(find.text('30'), findsWidgets);
+  });
+
+  testWidgets('Admin is told the numbers are the whole church', (tester) async {
+    await pumpDashboard(tester, role: 'ADMIN');
+
+    expect(find.textContaining('Every country'), findsOneWidget);
+    expect(find.text('Global'), findsWidgets);
+  });
+
+  testWidgets('export downloads through the authenticated client', (
+    tester,
+  ) async {
+    final FakeTransport transport = await pumpDashboard(
+      tester,
+      extra: <String, Object? Function(ApiRequest)>{
+        'GET /dashboards/export': (ApiRequest _) =>
+            'Level,Unit\r\ncountry,Nigeria\r\n',
+      },
+    );
+
+    await tester.tap(find.byKey(DashboardScreen.exportKey));
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(OutlinedButton, 'CSV'));
+    await tester.pumpAndSettle();
+
+    expect(
+      transport.requestsTo('GET', '/dashboards/export').single.query?['format'],
+      'csv',
+    );
+    expect(find.text('Saved:'), findsOneWidget);
+  });
+
+  test('the repository builds export URLs with the scope it was given', () {
+    final DashboardRepository repo = DashboardRepository(
+      ApiClient(baseUrl: 'http://localhost:3099', transport: FakeTransport(<String, Object? Function(ApiRequest)>())),
+    );
+    expect(
+      repo.exportUrl(),
+      'http://localhost:3099/dashboards/export?format=csv',
+    );
+    expect(
+      repo.exportUrl(format: 'xlsx', unitId: 'u1'),
+      'http://localhost:3099/dashboards/export?format=xlsx&unitId=u1',
+    );
+  });
+}

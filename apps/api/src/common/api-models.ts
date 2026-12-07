@@ -206,10 +206,15 @@ export class UnitStatsModel {
   @ApiProperty({ example: 'country_uuid.parish_uuid' })
   path: string;
 
-  @ApiProperty({ example: 3, description: 'Registered directly in this unit' })
+  @ApiProperty({
+    type: 'integer',
+    example: 3,
+    description: 'Registered directly in this unit',
+  })
   directConverts: number;
 
   @ApiProperty({
+    type: 'integer',
     example: 16,
     description: 'This unit plus everything below it',
   })
@@ -316,7 +321,11 @@ export class OTPRequestedModel {
   @ApiProperty({ example: true })
   sent: boolean;
 
-  @ApiProperty({ example: 300, description: 'Seconds until the code expires' })
+  @ApiProperty({
+    type: 'integer',
+    example: 300,
+    description: 'Seconds until the code expires',
+  })
   expiresInSeconds: number;
 }
 
@@ -359,6 +368,7 @@ export class PagedMeta {
   pageSize: number;
 
   @ApiProperty({
+    type: 'integer',
     example: 42,
     description: 'Rows matching the filter, before paging',
   })

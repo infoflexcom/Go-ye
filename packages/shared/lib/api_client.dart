@@ -70,6 +70,12 @@ class ApiResponse<T> {
 /// Anything that can put an [ApiRequest] on the wire and return decoded JSON.
 abstract class ApiTransport {
   Future<Object?> send(ApiRequest request);
+
+  /// Sends a request whose response is *not* JSON — an export (CSV/spreadsheet)
+  /// — and returns the body as text. Transports that cannot do this say so,
+  /// rather than making every caller guess.
+  Future<String> sendText(ApiRequest request) async =>
+      throw UnsupportedError('This transport cannot return a raw text body.');
 }
 
 /// Default transport: `dart:io` HttpClient, one connection per request.
@@ -101,6 +107,34 @@ class IoApiTransport implements ApiTransport {
 
     if (!ok) throw toException(res.statusCode, decoded);
     return decoded;
+  }
+
+  @override
+  Future<String> sendText(ApiRequest request) async {
+    final uri = buildUri(request);
+    final req = await _client.openUrl(request.method, uri).timeout(timeout);
+    request.headers.forEach(req.headers.set);
+    if (request.body != null) {
+      req.headers.contentType = ContentType.json;
+      req.write(jsonEncode(request.body));
+    }
+    final res = await req.close().timeout(timeout);
+    final text = await utf8.decodeStream(res).timeout(timeout);
+    final ok = request.expectStatus == null
+        ? res.statusCode >= 200 && res.statusCode < 300
+        : res.statusCode == request.expectStatus;
+    if (!ok) {
+      // An error body is still JSON, so it can be normalised into the same
+      // exception type the screens already handle.
+      Object? decoded;
+      try {
+        decoded = text.isEmpty ? null : jsonDecode(text);
+      } on FormatException {
+        decoded = null;
+      }
+      throw toException(res.statusCode, decoded);
+    }
+    return text;
   }
 
   void close() => _client.close(force: true);
@@ -218,6 +252,42 @@ class ApiClient {
         statusCode: 0,
         message: 'The response was not valid JSON: ${e.message}',
       );
+    }
+  }
+
+  /// Downloads an export (CSV or the SpreadsheetML `.xls`) as text.
+  ///
+  /// Kept on the client rather than the generated layer because the generated
+  /// operations decode JSON by contract; an export is deliberately not JSON.
+  Future<String> downloadText(
+    String path, {
+    Map<String, String?>? query,
+  }) async {
+    final token = await tokenProvider?.call() ?? _bearerToken;
+    final headers = <String, String>{'accept': '*/*'};
+    if (token != null && token.isNotEmpty) {
+      headers['authorization'] = 'Bearer $token';
+    }
+    try {
+      return await transport.sendText(
+        ApiRequest(
+          method: 'GET',
+          url: path,
+          baseUrl: baseUrl,
+          headers: headers,
+          query: buildQuery(query ?? const <String, String?>{}),
+        ),
+      );
+    } on ApiException catch (e) {
+      if (e.statusCode == 401) onUnauthorized?.call();
+      rethrow;
+    } on SocketException catch (e) {
+      throw ApiException(
+        statusCode: 0,
+        message: 'Network unreachable: ${e.message}',
+      );
+    } on TimeoutException {
+      throw ApiException(statusCode: 0, message: 'The request timed out.');
     }
   }
 

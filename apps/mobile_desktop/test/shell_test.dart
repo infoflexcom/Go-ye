@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:goye/common/language.dart';
+import 'package:goye/data/dashboard_repository.dart';
 import 'package:goye/data/session.dart';
 import 'package:goye/features/auth/login_screen.dart';
 import 'package:goye/features/dashboard/dashboard_screen.dart';
@@ -37,17 +38,36 @@ Widget _shell({
     overrides: [
       sessionProvider.overrideWith(() => _SignedIn(session)),
       languageProvider.overrideWith(() => _LanguageFixed(language)),
-      myStatsProvider.overrideWith(
-        (Ref ref) async => const UnitStatsModel(
+      // The dashboard reads one payload for every KPI, so a single override
+      // covers the scope card, the tiles and the funnel.
+      myDashboardProvider.overrideWith(
+        (Ref ref) async => const DashboardData(
           unitId: 'u1',
           level: 'parish',
           name: 'Grace Parish',
-          path: 'a.b',
           directConverts: 3,
           totalConverts: 16,
           directMembers: 1,
           totalMembers: 9,
+          byStage: <StageCount>[
+            StageCount(stage: 'New Convert', count: 3),
+            StageCount(stage: "Believers' Class", count: 4),
+            StageCount(stage: 'Baptismal Class', count: 3),
+            StageCount(stage: 'Baptised', count: 3),
+            StageCount(stage: 'Planted in Parish', count: 3),
+          ],
+          contactedWithin24h: 80,
+          followupCompletionRate: 75,
+          neglectedConverts: 1,
+          baptisedPct: 40,
+          plantedPct: 20,
+          newThisWeek: 2,
+          newThisMonth: 7,
+          tractsShared: 5,
         ),
+      ),
+      unitChildrenProvider.overrideWith(
+        (Ref ref, String unitId) async => const <UnitTotal>[],
       ),
     ],
     child: MaterialApp(
@@ -123,9 +143,9 @@ void main() {
   testWidgets('own and rolled-up totals are both shown', (tester) async {
     await pumpShell(tester, session: _session());
 
-    expect(find.text('3'), findsOneWidget); // own converts
+    expect(find.text('3'), findsWidgets); // own converts
     expect(find.text('16'), findsOneWidget); // converts with everything below
-    expect(find.text('1'), findsNWidgets(2)); // own members (see the override)
+    expect(find.text('1'), findsWidgets); // own members
     expect(find.text('9'), findsOneWidget); // members with everything below
     expect(find.text('Converts (with below)'), findsOneWidget);
   });

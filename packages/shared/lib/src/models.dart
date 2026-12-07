@@ -19,9 +19,9 @@ class AuthResultModel {
 
   factory AuthResultModel.fromJson(Map<String, dynamic> json) {
     return AuthResultModel(
-      accessToken: json['accessToken'] as String,
-      refreshToken: json['refreshToken'] as String,
-      expiresIn: (json['expiresIn'] as num).toInt(),
+      accessToken: (json['accessToken'] ?? json['access_token']) as String,
+      refreshToken: (json['refreshToken'] ?? json['refresh_token']) as String,
+      expiresIn: ((json['expiresIn'] ?? json['expires_in']) as num).toInt(),
       user: SessionUserModel.fromJson(json['user'] as Map<String, dynamic>),
     );
   }
@@ -75,8 +75,8 @@ class CallerModel {
     return CallerModel(
       id: json['id'] as String,
       role: json['role'] as String,
-      orgUnitId: json['org_unit_id'] as String?,
-      orgUnitPath: json['org_unit_path'] as String?,
+      orgUnitId: (json['org_unit_id'] ?? json['orgUnitId']) as String?,
+      orgUnitPath: (json['org_unit_path'] ?? json['orgUnitPath']) as String?,
       language: json['language'] as String?,
     );
   }
@@ -139,12 +139,12 @@ class ChurchSummaryModel {
     return ChurchSummaryModel(
       countries: (json['countries'] as List<dynamic>).map((e) => CountrySummaryModel.fromJson(e as Map<String, dynamic>)).toList(),
       regions: (json['regions'] as List<dynamic>).map((e) => RegionChartModel.fromJson(e as Map<String, dynamic>)).toList(),
-      byStage: (json['byStage'] as List<dynamic>).map((e) => StageTotal.fromJson(e as Map<String, dynamic>)).toList(),
-      totalConverts: (json['totalConverts'] as num).toInt(),
-      totalMembers: (json['totalMembers'] as num).toInt(),
-      totalUnits: (json['totalUnits'] as num).toInt(),
-      totalUsers: (json['totalUsers'] as num).toInt(),
-      convertsThisWeek: (json['convertsThisWeek'] as num).toInt(),
+      byStage: ((json['byStage'] ?? json['by_stage']) as List<dynamic>).map((e) => StageTotal.fromJson(e as Map<String, dynamic>)).toList(),
+      totalConverts: ((json['totalConverts'] ?? json['total_converts']) as num).toInt(),
+      totalMembers: ((json['totalMembers'] ?? json['total_members']) as num).toInt(),
+      totalUnits: ((json['totalUnits'] ?? json['total_units']) as num).toInt(),
+      totalUsers: ((json['totalUsers'] ?? json['total_users']) as num).toInt(),
+      convertsThisWeek: ((json['convertsThisWeek'] ?? json['converts_this_week']) as num).toInt(),
     );
   }
 
@@ -268,23 +268,23 @@ class ConvertModel {
   factory ConvertModel.fromJson(Map<String, dynamic> json) {
     return ConvertModel(
       id: json['id'] as String,
-      fullName: json['full_name'] as String,
+      fullName: (json['full_name'] ?? json['fullName']) as String,
       phone: json['phone'] as String?,
       gender: json['gender'] as String?,
-      ageRange: json['age_range'] as String?,
+      ageRange: (json['age_range'] ?? json['ageRange']) as String?,
       address: json['address'] as String?,
       stage: json['stage'] as String,
       status: json['status'] as String,
-      ownerOrgUnitId: json['owner_org_unit_id'] as String,
-      assignedParishId: json['assigned_parish_id'] as String?,
-      assignedFollowupUserId: json['assigned_followup_user_id'] as String?,
-      decisionDate: json['decision_date'] as String,
+      ownerOrgUnitId: (json['owner_org_unit_id'] ?? json['ownerOrgUnitId']) as String,
+      assignedParishId: (json['assigned_parish_id'] ?? json['assignedParishId']) as String?,
+      assignedFollowupUserId: (json['assigned_followup_user_id'] ?? json['assignedFollowupUserId']) as String?,
+      decisionDate: (json['decision_date'] ?? json['decisionDate']) as String,
       language: json['language'] as String?,
       notes: json['notes'] as String?,
-      consentGiven: json['consent_given'] as bool,
-      createdAt: json['created_at'] as String,
-      updatedAt: json['updated_at'] as String,
-      ownerUnitName: json['owner_unit_name'] as String?,
+      consentGiven: (json['consent_given'] ?? json['consentGiven']) as bool,
+      createdAt: (json['created_at'] ?? json['createdAt']) as String,
+      updatedAt: (json['updated_at'] ?? json['updatedAt']) as String,
+      ownerUnitName: (json['owner_unit_name'] ?? json['ownerUnitName']) as String?,
     );
   }
 
@@ -363,7 +363,7 @@ class ConvertModel {
 class ConvertPageModel {
   final int page;
   final int pageSize;
-  final double total;
+  final int total;
   final List<ConvertModel> data;
 
   const ConvertPageModel({
@@ -376,8 +376,8 @@ class ConvertPageModel {
   factory ConvertPageModel.fromJson(Map<String, dynamic> json) {
     return ConvertPageModel(
       page: (json['page'] as num).toInt(),
-      pageSize: (json['pageSize'] as num).toInt(),
-      total: (json['total'] as num).toDouble(),
+      pageSize: ((json['pageSize'] ?? json['page_size']) as num).toInt(),
+      total: (json['total'] as num).toInt(),
       data: (json['data'] as List<dynamic>).map((e) => ConvertModel.fromJson(e as Map<String, dynamic>)).toList(),
     );
   }
@@ -394,7 +394,7 @@ class ConvertPageModel {
   ConvertPageModel copyWith({
     int? page,
     int? pageSize,
-    double? total,
+    int? total,
     List<ConvertModel>? data,
   }) {
     return ConvertPageModel(
@@ -479,13 +479,13 @@ class CountrySummaryModel {
 
   factory CountrySummaryModel.fromJson(Map<String, dynamic> json) {
     return CountrySummaryModel(
-      countryId: json['countryId'] as String,
+      countryId: (json['countryId'] ?? json['country_id']) as String,
       name: json['name'] as String,
-      regionCount: (json['regionCount'] as num).toInt(),
-      directConverts: (json['directConverts'] as num).toInt(),
-      totalConverts: (json['totalConverts'] as num).toInt(),
-      directMembers: (json['directMembers'] as num).toInt(),
-      totalMembers: (json['totalMembers'] as num).toInt(),
+      regionCount: ((json['regionCount'] ?? json['region_count']) as num).toInt(),
+      directConverts: ((json['directConverts'] ?? json['direct_converts']) as num).toInt(),
+      totalConverts: ((json['totalConverts'] ?? json['total_converts']) as num).toInt(),
+      directMembers: ((json['directMembers'] ?? json['direct_members']) as num).toInt(),
+      totalMembers: ((json['totalMembers'] ?? json['total_members']) as num).toInt(),
     );
   }
 
@@ -547,9 +547,9 @@ class CountryTotalsModel {
     return CountryTotalsModel(
       id: json['id'] as String,
       name: json['name'] as String,
-      directConverts: (json['directConverts'] as num).toInt(),
-      totalConverts: (json['totalConverts'] as num).toInt(),
-      totalMembers: (json['totalMembers'] as num).toInt(),
+      directConverts: ((json['directConverts'] ?? json['direct_converts']) as num).toInt(),
+      totalConverts: ((json['totalConverts'] ?? json['total_converts']) as num).toInt(),
+      totalMembers: ((json['totalMembers'] ?? json['total_members']) as num).toInt(),
     );
   }
 
@@ -898,9 +898,9 @@ class CreateTractDto {
       language: json['language'] as String,
       kind: json['kind'] as String,
       body: json['body'] as String?,
-      mediaUrl: json['mediaUrl'] as String?,
-      thumbnailUrl: json['thumbnailUrl'] as String?,
-      isPublished: json['isPublished'] as bool?,
+      mediaUrl: (json['mediaUrl'] ?? json['media_url']) as String?,
+      thumbnailUrl: (json['thumbnailUrl'] ?? json['thumbnail_url']) as String?,
+      isPublished: (json['isPublished'] ?? json['is_published']) as bool?,
     );
   }
 
@@ -1054,23 +1054,23 @@ class DashboardModel {
 
   factory DashboardModel.fromJson(Map<String, dynamic> json) {
     return DashboardModel(
-      unitId: json['unitId'] as String,
+      unitId: (json['unitId'] ?? json['unit_id']) as String,
       level: json['level'] as String,
       name: json['name'] as String,
       path: json['path'] as String,
-      directConverts: (json['directConverts'] as num).toInt(),
-      totalConverts: (json['totalConverts'] as num).toInt(),
-      directMembers: (json['directMembers'] as num).toInt(),
-      totalMembers: (json['totalMembers'] as num).toInt(),
-      byStage: (json['byStage'] as List<dynamic>).map((e) => StageCountModel.fromJson(e as Map<String, dynamic>)).toList(),
-      contactedWithin24h: (json['contactedWithin24h'] as num).toInt(),
-      followupCompletionRate: (json['followupCompletionRate'] as num).toInt(),
-      neglectedConverts: (json['neglectedConverts'] as num).toInt(),
-      baptisedPct: (json['baptisedPct'] as num).toInt(),
-      plantedPct: (json['plantedPct'] as num).toInt(),
-      newThisWeek: (json['newThisWeek'] as num).toInt(),
-      newThisMonth: (json['newThisMonth'] as num).toInt(),
-      tractsShared: (json['tractsShared'] as num).toInt(),
+      directConverts: ((json['directConverts'] ?? json['direct_converts']) as num).toInt(),
+      totalConverts: ((json['totalConverts'] ?? json['total_converts']) as num).toInt(),
+      directMembers: ((json['directMembers'] ?? json['direct_members']) as num).toInt(),
+      totalMembers: ((json['totalMembers'] ?? json['total_members']) as num).toInt(),
+      byStage: ((json['byStage'] ?? json['by_stage']) as List<dynamic>).map((e) => StageCountModel.fromJson(e as Map<String, dynamic>)).toList(),
+      contactedWithin24h: ((json['contactedWithin24h'] ?? json['contacted_within24h']) as num).toInt(),
+      followupCompletionRate: ((json['followupCompletionRate'] ?? json['followup_completion_rate']) as num).toInt(),
+      neglectedConverts: ((json['neglectedConverts'] ?? json['neglected_converts']) as num).toInt(),
+      baptisedPct: ((json['baptisedPct'] ?? json['baptised_pct']) as num).toInt(),
+      plantedPct: ((json['plantedPct'] ?? json['planted_pct']) as num).toInt(),
+      newThisWeek: ((json['newThisWeek'] ?? json['new_this_week']) as num).toInt(),
+      newThisMonth: ((json['newThisMonth'] ?? json['new_this_month']) as num).toInt(),
+      tractsShared: ((json['tractsShared'] ?? json['tracts_shared']) as num).toInt(),
     );
   }
 
@@ -1152,7 +1152,7 @@ class EscalateDto {
 
   factory EscalateDto.fromJson(Map<String, dynamic> json) {
     return EscalateDto(
-      asOf: json['asOf'] as String?,
+      asOf: (json['asOf'] ?? json['as_of']) as String?,
     );
   }
 
@@ -1192,10 +1192,10 @@ class FollowupSummaryModel {
 
   factory FollowupSummaryModel.fromJson(Map<String, dynamic> json) {
     return FollowupSummaryModel(
-      dueToday: (json['dueToday'] as num).toInt(),
+      dueToday: ((json['dueToday'] ?? json['due_today']) as num).toInt(),
       overdue: (json['overdue'] as num).toInt(),
-      doneThisWeek: (json['doneThisWeek'] as num).toInt(),
-      completionRate: (json['completionRate'] as num).toInt(),
+      doneThisWeek: ((json['doneThisWeek'] ?? json['done_this_week']) as num).toInt(),
+      completionRate: ((json['completionRate'] ?? json['completion_rate']) as num).toInt(),
     );
   }
 
@@ -1267,19 +1267,19 @@ class FollowupTaskModel {
   factory FollowupTaskModel.fromJson(Map<String, dynamic> json) {
     return FollowupTaskModel(
       id: json['id'] as String,
-      convertId: json['convert_id'] as String,
-      convertName: json['convert_name'] as String,
-      convertPhone: json['convert_phone'] as String?,
-      assignedUserId: json['assigned_user_id'] as String?,
-      assignedUserName: json['assigned_user_name'] as String?,
+      convertId: (json['convert_id'] ?? json['convertId']) as String,
+      convertName: (json['convert_name'] ?? json['convertName']) as String,
+      convertPhone: (json['convert_phone'] ?? json['convertPhone']) as String?,
+      assignedUserId: (json['assigned_user_id'] ?? json['assignedUserId']) as String?,
+      assignedUserName: (json['assigned_user_name'] ?? json['assignedUserName']) as String?,
       kind: json['kind'] as String,
-      dueAt: json['due_at'] as String,
+      dueAt: (json['due_at'] ?? json['dueAt']) as String,
       status: json['status'] as String,
       outcome: json['outcome'] as String?,
-      completedAt: json['completed_at'] as String?,
-      escalationLevel: (json['escalation_level'] as num).toInt(),
-      escalatedToUserId: json['escalated_to_user_id'] as String?,
-      orgUnitId: json['org_unit_id'] as String?,
+      completedAt: (json['completed_at'] ?? json['completedAt']) as String?,
+      escalationLevel: ((json['escalation_level'] ?? json['escalationLevel']) as num).toInt(),
+      escalatedToUserId: (json['escalated_to_user_id'] ?? json['escalatedToUserId']) as String?,
+      orgUnitId: (json['org_unit_id'] ?? json['orgUnitId']) as String?,
       overdue: json['overdue'] as bool,
     );
   }
@@ -1412,8 +1412,8 @@ class HealthModel {
 
 /// `ImportMembersResultModel` from the OpenAPI schema.
 class ImportMembersResultModel {
-  final double created;
-  final double duplicates;
+  final int created;
+  final int duplicates;
   final List<Map<String, dynamic>> rows;
   final List<Map<String, dynamic>> errors;
 
@@ -1426,8 +1426,8 @@ class ImportMembersResultModel {
 
   factory ImportMembersResultModel.fromJson(Map<String, dynamic> json) {
     return ImportMembersResultModel(
-      created: (json['created'] as num).toDouble(),
-      duplicates: (json['duplicates'] as num).toDouble(),
+      created: (json['created'] as num).toInt(),
+      duplicates: (json['duplicates'] as num).toInt(),
       rows: json['rows'] as List<dynamic>,
       errors: json['errors'] as List<dynamic>,
     );
@@ -1443,8 +1443,8 @@ class ImportMembersResultModel {
   }
 
   ImportMembersResultModel copyWith({
-    double? created,
-    double? duplicates,
+    int? created,
+    int? duplicates,
     List<Map<String, dynamic>>? rows,
     List<Map<String, dynamic>>? errors,
   }) {
@@ -1499,19 +1499,19 @@ class MemberModel {
   factory MemberModel.fromJson(Map<String, dynamic> json) {
     return MemberModel(
       id: json['id'] as String,
-      fullName: json['full_name'] as String,
+      fullName: (json['full_name'] ?? json['fullName']) as String,
       phone: json['phone'] as String?,
       email: json['email'] as String?,
       gender: json['gender'] as String?,
-      dateOfBirth: json['date_of_birth'] as String?,
+      dateOfBirth: (json['date_of_birth'] ?? json['dateOfBirth']) as String?,
       address: json['address'] as String?,
-      maritalStatus: json['marital_status'] as String?,
+      maritalStatus: (json['marital_status'] ?? json['maritalStatus']) as String?,
       department: json['department'] as String?,
-      dateJoined: json['date_joined'] as String?,
-      orgUnitId: json['org_unit_id'] as String,
-      ownerUnitName: json['owner_unit_name'] as String?,
-      isActive: json['is_active'] as bool,
-      createdAt: json['created_at'] as String,
+      dateJoined: (json['date_joined'] ?? json['dateJoined']) as String?,
+      orgUnitId: (json['org_unit_id'] ?? json['orgUnitId']) as String,
+      ownerUnitName: (json['owner_unit_name'] ?? json['ownerUnitName']) as String?,
+      isActive: (json['is_active'] ?? json['isActive']) as bool,
+      createdAt: (json['created_at'] ?? json['createdAt']) as String,
     );
   }
 
@@ -1578,7 +1578,7 @@ class MemberModel {
 class MemberPageModel {
   final int page;
   final int pageSize;
-  final double total;
+  final int total;
   final List<MemberModel> data;
 
   const MemberPageModel({
@@ -1591,8 +1591,8 @@ class MemberPageModel {
   factory MemberPageModel.fromJson(Map<String, dynamic> json) {
     return MemberPageModel(
       page: (json['page'] as num).toInt(),
-      pageSize: (json['pageSize'] as num).toInt(),
-      total: (json['total'] as num).toDouble(),
+      pageSize: ((json['pageSize'] ?? json['page_size']) as num).toInt(),
+      total: (json['total'] as num).toInt(),
       data: (json['data'] as List<dynamic>).map((e) => MemberModel.fromJson(e as Map<String, dynamic>)).toList(),
     );
   }
@@ -1609,7 +1609,7 @@ class MemberPageModel {
   MemberPageModel copyWith({
     int? page,
     int? pageSize,
-    double? total,
+    int? total,
     List<MemberModel>? data,
   }) {
     return MemberPageModel(
@@ -1663,7 +1663,7 @@ class MoveOrgUnitDto {
 /// `OTPRequestedModel` from the OpenAPI schema.
 class OTPRequestedModel {
   final bool sent;
-  final double expiresInSeconds;
+  final int expiresInSeconds;
 
   const OTPRequestedModel({
     required this.sent,
@@ -1673,7 +1673,7 @@ class OTPRequestedModel {
   factory OTPRequestedModel.fromJson(Map<String, dynamic> json) {
     return OTPRequestedModel(
       sent: json['sent'] as bool,
-      expiresInSeconds: (json['expiresInSeconds'] as num).toDouble(),
+      expiresInSeconds: ((json['expiresInSeconds'] ?? json['expires_in_seconds']) as num).toInt(),
     );
   }
 
@@ -1686,7 +1686,7 @@ class OTPRequestedModel {
 
   OTPRequestedModel copyWith({
     bool? sent,
-    double? expiresInSeconds,
+    int? expiresInSeconds,
   }) {
     return OTPRequestedModel(
       sent: sent ?? this.sent,
@@ -1735,7 +1735,7 @@ class OrgUnitModel {
   factory OrgUnitModel.fromJson(Map<String, dynamic> json) {
     return OrgUnitModel(
       id: json['id'] as String,
-      parentId: json['parent_id'] as String?,
+      parentId: (json['parent_id'] ?? json['parentId']) as String?,
       level: json['level'] as String,
       name: json['name'] as String,
       code: json['code'] as String?,
@@ -1743,10 +1743,10 @@ class OrgUnitModel {
       address: json['address'] as String?,
       lat: (json['lat'] as num?)?.toDouble(),
       lng: (json['lng'] as num?)?.toDouble(),
-      leaderName: json['leader_name'] as String?,
-      leaderPhone: json['leader_phone'] as String?,
-      leaderUserId: json['leader_user_id'] as String?,
-      isActive: json['is_active'] as bool,
+      leaderName: (json['leader_name'] ?? json['leaderName']) as String?,
+      leaderPhone: (json['leader_phone'] ?? json['leaderPhone']) as String?,
+      leaderUserId: (json['leader_user_id'] ?? json['leaderUserId']) as String?,
+      isActive: (json['is_active'] ?? json['isActive']) as bool,
     );
   }
 
@@ -1903,9 +1903,9 @@ class PromotionResultModel {
   factory PromotionResultModel.fromJson(Map<String, dynamic> json) {
     return PromotionResultModel(
       id: json['id'] as String,
-      fullName: json['full_name'] as String,
-      orgUnitId: json['org_unit_id'] as String,
-      promotedFromConvertId: json['promoted_from_convert_id'] as String?,
+      fullName: (json['full_name'] ?? json['fullName']) as String,
+      orgUnitId: (json['org_unit_id'] ?? json['orgUnitId']) as String,
+      promotedFromConvertId: (json['promoted_from_convert_id'] ?? json['promotedFromConvertId']) as String?,
     );
   }
 
@@ -1948,7 +1948,7 @@ class RefreshDto {
 
   factory RefreshDto.fromJson(Map<String, dynamic> json) {
     return RefreshDto(
-      refreshToken: json['refreshToken'] as String,
+      refreshToken: (json['refreshToken'] ?? json['refresh_token']) as String,
     );
   }
 
@@ -1988,10 +1988,10 @@ class RegionChartModel {
 
   factory RegionChartModel.fromJson(Map<String, dynamic> json) {
     return RegionChartModel(
-      regionId: json['regionId'] as String,
+      regionId: (json['regionId'] ?? json['region_id']) as String,
       name: json['name'] as String,
-      countryName: json['countryName'] as String,
-      totalConverts: (json['totalConverts'] as num).toInt(),
+      countryName: (json['countryName'] ?? json['country_name']) as String,
+      totalConverts: ((json['totalConverts'] ?? json['total_converts']) as num).toInt(),
     );
   }
 
@@ -2044,12 +2044,12 @@ class RegionRollupModel {
 
   factory RegionRollupModel.fromJson(Map<String, dynamic> json) {
     return RegionRollupModel(
-      regionId: json['regionId'] as String,
+      regionId: (json['regionId'] ?? json['region_id']) as String,
       name: json['name'] as String,
-      provinceCount: (json['provinceCount'] as num).toInt(),
-      directConverts: (json['directConverts'] as num).toInt(),
-      totalConverts: (json['totalConverts'] as num).toInt(),
-      totalMembers: (json['totalMembers'] as num).toInt(),
+      provinceCount: ((json['provinceCount'] ?? json['province_count']) as num).toInt(),
+      directConverts: ((json['directConverts'] ?? json['direct_converts']) as num).toInt(),
+      totalConverts: ((json['totalConverts'] ?? json['total_converts']) as num).toInt(),
+      totalMembers: ((json['totalMembers'] ?? json['total_members']) as num).toInt(),
     );
   }
 
@@ -2147,7 +2147,7 @@ class SessionUserModel {
       phone: json['phone'] as String?,
       email: json['email'] as String?,
       role: json['role'] as String,
-      orgUnitId: json['orgUnitId'] as String?,
+      orgUnitId: (json['orgUnitId'] ?? json['org_unit_id']) as String?,
     );
   }
 
@@ -2201,8 +2201,8 @@ class ShareTractDto {
   factory ShareTractDto.fromJson(Map<String, dynamic> json) {
     return ShareTractDto(
       channel: json['channel'] as String,
-      orgUnitId: json['orgUnitId'] as String?,
-      baseUrl: json['baseUrl'] as String?,
+      orgUnitId: (json['orgUnitId'] ?? json['org_unit_id']) as String?,
+      baseUrl: (json['baseUrl'] ?? json['base_url']) as String?,
     );
   }
 
@@ -2291,10 +2291,10 @@ class StageHistoryModel {
   factory StageHistoryModel.fromJson(Map<String, dynamic> json) {
     return StageHistoryModel(
       id: json['id'] as String,
-      fromStage: json['from_stage'] as String,
-      toStage: json['to_stage'] as String,
+      fromStage: (json['from_stage'] ?? json['fromStage']) as String,
+      toStage: (json['to_stage'] ?? json['toStage']) as String,
       note: json['note'] as String?,
-      changedAt: json['changed_at'] as String,
+      changedAt: (json['changed_at'] ?? json['changedAt']) as String,
     );
   }
 
@@ -2384,9 +2384,9 @@ class TokenPairModel {
 
   factory TokenPairModel.fromJson(Map<String, dynamic> json) {
     return TokenPairModel(
-      accessToken: json['accessToken'] as String,
-      refreshToken: json['refreshToken'] as String,
-      expiresIn: (json['expiresIn'] as num).toInt(),
+      accessToken: (json['accessToken'] ?? json['access_token']) as String,
+      refreshToken: (json['refreshToken'] ?? json['refresh_token']) as String,
+      expiresIn: ((json['expiresIn'] ?? json['expires_in']) as num).toInt(),
     );
   }
 
@@ -2436,9 +2436,9 @@ class TractAnalyticsModel {
     return TractAnalyticsModel(
       shares: (json['shares'] as num).toInt(),
       opens: (json['opens'] as num).toInt(),
-      openRate: (json['openRate'] as num).toInt(),
-      byChannel: (json['byChannel'] as List<dynamic>).map((e) => TractChannelStatModel.fromJson(e as Map<String, dynamic>)).toList(),
-      byTract: (json['byTract'] as List<dynamic>).map((e) => TractStatModel.fromJson(e as Map<String, dynamic>)).toList(),
+      openRate: ((json['openRate'] ?? json['open_rate']) as num).toInt(),
+      byChannel: ((json['byChannel'] ?? json['by_channel']) as List<dynamic>).map((e) => TractChannelStatModel.fromJson(e as Map<String, dynamic>)).toList(),
+      byTract: ((json['byTract'] ?? json['by_tract']) as List<dynamic>).map((e) => TractStatModel.fromJson(e as Map<String, dynamic>)).toList(),
     );
   }
 
@@ -2553,11 +2553,11 @@ class TractModel {
       language: json['language'] as String,
       kind: json['kind'] as String,
       body: json['body'] as String?,
-      mediaUrl: json['media_url'] as String?,
-      thumbnailUrl: json['thumbnail_url'] as String?,
-      isPublished: json['is_published'] as bool,
-      createdAt: json['created_at'] as String,
-      updatedAt: json['updated_at'] as String,
+      mediaUrl: (json['media_url'] ?? json['mediaUrl']) as String?,
+      thumbnailUrl: (json['thumbnail_url'] ?? json['thumbnailUrl']) as String?,
+      isPublished: (json['is_published'] ?? json['isPublished']) as bool,
+      createdAt: (json['created_at'] ?? json['createdAt']) as String,
+      updatedAt: (json['updated_at'] ?? json['updatedAt']) as String,
     );
   }
 
@@ -2635,14 +2635,14 @@ class TractShareModel {
   factory TractShareModel.fromJson(Map<String, dynamic> json) {
     return TractShareModel(
       id: json['id'] as String,
-      tractId: json['tract_id'] as String,
-      tractTitle: json['tract_title'] as String,
+      tractId: (json['tract_id'] ?? json['tractId']) as String,
+      tractTitle: (json['tract_title'] ?? json['tractTitle']) as String,
       channel: json['channel'] as String,
-      trackableLink: json['trackable_link'] as String,
-      shareToken: json['share_token'] as String,
+      trackableLink: (json['trackable_link'] ?? json['trackableLink']) as String,
+      shareToken: (json['share_token'] ?? json['shareToken']) as String,
       opens: (json['opens'] as num).toInt(),
-      orgUnitId: json['org_unit_id'] as String,
-      createdAt: json['created_at'] as String,
+      orgUnitId: (json['org_unit_id'] ?? json['orgUnitId']) as String,
+      createdAt: (json['created_at'] ?? json['createdAt']) as String,
     );
   }
 
@@ -2706,7 +2706,7 @@ class TractStatModel {
 
   factory TractStatModel.fromJson(Map<String, dynamic> json) {
     return TractStatModel(
-      tractId: json['tractId'] as String,
+      tractId: (json['tractId'] ?? json['tract_id']) as String,
       title: json['title'] as String,
       shares: (json['shares'] as num).toInt(),
       opens: (json['opens'] as num).toInt(),
@@ -2766,14 +2766,14 @@ class UnitRollupModel {
 
   factory UnitRollupModel.fromJson(Map<String, dynamic> json) {
     return UnitRollupModel(
-      unitId: json['unitId'] as String,
+      unitId: (json['unitId'] ?? json['unit_id']) as String,
       name: json['name'] as String,
       level: json['level'] as String,
       path: json['path'] as String,
-      directConverts: (json['directConverts'] as num).toInt(),
-      totalConverts: (json['totalConverts'] as num).toInt(),
-      directMembers: (json['directMembers'] as num).toInt(),
-      totalMembers: (json['totalMembers'] as num).toInt(),
+      directConverts: ((json['directConverts'] ?? json['direct_converts']) as num).toInt(),
+      totalConverts: ((json['totalConverts'] ?? json['total_converts']) as num).toInt(),
+      directMembers: ((json['directMembers'] ?? json['direct_members']) as num).toInt(),
+      totalMembers: ((json['totalMembers'] ?? json['total_members']) as num).toInt(),
     );
   }
 
@@ -2824,8 +2824,8 @@ class UnitStatsModel {
   final String level;
   final String name;
   final String path;
-  final double directConverts;
-  final double totalConverts;
+  final int directConverts;
+  final int totalConverts;
   final int directMembers;
   final int totalMembers;
   final Map<String, dynamic>? byStage;
@@ -2844,15 +2844,15 @@ class UnitStatsModel {
 
   factory UnitStatsModel.fromJson(Map<String, dynamic> json) {
     return UnitStatsModel(
-      unitId: json['unitId'] as String,
+      unitId: (json['unitId'] ?? json['unit_id']) as String,
       level: json['level'] as String,
       name: json['name'] as String,
       path: json['path'] as String,
-      directConverts: (json['directConverts'] as num).toDouble(),
-      totalConverts: (json['totalConverts'] as num).toDouble(),
-      directMembers: (json['directMembers'] as num).toInt(),
-      totalMembers: (json['totalMembers'] as num).toInt(),
-      byStage: json['byStage'] as Map<String, dynamic>?,
+      directConverts: ((json['directConverts'] ?? json['direct_converts']) as num).toInt(),
+      totalConverts: ((json['totalConverts'] ?? json['total_converts']) as num).toInt(),
+      directMembers: ((json['directMembers'] ?? json['direct_members']) as num).toInt(),
+      totalMembers: ((json['totalMembers'] ?? json['total_members']) as num).toInt(),
+      byStage: (json['byStage'] ?? json['by_stage']) as Map<String, dynamic>?,
     );
   }
 
@@ -2875,8 +2875,8 @@ class UnitStatsModel {
     String? level,
     String? name,
     String? path,
-    double? directConverts,
-    double? totalConverts,
+    int? directConverts,
+    int? totalConverts,
     int? directMembers,
     int? totalMembers,
     Map<String, dynamic>? byStage,
@@ -3311,11 +3311,11 @@ class UserModel {
       phone: json['phone'] as String?,
       email: json['email'] as String?,
       role: json['role'] as String,
-      orgUnitId: json['org_unit_id'] as String?,
+      orgUnitId: (json['org_unit_id'] ?? json['orgUnitId']) as String?,
       language: json['language'] as String?,
-      isActive: json['is_active'] as bool,
-      lastLoginAt: json['last_login_at'] as String?,
-      createdAt: json['created_at'] as String,
+      isActive: (json['is_active'] ?? json['isActive']) as bool,
+      lastLoginAt: (json['last_login_at'] ?? json['lastLoginAt']) as String?,
+      createdAt: (json['created_at'] ?? json['createdAt']) as String,
     );
   }
 

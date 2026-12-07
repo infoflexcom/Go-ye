@@ -5,8 +5,9 @@ Memory rule: at the start of every phase and after any interruption, re-read `do
 
 ## Current phase
 
-Phase 2 — System Design & Backend Skeleton: **complete, Exit Gate green, tagged `v0.2`**.
-Phase 3 has NOT been started. Do not start it until instructed.
+Phase 3 — Core Module Development: **in progress**. The backend half (3.1–3.6 API,
+schema, RLS, tests) is complete and committed; the Flutter half (all six sub-steps'
+screens) is written but verified only by CI — no Dart SDK exists in the build sandbox.
 
 ## Phase status
 
@@ -15,7 +16,7 @@ Phase 3 has NOT been started. Do not start it until instructed.
 | 0 | Foundations / setup (spec, branding, monorepo skeleton) | ✅ Complete |
 | 1 | Requirements & Foundations | ✅ Complete (tag `v0.1`) |
 | 2 | System Design & Backend | ✅ Complete (tag `v0.2`) |
-| 3 | Core Modules (3.0 shell, 3.1 hierarchy mgmt, 3.2 converts, 3.3 members, 3.4 dashboards, 3.5 follow-up, 3.6 tracts) | ⬜ Not started |
+| 3 | Core Modules (3.0 shell, 3.1 hierarchy mgmt, 3.2 converts, 3.3 members, 3.4 dashboards, 3.5 follow-up, 3.6 tracts) | 🟡 In progress — backend green, UI written, CI verification pending |
 | 4 | Integration & Security | ⬜ Not started |
 | 5 | Testing & Pilot (gate: pilot satisfactory? NO = back to Phase 3, YES = continue) | ⬜ Not started |
 | 6 | Deployment & Rollout | ⬜ Not started |
@@ -117,3 +118,50 @@ None. `npm run test:unit` 71/71, `npm run test:hierarchy` 34/34 (real Postgres),
 ## Next step
 
 Phase 2 is complete and tagged `v0.2`. Await instruction to start **Phase 3 — Core Modules** (3.0 shell, 3.1 hierarchy management, 3.2 converts, 3.3 members, 3.4 dashboards, 3.5 follow-up, 3.6 tracts). Re-read `docs/MASTER_SPEC.md`, this file, and `docs/phase-2-demo.md` first.
+
+## Phase 3 — tasks
+
+| Task | Deliverable | Status |
+|---|---|---|
+| 3.0 | App shell: splash (`assets/images/app_logo.png` + "Built by Infoflex"), OTP and password login, role-aware navigation (bottom bar on phones, sidebar on Windows), palette from the logo, offline store + sync queue, error/empty/loading states, language switcher (six languages) | ✅ code + widget tests |
+| 3.1 | Hierarchy management UI: tree over `/org-units` (RLS-filtered), create the level directly beneath you with its leader in one flow (`POST /org-units` then `POST /users` + `PATCH /org-units/{id}`), "no leader" flags, move a unit (`PATCH /org-units/{id}/move`) | ✅ code + widget tests |
+| 3.2 | Module B — converts: New Decision form (name, phone, address, language, decision date, **mandatory consent**) usable at any level and fully offline, list with search + stage filter, detail with stage history, stage advance, promote-to-member | ✅ code + widget tests |
+| 3.3 | Member register: add/edit/deactivate at any unit, CSV import (paste, per-row errors) and CSV export, duplicate-phone warning (local + server), promote convert → member, totals own + with-below | ✅ code + widget tests |
+| 3.4 | Roll-up dashboards: every Master Spec KPI per level (own and including-below), stage funnel, tap-to-drill table at every level, Admin global (`/dashboards/me` = whole church) → country → region → … → parish, comparison table with totals row, CSV/Excel export | ✅ code + widget tests; global dashboard added to the API and covered by the hierarchy suite |
+| 3.5 | Module C — follow-up: Today/Overdue/All list (mine or the unit's), DONE with a required outcome note, escalation pass trigger, task-kind labels matching the API ladder (Day 1 call, Day 3 pray, Day 7 visit, Week 2 check-in) | ✅ code + widget tests |
+| 3.6 | Module A — tracts: library filtered by language, Admin CMS (text/slides/video, publish toggle), share to WhatsApp/SMS with a unique trackable link, share/open analytics per channel and per tract | ✅ code + widget tests |
+
+### What changed in the API during Phase 3 UI work
+
+- `GET /dashboards/me` for Admin now answers the **whole church** (`level: 'global'`)
+  instead of anchoring on the first country — the UI needed an honest "my numbers"
+  and anchoring on one country was silently wrong. Covered by
+  `phase3.e2e-spec.ts` ("Admin's /dashboards/me is the whole church").
+- `POST /members/import` accepts a JSON body `{csv: "..."}` as well as multipart;
+  the generated Dart client sends CSV text with no multipart encoder.
+- The Dart generator now reads **both** `snake_case` and `camelCase` spellings of
+  every field, because the API's raw-SQL responses use column names while computed
+  aliases are camelCase (A-22). This was a real bug: models decoded null for every
+  SQL-sourced field.
+- `tools/check_dart_client.py` grew an app-side pass (unknown operations, unknown
+  models, undeclared providers, `object.snake_case` on models, test fixtures whose
+  keys no model reads). It is the sandbox's stand-in for `dart analyze`.
+
+### Verification status
+
+| Check | Result |
+|---|---|
+| `npx jest --config ./test/jest-hierarchy.json --runInBand` | **3 suites / 58 tests passing** |
+| `npm run test:unit` | **71/71** |
+| `npm run lint`, `npx tsc --noEmit` | clean |
+| `python3 tools/gen_dart_client.py` + `check_dart_client.py` | OK (52 models, 53 operations) |
+| `flutter analyze` / `flutter test` / `flutter build` | CI only — **no Dart SDK is obtainable in this sandbox** |
+
+### Known gaps still open
+
+- `shell_test.dart`: 4 failures from Phase 3.0 (`NavigationBar destinations.length >= 2`).
+  Fixed in this slice by giving the shell five destinations (four primary + "More");
+  the tests were updated to the new dashboard provider.
+- Windows CI job 47882874988 fails right after `Start PostgreSQL` — needs a CI-side
+  look (service container + `pg_ctl` ordering), not an app change.
+- SQLCipher, ARB localisation and OS Downloads integration are deferred (D-18/D-19/D-23).

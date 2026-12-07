@@ -597,6 +597,7 @@ extension GoYeApi on ApiClient {
 
   /// Import members from a CSV (Excel: "Save as CSV"). Rows are validated individually; duplicate phones are warnings.
   Future<ApiResponse<ImportMembersResultModel>> membersControllerImportMembers({
+    required String file, // CSV text (`csv` field)
     String? bearerToken,
   }) {
     return call<ImportMembersResultModel>((
@@ -608,7 +609,7 @@ extension GoYeApi on ApiClient {
       baseUrl: baseUrl,
       headers: headers,
       query: null,
-      body: null,
+      body: {'csv': file},
       expectStatus: 200,
     ),
       bearerToken: bearerToken,
@@ -1105,7 +1106,7 @@ extension GoYeApi on ApiClient {
     );
   }
 
-  /// Create a user (Admin)
+  /// Create a user: Admin anywhere, or a leader inside the subtree they lead (3.1 hands a new unit to its leader)
   Future<ApiResponse<UserModel>> usersControllerCreate({
     required CreateUserDto body,
     String? bearerToken,
@@ -1170,7 +1171,7 @@ extension GoYeApi on ApiClient {
     );
   }
 
-  /// Update a user, deactivate, or reset password (Admin)
+  /// Update a user, deactivate, or reset password (Admin, or the leader of the subtree the user belongs to)
   Future<ApiResponse<UserModel>> usersControllerUpdate({
     required String id, // path
     required UpdateUserDto body,

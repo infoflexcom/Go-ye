@@ -22,3 +22,7 @@ apps/mobile_desktop/build/
 # contract that the Dart client is generated from, and CI drift-checks it)
 apps/api/coverage/
 apps/api/dist/
+
+# Python build artefacts (tools/)
+__pycache__/
+*.pyc

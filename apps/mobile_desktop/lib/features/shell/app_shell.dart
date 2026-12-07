@@ -33,6 +33,22 @@ class AppShell extends ConsumerWidget {
     final bool wide = MediaQuery.sizeOf(context).width >= 900;
 
     final int index = _indexFor(destinations, location);
+    // The bottom bar shows the four things a soul-winner does every day; the
+    // rest stay one tap away in "More". Six bar entries on a 360 dp phone
+    // truncate every label, which is how apps end up unusable in the field.
+    final List<GoYeDestination> barDestinations = destinations
+        .where((GoYeDestination d) => d.primary)
+        .toList();
+    final List<GoYeDestination> overflow = destinations
+        .where((GoYeDestination d) => !d.primary)
+        .toList();
+    final bool onOverflow = index >= 0 &&
+        !barDestinations.contains(destinations[index]);
+    final int barIndex = onOverflow
+        ? barDestinations.length
+        : barDestinations.indexWhere(
+            (GoYeDestination d) => d.path == (index < 0 ? '' : destinations[index].path),
+          );
 
     if (wide) {
       return Scaffold(
@@ -56,17 +72,61 @@ class AppShell extends ConsumerWidget {
       body: child,
       bottomNavigationBar: NavigationBar(
         key: AppShell.bottomBarKey,
-        selectedIndex: index < 0 ? 0 : index,
-        onDestinationSelected: (int i) => context.go(destinations[i].path),
-        destinations: destinations
-            .map(
-              (GoYeDestination d) => NavigationDestination(
-                icon: Icon(d.icon),
-                selectedIcon: Icon(d.selectedIcon),
-                label: d.label(strings),
+        selectedIndex: barIndex < 0 ? 0 : barIndex,
+        onDestinationSelected: (int i) {
+          if (i < barDestinations.length) {
+            context.go(barDestinations[i].path);
+            return;
+          }
+          _showMore(context, overflow, strings);
+        },
+        destinations: <NavigationDestination>[
+          for (final GoYeDestination d in barDestinations)
+            NavigationDestination(
+              icon: Icon(d.icon),
+              selectedIcon: Icon(d.selectedIcon),
+              label: d.label(strings),
+            ),
+          if (overflow.isNotEmpty)
+            NavigationDestination(
+              icon: Icon(
+                onOverflow ? Icons.more : Icons.more_horiz,
               ),
-            )
-            .toList(),
+              selectedIcon: const Icon(Icons.more),
+              label: strings.get('more'),
+            ),
+        ],
+      ),
+    );
+  }
+
+  /// The overflow sheet: every destination that did not fit the bar, with the
+  /// same icons and words as the Windows sidebar.
+  Future<void> _showMore(
+    BuildContext context,
+    List<GoYeDestination> overflow,
+    Strings strings,
+  ) {
+    final bool table = Theme.of(context).platform == TargetPlatform.windows;
+    return showModalBottomSheet<void>(
+      context: context,
+      showDragHandle: !table,
+      builder: (BuildContext sheetContext) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: <Widget>[
+            for (final GoYeDestination d in overflow)
+              ListTile(
+                leading: Icon(d.icon, color: GoYeColors.navy),
+                title: Text(d.label(strings)),
+                onTap: () {
+                  Navigator.of(sheetContext).pop();
+                  context.go(d.path);
+                },
+              ),
+            const SizedBox(height: 8),
+          ],
+        ),
       ),
     );
   }

@@ -16,6 +16,7 @@ import sys
 from pathlib import Path
 
 LIB = Path("packages/shared/lib")
+APP_LIB = Path("apps/mobile_desktop/lib")
 FILES = [LIB / "api_client.dart", LIB / "goye_api.dart", LIB / "src" / "models.dart", LIB / "src" / "operations.dart"]
 
 BUILTINS = {
@@ -72,6 +73,121 @@ def check_balance(name: str, text: str) -> None:
         problems.append(f"{name}: unbalanced delimiters left open: {''.join(stack)}")
     if in_str:
         problems.append(f"{name}: unterminated string literal")
+
+
+# ---------------------------------------------------------------------------
+# App-side checks.
+#
+# `dart analyze` runs in CI, but a whole-subtree review is cheap here and catches
+# the two mistakes that actually happen when widgets are written without a
+# compiler: a provider/operation name that does not exist, and a widget that
+# calls `ref` outside of a Consumer.
+# ---------------------------------------------------------------------------
+
+APP_API_MEMBERS = re.compile(r"\b(?:api|_api)\.(\w+)\(")
+# `object.snake_case` on a generated model never compiles. Icon/colour constants
+# and the store's own snake_case JSON keys are excluded: they are not models.
+MEMBER_ACCESS = re.compile(
+    r"(?<!Icons)(?<!Colors)(?<!CupertinoIcons)(?<!json)(?<!map)"
+    r"\b[a-z]\w*\.([a-z]\w*_[a-z]\w*)\b"
+)
+PROVIDER_DECL = re.compile(r"(?:^|\s)(?:final|var)\s+[\w<>?, ]*?(\w*Provider)\s*=", re.M)
+
+
+def app_sources() -> dict[str, str]:
+    return {
+        str(p.relative_to(APP_LIB)): p.read_text(encoding="utf-8")
+        for p in sorted(APP_LIB.rglob("*.dart"))
+    }
+
+
+def check_test_payloads(models: str) -> None:
+    """Test payloads must use the API's JSON keys, not the app's Dart names.
+
+    `ConvertModel.fromJson` reads `json['fullName']`; a fixture written with
+    `full_name` would fail with a cast error far from the cause. The generated
+    models are the definition of the wire format, so compare against them.
+    """
+    fake = Path("apps/mobile_desktop/test/support/fake_api.dart")
+    if not fake.exists():
+        return
+
+    def model_keys(cls: str) -> set[str]:
+        block = models.split("class " + cls + " {", 1)[-1].split("\nclass ", 1)[0]
+        keys: set[str] = set()
+        for group in re.findall(
+            r"\(json(?:\['\w+'\]\s*\?\?\s*)+json\['(\w+)'\]\)|json\['(\w+)'\]", block
+        ):
+            keys.update(k for k in group if k)
+        # A grouped alias expression yields only its last key; take them all.
+        for expr in re.findall(r"\((json\['\w+'\](?:\s*\?\?\s*json\['\w+'\])+)\)", block):
+            keys.update(re.findall(r"json\['(\w+)'\]", expr))
+        return keys
+
+    text = fake.read_text(encoding="utf-8")
+    for fn, cls in (("convertJson", "ConvertModel"), ("memberJson", "MemberModel")):
+        marker = f"convertJson(" if fn == "convertJson" else "memberJson("
+        head = text.find("Map<String, Object?> " + marker)
+        if head < 0:
+            continue
+        body = text[head:].split("\n};", 1)[0]
+        used = set(re.findall(r"'([A-Za-z]+)':", body))
+        unknown = sorted(used - model_keys(cls))
+        if unknown:
+            problems.append(
+                f"fake_api.dart: {fn} uses keys {unknown} that {cls} does not read"
+            )
+
+    # Any snake_case key in a test fixture must be a key some model reads;
+    # a typo there produces a null field, not an error.
+    all_keys: set[str] = set()
+    for cls in re.findall(r"^class (\w+Model)", models, re.M):
+        block = models.split("class " + cls + " {", 1)[-1].split("\nclass ", 1)[0]
+        all_keys.update(re.findall(r"json\['(\w+)'\]", block))
+    for path in sorted(Path("apps/mobile_desktop/test").rglob("*.dart")):
+        text = path.read_text(encoding="utf-8")
+        for key in re.findall(r"'([a-z][a-z0-9]*_[a-z0-9_]+)':", text):
+            if key not in all_keys and not key.startswith("state-"):
+                problems.append(
+                    f"{path.name}: fixture key '{key}' is not read by any model"
+                )
+
+
+def check_app(ops: str, models: str) -> None:
+    sources = app_sources()
+    if not sources:
+        return
+    known_providers = set(PROVIDER_DECL.findall("\n".join(sources.values())))
+    known_providers |= set(
+        re.findall(r"\b(\w+Provider)\b", "\n".join(sources.values()))
+    )
+    operations = set(re.findall(r"> (\w+)\(\{", ops))
+    # Hand-written client methods (not generated operations) are fine to call.
+    operations |= {"downloadText", "close"}
+    model_names = set(re.findall(r"^class (\w+)", models, re.M))
+
+    for name, text in sources.items():
+        code = re.sub(r"/\*.*?\*/", "", text, flags=re.S)
+        code = re.sub(r"//[^\n]*", "", code)
+        for op in APP_API_MEMBERS.findall(code):
+            # `api.<op>(` must be a generated operation; anything else is a typo
+            # the compiler would reject.
+            if op not in operations:
+                problems.append(f"{name}: calls unknown API operation {op}()")
+        for typ in re.findall(r"\b([A-Z]\w*Model)\b", code):
+            if typ not in model_names:
+                problems.append(f"{name}: references unknown model {typ}")
+        # Every `ref.read(xProvider)` / `ref.watch(xProvider)` must name a
+        # provider that some file declares.
+        # Generated models expose lowerCamel fields, so `model.snake_case`
+        # never compiles. Catch it here rather than in CI.
+        for member in MEMBER_ACCESS.findall(code):
+            problems.append(
+                f"{name}: uses snake_case Dart member .{member} (models are camelCase)"
+            )
+        for prov in re.findall(r"ref\.(?:read|watch)\(\s*(\w+Provider)", code):
+            if prov not in known_providers:
+                problems.append(f"{name}: uses undeclared provider {prov}")
 
 
 def main() -> int:
@@ -160,8 +276,8 @@ def main() -> int:
     spec_path = Path("apps/api/openapi.json")
     if spec_path.exists():
         spec = json.loads(spec_path.read_text())
-        for path, ops in spec.get("paths", {}).items():
-            for method, op in ops.items():
+        for path, path_ops in spec.get("paths", {}).items():
+            for method, op in path_ops.items():
                 if method not in ("get", "post", "put", "patch", "delete"):
                     continue
                 codes = [c for c in (op.get("responses") or {}) if str(c).startswith("2")]
@@ -182,6 +298,9 @@ def main() -> int:
         for key in re.findall(r"map\['([^']+)'\]", to_json):
             if not re.fullmatch(r"[A-Za-z][A-Za-z0-9_]*", key):
                 problems.append(f"{cls}: invalid JSON key {key!r}")
+
+    check_app(ops, models)
+    check_test_payloads(models)
 
     if problems:
         print(f"{len(problems)} problem(s):")

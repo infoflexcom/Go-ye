@@ -5,44 +5,52 @@ import 'package:goye_api/goye_api.dart';
 import '../../app_strings.dart';
 import '../../common/language.dart';
 import '../../common/ui_states.dart';
+import '../../data/dashboard_repository.dart';
+import '../../data/export_files.dart';
 import '../../data/session.dart';
 import '../../data/sync_providers.dart';
 import '../../theme/app_theme.dart';
+import '../converts/converts_repository.dart';
+import '../converts/converts_screen.dart';
 import '../shell/sync_badge.dart';
+import 'drilldown_screen.dart';
+import 'kpi_widgets.dart';
 
-/// Home screen.
+/// 3.4 — the roll-up dashboard.
 ///
-/// Phase 3.0 shows only what the shell can already prove: who is signed in,
-/// which unit their access is scoped to, and whether their writes have reached
-/// the server. The KPI tiles, filters and drill-down land in 3.4 on top of the
-/// same provider, so nothing here becomes throwaway.
-// The `_` annotations are not optional: riverpod 3 passes the ref as the first
-// parameter, so a bare `(ref)` lambda does not match `FutureProvider` here.
-// ignore: unnecessary_underscores
-final FutureProvider<UnitStatsModel> myStatsProvider =
-    FutureProvider<UnitStatsModel>((Ref ref) async {
-      final ApiClient api = ref.watch(apiClientProvider);
-      final ApiResponse<UnitStatsModel> res = await api.statsControllerMe();
-      return res.data;
-    });
-
+/// Admin lands on the global view (countries, comparison table, grand total);
+/// a leader lands on their own unit with own + including-below totals and the
+/// same tiles. Tapping a child unit opens the same screen one level down, so
+/// every number is reachable to the parish without a second UI.
 class DashboardScreen extends ConsumerWidget {
   const DashboardScreen({super.key});
 
   static const Key scopeCardKey = Key('dashboard-scope');
   static const Key statsRowKey = Key('dashboard-stats');
+  static const Key funnelKey = Key('dashboard-funnel');
+  static const Key exportKey = Key('dashboard-export');
+  static const Key drillKey = Key('dashboard-drill');
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final SessionState session = ref.watch(sessionProvider);
     final Strings strings = ref.watch(stringsProvider);
-    final AsyncValue<UnitStatsModel> stats = ref.watch(myStatsProvider);
+    final AsyncValue<DashboardData> dashboard = ref.watch(myDashboardProvider);
 
     return Scaffold(
       appBar: AppBar(
         title: Text(strings.get('dashboard')),
-        actions: const <Widget>[
-          Padding(
+        actions: <Widget>[
+          IconButton(
+            key: DashboardScreen.exportKey,
+            tooltip: 'Export (CSV or Excel)',
+            onPressed: () => showModalBottomSheet<void>(
+              context: context,
+              builder: (BuildContext context) => const ExportSheet(),
+            ),
+            icon: const Icon(Icons.file_download_outlined),
+          ),
+          const Padding(
             padding: EdgeInsets.symmetric(horizontal: 12),
             child: Center(child: SyncBadge()),
           ),
@@ -51,37 +59,510 @@ class DashboardScreen extends ConsumerWidget {
       body: RefreshIndicator(
         onRefresh: () async {
           await ref.read(syncRunnerProvider.notifier).flush();
-          ref.invalidate(myStatsProvider);
+          ref.invalidate(myDashboardProvider);
         },
         child: ListView(
           padding: const EdgeInsets.all(16),
           children: <Widget>[
             _ScopeCard(session: session, key: DashboardScreen.scopeCardKey),
-            const SizedBox(height: 16),
-            stats.when(
-              data: (UnitStatsModel s) => _StatTiles(stats: s),
+            const SizedBox(height: 14),
+            dashboard.when(
               loading: () => const SizedBox(
-                height: 140,
-                child: LoadingState(),
+                height: 180,
+                child: LoadingState(message: 'Counting…'),
               ),
               error: (Object error, StackTrace _) => ErrorState(
                 message: error is ApiException
                     ? error.message
-                    : 'Could not load your totals.',
-                onRetry: () => ref.invalidate(myStatsProvider),
+                    : 'Could not load your dashboard.',
+                onRetry: () => ref.invalidate(myDashboardProvider),
               ),
+              data: (DashboardData data) => _DashboardBody(data: data),
             ),
-            const SizedBox(height: 20),
-            const _RoadmapCard(),
-            const SizedBox(height: 28),
-            const Center(
+            const SizedBox(height: 18),
+            if (session.isAdmin) const _AdminBanner(),
+            const SizedBox(height: 24),
+            Center(
               child: Text(
                 '${GoYeStrings.appName} · ${GoYeStrings.builtBy}',
-                style: TextStyle(fontSize: 12, color: GoYeColors.textMuted),
+                style: const TextStyle(
+                  fontSize: 12,
+                  color: GoYeColors.textMuted,
+                ),
               ),
             ),
           ],
         ),
+      ),
+    );
+  }
+}
+
+class _DashboardBody extends ConsumerWidget {
+  const _DashboardBody({required this.data});
+
+  final DashboardData data;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final int maxStage = data.byStage.fold<int>(
+      0,
+      (int m, StageCount s) => s.count > m ? s.count : m,
+    );
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: <Widget>[
+        Text(
+          data.name,
+          style: Theme.of(context).textTheme.titleLarge,
+        ),
+        Text(
+          '${data.level} · own and including everything below',
+          style: Theme.of(context).textTheme.labelMedium,
+        ),
+        const SizedBox(height: 12),
+        KpiGrid(
+          key: DashboardScreen.statsRowKey,
+          tiles: <Widget>[
+            KpiTile(
+              label: 'Converts (own)',
+              value: data.directConverts,
+              color: GoYeColors.navy,
+              icon: Icons.person_add_alt_1_outlined,
+              note: 'registered directly here',
+            ),
+            KpiTile(
+              label: 'Converts (with below)',
+              value: data.totalConverts,
+              color: GoYeColors.green,
+              icon: Icons.account_tree_outlined,
+              note: 'this unit + every level under it',
+              onTap: () => _openConverts(context, ref, null),
+            ),
+            KpiTile(
+              label: 'Members (own)',
+              value: data.directMembers,
+              color: GoYeColors.navy,
+              icon: Icons.groups_outlined,
+              note: 'on this unit’s register',
+            ),
+            KpiTile(
+              label: 'Members (with below)',
+              value: data.totalMembers,
+              color: GoYeColors.green,
+              icon: Icons.diversity_3_outlined,
+              note: 'rolled up through the hierarchy',
+            ),
+            KpiTile(
+              label: 'New this week',
+              value: data.newThisWeek,
+              color: GoYeColors.red,
+              icon: Icons.fiber_new_outlined,
+            ),
+            KpiTile(
+              label: 'New this month',
+              value: data.newThisMonth,
+              color: GoYeColors.red,
+              icon: Icons.calendar_month_outlined,
+            ),
+            KpiTile(
+              label: 'Contacted < 24 h',
+              value: data.contactedWithin24h,
+              suffix: '%',
+              color: GoYeColors.navyLight,
+              icon: Icons.schedule,
+              note: 'Day 1 call made in time',
+            ),
+            KpiTile(
+              label: 'Follow-up completion',
+              value: data.followupCompletionRate,
+              suffix: '%',
+              color: GoYeColors.navyLight,
+              icon: Icons.task_alt,
+              note: 'reminders done on time',
+            ),
+            KpiTile(
+              label: 'Baptised',
+              value: data.baptisedPct,
+              suffix: '%',
+              color: GoYeColors.green,
+              icon: Icons.water_drop_outlined,
+              note: 'share of all converts',
+            ),
+            KpiTile(
+              label: 'Planted',
+              value: data.plantedPct,
+              suffix: '%',
+              color: GoYeColors.green,
+              icon: Icons.church_outlined,
+              note: 'settled in a parish',
+            ),
+            KpiTile(
+              label: 'Neglected',
+              value: data.neglectedConverts,
+              color: data.neglectedConverts > 0
+                  ? GoYeColors.red
+                  : GoYeColors.green,
+              icon: Icons.person_off_outlined,
+              note: 'no contact after 7 days',
+            ),
+            KpiTile(
+              label: 'Tracts shared',
+              value: data.tractsShared,
+              color: GoYeColors.navy,
+              icon: Icons.share_outlined,
+            ),
+          ],
+        ),
+        const SizedBox(height: 18),
+        Card(
+          key: DashboardScreen.funnelKey,
+          elevation: 0,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(14),
+            side: const BorderSide(color: Color(0xFFE3E6EB)),
+          ),
+          child: Padding(
+            padding: const EdgeInsets.all(14),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: <Widget>[
+                Text(
+                  'The convert journey',
+                  style: Theme.of(context).textTheme.titleLarge,
+                ),
+                const SizedBox(height: 6),
+                for (final String stage in convertStages)
+                  StageBar(
+                    label: stage,
+                    value: data.stageCount(stage),
+                    max: maxStage,
+                    color: stageColor(stage),
+                  ),
+                const SizedBox(height: 4),
+                const Text(
+                  'Tap a stage to see those people in the list.',
+                  style: TextStyle(fontSize: 11.5, color: GoYeColors.textMuted),
+                ),
+              ],
+            ),
+          ),
+        ),
+        const SizedBox(height: 14),
+        DrilldownTable(unitId: data.unitId, level: data.level),
+      ],
+    );
+  }
+
+  void _openConverts(BuildContext context, WidgetRef ref, String? stage) {
+    ref.read(convertFilterProvider.notifier).stage(stage);
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (BuildContext context) => const ConvertsScreen(),
+      ),
+    );
+  }
+}
+
+/// The comparison table: one row per child unit, with totals. This is the
+/// "country comparison table" for Admin and the "zone table" for a province —
+/// the same widget, because the API answers the same shape at every level.
+class DrilldownTable extends ConsumerWidget {
+  const DrilldownTable({super.key, required this.unitId, required this.level});
+
+  final String unitId;
+  final String level;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final AsyncValue<List<UnitTotal>> children = ref.watch(
+      unitChildrenProvider(unitId),
+    );
+    return children.when(
+      loading: () => const Padding(
+        padding: EdgeInsets.all(24),
+        child: LoadingState(message: 'Loading the levels below…'),
+      ),
+      error: (Object e, StackTrace _) => Padding(
+        padding: const EdgeInsets.all(16),
+        child: Text(
+          e is ApiException ? e.message : 'Could not load child units.',
+          style: const TextStyle(color: GoYeColors.red),
+        ),
+      ),
+      data: (List<UnitTotal> rows) {
+        if (rows.isEmpty) return const SizedBox.shrink();
+        final int totalConverts = rows.fold<int>(
+          0,
+          (int s, UnitTotal r) => s + r.totalConverts,
+        );
+        final int totalMembers = rows.fold<int>(
+          0,
+          (int s, UnitTotal r) => s + r.totalMembers,
+        );
+        return Card(
+          key: DashboardScreen.drillKey,
+          elevation: 0,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(14),
+            side: const BorderSide(color: Color(0xFFE3E6EB)),
+          ),
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(14, 14, 8, 8),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: <Widget>[
+                Row(
+                  children: <Widget>[
+                    Expanded(
+                      child: Text(
+                        'The levels below',
+                        style: Theme.of(context).textTheme.titleLarge,
+                      ),
+                    ),
+                    Text(
+                      'tap to drill down',
+                      style: Theme.of(context).textTheme.labelMedium,
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 8),
+                _row(
+                  context,
+                  name: 'Total',
+                  level: '${rows.length} ${_childLabel(level)}',
+                  converts: totalConverts,
+                  members: totalMembers,
+                  bold: true,
+                ),
+                const Divider(height: 12),
+                for (final UnitTotal row in rows)
+                  InkWell(
+                    onTap: () => Navigator.of(context).push(
+                      MaterialPageRoute<void>(
+                        builder: (BuildContext context) =>
+                            DrilldownScreen(unit: row),
+                      ),
+                    ),
+                    child: _row(
+                      context,
+                      name: row.name,
+                      level: row.level,
+                      converts: row.totalConverts,
+                      members: row.totalMembers,
+                      direct: row.directConverts,
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+  }
+
+  static String _childLabel(String level) => switch (level) {
+    'country' => 'regions',
+    'region' => 'provinces',
+    'province' => 'zones',
+    'zone' => 'areas',
+    'area' => 'parishes',
+    _ => 'units',
+  };
+
+  Widget _row(
+    BuildContext context, {
+    required String name,
+    required String level,
+    required int converts,
+    required int members,
+    int? direct,
+    bool bold = false,
+  }) {
+    final TextStyle base = TextStyle(
+      fontSize: bold ? 14 : 13.5,
+      fontWeight: bold ? FontWeight.w700 : FontWeight.w500,
+      color: bold ? GoYeColors.navy : null,
+    );
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 9),
+      child: Row(
+        children: <Widget>[
+          Expanded(
+            flex: 4,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: <Widget>[
+                Text(
+                  name,
+                  style: base,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+                Text(
+                  direct == null ? level : '$level · $direct own',
+                  style: const TextStyle(
+                    fontSize: 11,
+                    color: GoYeColors.textMuted,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          _cell('$converts', 'converts', bold),
+          _cell('$members', 'members', bold),
+          const SizedBox(width: 16),
+        ],
+      ),
+    );
+  }
+
+  Widget _cell(String value, String label, bool bold) => SizedBox(
+    width: 74,
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.end,
+      children: <Widget>[
+        Text(
+          value,
+          style: TextStyle(
+            fontSize: bold ? 15 : 14,
+            fontWeight: FontWeight.w700,
+            color: bold ? GoYeColors.green : GoYeColors.navy,
+          ),
+        ),
+        Text(
+          label,
+          style: const TextStyle(fontSize: 10.5, color: GoYeColors.textMuted),
+        ),
+      ],
+    ),
+  );
+}
+
+/// Export sheet: CSV for spreadsheets, `.xls` (SpreadsheetML) for a formatted
+/// workbook. Both are downloaded with the user's own token and written next to
+/// the local database, then the path is shown.
+class ExportSheet extends ConsumerStatefulWidget {
+  const ExportSheet({super.key, this.unitId});
+
+  final String? unitId;
+
+  @override
+  ConsumerState<ExportSheet> createState() => _ExportSheetState();
+}
+
+class _ExportSheetState extends ConsumerState<ExportSheet> {
+  bool _busy = false;
+  String? _saved;
+  String? _error;
+
+  Future<void> _export(String format) async {
+    setState(() {
+      _busy = true;
+      _error = null;
+      _saved = null;
+    });
+    try {
+      final ApiClient api = ref.read(apiClientProvider);
+      final String body = await api.downloadText(
+        '/dashboards/export',
+        query: <String, String?>{
+          'format': format,
+          'unitId': widget.unitId,
+        },
+      );
+      final String ext = format == 'xlsx' ? 'xls' : 'csv';
+      final String name = exportFileName('goye-units', extension: ext);
+      final String path = (await saveExport(name, body)).path;
+      if (mounted) {
+        setState(() {
+          _busy = false;
+          _saved = path;
+        });
+      }
+    } on ApiException catch (e) {
+      if (mounted) {
+        setState(() {
+          _busy = false;
+          _error = e.message;
+        });
+      }
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.all(20),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: <Widget>[
+          Text('Export', style: Theme.of(context).textTheme.titleLarge),
+          const SizedBox(height: 6),
+          const Text(
+            'Every row you may see: own and including everything below.',
+          ),
+          const SizedBox(height: 14),
+          Row(
+            children: <Widget>[
+              Expanded(
+                child: OutlinedButton.icon(
+                  onPressed: _busy ? null : () => _export('csv'),
+                  icon: const Icon(Icons.table_chart_outlined),
+                  label: const Text('CSV'),
+                ),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: OutlinedButton.icon(
+                  onPressed: _busy ? null : () => _export('xlsx'),
+                  icon: const Icon(Icons.grid_on_outlined),
+                  label: const Text('Excel'),
+                ),
+              ),
+            ],
+          ),
+          if (_busy)
+            const Padding(
+              padding: EdgeInsets.only(top: 16),
+              child: LinearProgressIndicator(minHeight: 3),
+            ),
+          if (_saved != null)
+            Padding(
+              padding: const EdgeInsets.only(top: 14),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: <Widget>[
+                  const Text(
+                    'Saved:',
+                    style: TextStyle(fontWeight: FontWeight.w600),
+                  ),
+                  SelectableText(
+                    _saved!,
+                    style: const TextStyle(
+                      fontSize: 12,
+                      color: GoYeColors.textMuted,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          if (_error != null)
+            Padding(
+              padding: const EdgeInsets.only(top: 12),
+              child: Text(
+                _error!,
+                style: const TextStyle(color: GoYeColors.red),
+              ),
+            ),
+          const SizedBox(height: 16),
+          FilledButton(
+            onPressed: () => Navigator.of(context).pop(),
+            child: const Text('Close'),
+          ),
+        ],
       ),
     );
   }
@@ -95,7 +576,8 @@ class _ScopeCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final String scope = session.isAdmin
-        ? 'Every country, region, zone, area and parish.'
+        ? 'Every country, region, province, zone, area and parish — '
+              'tap a country to drill in.'
         : 'Your unit and everything beneath it — never a sibling or a parent.';
     return Card(
       elevation: 0,
@@ -132,7 +614,9 @@ class _ScopeCard extends StatelessWidget {
                   ),
                 ),
                 StatusChip(
-                  label: session.isAdmin ? 'Global' : (session.governedLevel ?? '—'),
+                  label: session.isAdmin
+                      ? 'Global'
+                      : (session.governedLevel ?? '—'),
                   color: session.isAdmin ? GoYeColors.red : GoYeColors.green,
                   icon: Icons.verified_user_outlined,
                 ),
@@ -147,131 +631,23 @@ class _ScopeCard extends StatelessWidget {
   }
 }
 
-class _StatTiles extends StatelessWidget {
-  const _StatTiles({required this.stats});
-
-  final UnitStatsModel stats;
+class _AdminBanner extends StatelessWidget {
+  const _AdminBanner();
 
   @override
   Widget build(BuildContext context) {
-    return LayoutBuilder(
-      key: DashboardScreen.statsRowKey,
-      builder: (BuildContext context, BoxConstraints constraints) {
-        final int columns = constraints.maxWidth >= 720 ? 4 : 2;
-        final List<Widget> tiles = <Widget>[
-          _Tile('Converts (own)', stats.directConverts, GoYeColors.navy),
-          _Tile('Converts (with below)', stats.totalConverts, GoYeColors.green),
-          _Tile('Members (own)', stats.directMembers, GoYeColors.navy),
-          _Tile('Members (with below)', stats.totalMembers, GoYeColors.green),
-        ];
-        return GridView.count(
-          shrinkWrap: true,
-          physics: const NeverScrollableScrollPhysics(),
-          crossAxisCount: columns,
-          mainAxisSpacing: 12,
-          crossAxisSpacing: 12,
-          childAspectRatio: 1.9,
-          children: tiles,
-        );
-      },
-    );
-  }
-}
-
-class _Tile extends StatelessWidget {
-  const _Tile(this.label, this.value, this.color);
-
-  final String label;
-
-  /// `num`, not `int`: the OpenAPI schema declares these counters without an
-  /// explicit `type: integer`, so the generated model types them as `double`.
-  /// Formatting here keeps that quirk out of the rest of the UI.
-  final num value;
-  final Color color;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: GoYeColors.white,
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: color.withValues(alpha: 0.25)),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: <Widget>[
-          Text(
-            '${value.round()}',
-            style: TextStyle(
-              fontSize: 28,
-              fontWeight: FontWeight.w700,
-              color: color,
-            ),
-          ),
-          const SizedBox(height: 2),
-          Text(
-            label,
-            style: Theme.of(context).textTheme.labelMedium,
-            maxLines: 2,
-            overflow: TextOverflow.ellipsis,
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-/// Honest placeholder: says what is coming and in which sub-step, instead of
-/// showing a fake chart.
-class _RoadmapCard extends StatelessWidget {
-  const _RoadmapCard();
-
-  @override
-  Widget build(BuildContext context) {
-    const List<List<String>> items = <List<String>>[
-      <String>['3.1', 'Hierarchy management — create the levels beneath you'],
-      <String>['3.2', 'Converts — register, follow the journey, anywhere offline'],
-      <String>['3.3', 'Member register — add, import, export, promote'],
-      <String>['3.4', 'Roll-up dashboards — every number drillable to the parish'],
-      <String>['3.5', 'Follow-up — Day 1, 3, 7 reminders with escalation'],
-      <String>['3.6', 'Tracts — library, WhatsApp sharing, open analytics'],
-    ];
     return Card(
       elevation: 0,
+      color: GoYeColors.green.withValues(alpha: 0.07),
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(14),
-        side: const BorderSide(color: Color(0xFFE3E6EB)),
+        borderRadius: BorderRadius.circular(12),
+        side: BorderSide(color: GoYeColors.green.withValues(alpha: 0.25)),
       ),
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: <Widget>[
-            Text(
-              'Being built in this phase',
-              style: Theme.of(context).textTheme.titleLarge,
-            ),
-            const SizedBox(height: 10),
-            for (final List<String> item in items)
-              Padding(
-                padding: const EdgeInsets.symmetric(vertical: 4),
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: <Widget>[
-                    StatusChip(label: item[0], color: GoYeColors.textMuted),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: Text(
-                        item[1],
-                        style: Theme.of(context).textTheme.bodyMedium,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-          ],
+      child: const Padding(
+        padding: EdgeInsets.all(14),
+        child: Text(
+          'Admin sees the grand total. The table above compares the countries '
+          'individually; open one to compare its regions.',
         ),
       ),
     );

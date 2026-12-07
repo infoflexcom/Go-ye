@@ -194,6 +194,30 @@ class Strings {
           GoYeLanguage.fr: 'Hors ligne — les modifications sont enregistrées.',
           GoYeLanguage.pcm: 'You no get network — we save am for your phone.',
         },
+        'more': <GoYeLanguage, String>{
+          GoYeLanguage.en: 'More',
+          GoYeLanguage.yo: 'Síi',
+          GoYeLanguage.ha: 'Ƙari',
+          GoYeLanguage.ig: 'Ọzọ',
+          GoYeLanguage.fr: 'Plus',
+          GoYeLanguage.pcm: 'More',
+        },
+        'today': <GoYeLanguage, String>{
+          GoYeLanguage.en: 'Today',
+          GoYeLanguage.yo: 'Òní',
+          GoYeLanguage.ha: 'Yau',
+          GoYeLanguage.ig: 'Taa',
+          GoYeLanguage.fr: "Aujourd'hui",
+          GoYeLanguage.pcm: 'Today',
+        },
+        'admin': <GoYeLanguage, String>{
+          GoYeLanguage.en: 'Global',
+          GoYeLanguage.yo: 'Káríayé',
+          GoYeLanguage.ha: 'Duniya',
+          GoYeLanguage.ig: 'Uwa niile',
+          GoYeLanguage.fr: 'Global',
+          GoYeLanguage.pcm: 'Global',
+        },
       };
 
   String get(String key) =>

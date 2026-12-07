@@ -529,7 +529,7 @@
       },
       "post": {
         "operationId": "UsersController_create",
-        "summary": "Create a user (Admin)",
+        "summary": "Create a user: Admin anywhere, or a leader inside the subtree they lead (3.1 hands a new unit to its leader)",
         "parameters": [],
         "requestBody": {
           "required": true,
@@ -600,7 +600,7 @@
       },
       "patch": {
         "operationId": "UsersController_update",
-        "summary": "Update a user, deactivate, or reset password (Admin)",
+        "summary": "Update a user, deactivate, or reset password (Admin, or the leader of the subtree the user belongs to)",
         "parameters": [
           {
             "name": "id",
@@ -1322,6 +1322,21 @@
         "requestBody": {
           "required": true,
           "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "file": {
+                    "type": "string",
+                    "format": "binary"
+                  },
+                  "csv": {
+                    "type": "string",
+                    "description": "Raw CSV text, for clients that post JSON instead of a file upload"
+                  }
+                }
+              }
+            },
             "multipart/form-data": {
               "schema": {
                 "type": "object",
@@ -1329,6 +1344,10 @@
                   "file": {
                     "type": "string",
                     "format": "binary"
+                  },
+                  "csv": {
+                    "type": "string",
+                    "description": "Raw CSV text, for clients that post JSON instead of a file upload"
                   }
                 }
               }
@@ -1340,6 +1359,10 @@
                   "file": {
                     "type": "string",
                     "format": "binary"
+                  },
+                  "csv": {
+                    "type": "string",
+                    "description": "Raw CSV text, for clients that post JSON instead of a file upload"
                   }
                 }
               }
@@ -2084,7 +2107,7 @@
             "example": true
           },
           "expiresInSeconds": {
-            "type": "number",
+            "type": "integer",
             "example": 300,
             "description": "Seconds until the code expires"
           }
@@ -2325,12 +2348,12 @@
             "example": "country_uuid.parish_uuid"
           },
           "directConverts": {
-            "type": "number",
+            "type": "integer",
             "example": 3,
             "description": "Registered directly in this unit"
           },
           "totalConverts": {
-            "type": "number",
+            "type": "integer",
             "example": 16,
             "description": "This unit plus everything below it"
           },
@@ -2805,7 +2828,7 @@
             "example": 25
           },
           "total": {
-            "type": "number",
+            "type": "integer",
             "example": 42,
             "description": "Rows matching the filter, before paging"
           },
@@ -3293,7 +3316,7 @@
             "example": 25
           },
           "total": {
-            "type": "number",
+            "type": "integer",
             "example": 42,
             "description": "Rows matching the filter, before paging"
           },
@@ -3436,11 +3459,11 @@
         "type": "object",
         "properties": {
           "created": {
-            "type": "number",
+            "type": "integer",
             "example": 42
           },
           "duplicates": {
-            "type": "number",
+            "type": "integer",
             "example": 3,
             "description": "Rows whose phone already existed"
           },
