@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../data/session.dart';
 import '../../data/sync_providers.dart';
 import '../../data/sync_queue.dart';
 import '../../theme/app_theme.dart';

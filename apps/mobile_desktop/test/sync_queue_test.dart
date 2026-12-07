@@ -10,16 +10,6 @@ void main() {
     await store.open();
   });
 
-  PendingWrite write(String id, {DateTime? at}) => PendingWrite(
-    id: id,
-    entity: 'converts',
-    method: 'POST',
-    path: '/converts',
-    payload: <String, Object?>{'fullName': 'Ada', 'phone': '+2348000000000'},
-    clientUuid: 'uuid-$id',
-    createdAt: at ?? DateTime(2026, 12, 1, 8),
-  );
-
   test('queue depth is published and survives a reload from disk', () async {
     final SyncQueue queue = SyncQueue(store, push: (PendingWrite _) async {});
     await queue.enqueue(

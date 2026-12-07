@@ -34,9 +34,9 @@ Future<void> main() async {
     // Offline at launch is normal in the field: the queue keeps the writes and
     // the badge tells the user how many are waiting.
   }
-  await container.read(pendingSyncCountProvider.notifier).refresh(
-    container.read(syncQueueProvider).pending,
-  );
+  // Reading the provider is what starts it listening to the queue; the badge
+  // then tracks every enqueue and flush without extra wiring.
+  container.read(pendingSyncCountProvider);
 
   runApp(
     UncontrolledProviderScope(
