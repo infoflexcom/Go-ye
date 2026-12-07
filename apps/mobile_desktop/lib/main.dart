@@ -29,20 +29,10 @@ Future<void> main() async {
   // A build-time sign-in for the release-gate automation. Empty unless the
   // binary was built with --dart-define=GOYE_GATE_EMAIL=…, so a shipped app
   // never carries a password and the gate never has to click blind
-  // coordinates: it types the credentials into the real form.
+  // coordinates.
   final GateCredentials gate = GateCredentials.fromEnvironment();
   if (gate.isComplete) {
-    final bool ok = await container
-        .read(sessionProvider.notifier)
-        .signInWithPassword(gate.email!, gate.password!);
-    // One line the release-gate scripts can grep on the device's log. The gate
-    // must not depend on accessibility labels or screen coordinates: this says
-    // exactly what happened to the session.
-    final SessionState signed = container.read(sessionProvider);
-    debugPrint(
-      'GOYE_GATE login ok=$ok status=${signed.status.name} '
-      'unit=${signed.user?.orgUnitId ?? 'none'} error=${signed.error ?? 'none'}',
-    );
+    await _gateSignIn(container, gate);
   } else {
     // Restore the saved session before the first frame, so a returning user
     // never sees the login screen flash.
@@ -86,4 +76,38 @@ Directory _supportDirectory() {
   }
   // Android/iOS: the current directory is the app's private data dir.
   return Directory('${env['HOME'] ?? '.'}/goye_data');
+}
+
+/// Signs a release-gate build in, and reports the outcome on the device log.
+///
+/// Everything is caught on purpose: this runs before `runApp`, so an exception
+/// here would leave the app with no frame at all — a blank screen that says
+/// nothing, which is exactly what the first emulator run produced. The token,
+/// the resolved unit and the failure reason are printed instead, and the login
+/// screen remains a usable fallback.
+Future<void> _gateSignIn(
+  ProviderContainer container,
+  GateCredentials gate,
+) async {
+  bool ok = false;
+  String failure = 'none';
+  try {
+    ok = await container
+        .read(sessionProvider.notifier)
+        .signInWithPassword(gate.email!, gate.password!);
+  } catch (e) {
+    // A missing plugin, a refused socket: report it instead of dying silently.
+    failure = e.toString();
+  }
+  SessionState signed;
+  try {
+    signed = container.read(sessionProvider);
+  } catch (e) {
+    signed = SessionState.signedOut(error: e.toString());
+  }
+  if (failure == 'none' && signed.error != null) failure = signed.error!;
+  debugPrint(
+    'GOYE_GATE login ok=$ok status=${signed.status.name} '
+    'unit=${signed.user?.orgUnitId ?? 'none'} error=$failure',
+  );
 }
