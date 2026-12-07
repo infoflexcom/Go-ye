@@ -12,6 +12,37 @@ $trace = "build/screenshots/windows-login-trace.txt"
 New-Item -ItemType Directory -Force -Path build/screenshots | Out-Null
 function Note($m) { Add-Content -Path $trace -Value $m }
 
+# The API is started in an earlier step; confirm it is still there before the
+# gate blames the app for a dead backend (that is exactly what one run did: the
+# status file said "Cannot reach the server" while the API step had passed).
+$api = 'http://127.0.0.1:3099/health'
+$healthy = $false
+try {
+  $h = Invoke-RestMethod -Uri $api -TimeoutSec 5
+  $healthy = ($h.database -eq 'up')
+} catch { $healthy = $false }
+Note "api health before launch: $healthy ($api)"
+if (-not $healthy) {
+  Note "restarting the API from apps/api"
+  $env:PORT = if ($env:GOYE_API_PORT) { $env:GOYE_API_PORT } else { '3099' }
+  $env:HOST = '0.0.0.0'
+  Start-Process -FilePath "node" -ArgumentList "dist/main.js" `
+    -WorkingDirectory (Resolve-Path "../../apps/api") `
+    -RedirectStandardOutput "$env:RUNNER_TEMP\api-out.log" `
+    -RedirectStandardError "$env:RUNNER_TEMP\api-err.log"
+  for ($i = 0; $i -lt 30; $i++) {
+    try {
+      $h = Invoke-RestMethod -Uri $api -TimeoutSec 3
+      if ($h.database -eq 'up') { $healthy = $true; break }
+    } catch { Start-Sleep -Seconds 2 }
+  }
+  Note "api health after restart: $healthy"
+  if (-not $healthy) {
+    Note "netstat 3099: $((netstat -ano | Select-String ':3099') -join ' | ')"
+    Note "api stderr: $(Get-Content "$env:RUNNER_TEMP\api-err.log" -Raw -ErrorAction SilentlyContinue)"
+  }
+}
+
 $exe = Resolve-Path "build/windows/x64/runner/Release/goye.exe"
 Note "launching $exe"
 $proc = Start-Process -FilePath $exe -PassThru
