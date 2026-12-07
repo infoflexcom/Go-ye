@@ -70,16 +70,21 @@ jobs:
             adb install -r build/app/outputs/flutter-apk/app-debug.apk
             adb shell am start -n com.infoflex.goye/.MainActivity
             # Give Flutter time to render the splash.
-            sleep 20
-            adb shell dumpsys window | grep -E 'mCurrentFocus|mFocusedApp'
-            adb shell dumpsys window | grep -q 'com.infoflex.goye' \
-              || (echo "Go-Ye is not the focused app" && exit 1)
+            sleep 25
+            echo "=== focused window ==="
+            adb shell dumpsys window | grep -E 'mCurrentFocus|mFocusedApp' || true
+            echo "=== process ==="
+            adb shell ps -A | grep infoflex || true
+            echo "=== crash buffer ==="
+            adb logcat -d -b crash -t 80 || true
+            echo "=== flutter/app log ==="
+            adb logcat -d -t 300 | grep -iE "flutter|infoflex|AndroidRuntime" | tail -n 60 || true
             mkdir -p build/screenshots
-            adb exec-out screencap -p > build/screenshots/android-splash.png
-            ls -la build/screenshots/
-            # Non-blank check: a rendered splash is more than a tiny PNG.
-            size=$(stat -c%s build/screenshots/android-splash.png)
+            adb exec-out screencap -p > build/screenshots/android-splash.png || true
+            ls -la build/screenshots/ || true
+            size=$(stat -c%s build/screenshots/android-splash.png 2>/dev/null || echo 0)
             echo "screenshot bytes: $size"
+            adb shell dumpsys window | grep -q 'com.infoflex.goye'
             test "$size" -gt 20000
 
       - name: Upload emulator screenshot
@@ -91,6 +96,11 @@ jobs:
           if-no-files-found: warn
           retention-days: 14
 
+      # Log downloads are not always reachable, so surface diagnostics as a
+      # check-run annotation, which the API always returns.
       - name: Emulator logcat on failure
         if: failure()
-        run: adb logcat -d -t 200 || true
+        run: |
+          log=$(adb logcat -d -t 400 2>&1 | grep -iE "flutter|infoflex|AndroidRuntime|E/" | tail -n 40 || true)
+          echo "$log"
+          echo "::error title=Emulator diagnostics::$(echo "$log" | tr '\n' '|' | cut -c1-4000)"
