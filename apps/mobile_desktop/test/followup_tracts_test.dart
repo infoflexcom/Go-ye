@@ -263,6 +263,13 @@ void main() {
         },
       );
 
+      // The card sits below the fold on the test surface; build it by scrolling
+      // to it rather than tapping whatever happens to be painted.
+      await tester.scrollUntilVisible(
+        find.widgetWithText(FilledButton, 'Share').first,
+        200,
+        scrollable: find.byType(Scrollable).first,
+      );
       await tester.tap(find.widgetWithText(FilledButton, 'Share').first);
       await tester.pumpAndSettle();
       await tester.tap(find.text('Share to WhatsApp'));
