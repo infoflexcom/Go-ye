@@ -67,7 +67,7 @@ Widget _shell({
         ),
       ),
       unitChildrenProvider.overrideWith(
-        (Ref ref, String unitId) async => const <UnitTotal>[],
+        (Ref ref, String? unitId) async => const <UnitTotal>[],
       ),
     ],
     child: MaterialApp(

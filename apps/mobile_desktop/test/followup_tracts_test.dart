@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:goye/features/followup/followup_repository.dart';
 import 'package:goye/features/followup/followup_screen.dart';
+import 'package:goye/features/tracts/tracts_repository.dart';
 import 'package:goye/features/tracts/tracts_screen.dart';
 import 'package:goye_api/goye_api.dart';
 

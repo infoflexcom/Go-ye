@@ -162,7 +162,7 @@ final FutureProvider<DashboardData> myDashboardProvider =
 final unitChildrenProvider =
     FutureProvider.family<List<UnitTotal>, String?>((
       Ref ref,
-      String unitId,
+      String? unitId,
     ) async {
       return ref.watch(dashboardRepositoryProvider).childrenOf(unitId);
     });

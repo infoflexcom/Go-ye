@@ -123,7 +123,17 @@ jobs:
         run: |
           flutter pub get
           # 10.0.2.2 is the emulator's alias for the runner's localhost.
-          flutter build apk --debug --dart-define=GOYE_API_URL=http://10.0.2.2:3099
+          if ! flutter build apk --debug \
+               --dart-define=GOYE_API_URL=http://10.0.2.2:3099 \
+               > /tmp/apk.log 2>&1; then
+            # Gradle's error is at the end and repeats itself; publish the last
+            # lines that say why, so the failure is diagnosable without the log.
+            grep -E "^(FAILURE|\* What went wrong|> |error:|Execution failed)" /tmp/apk.log \
+              | tail -n 12 | tr '\n' '~' | cut -c1-5500 > /tmp/apk-why.txt
+            tail -n 40 /tmp/apk.log
+            echo "::error title=APK build failed::$(cat /tmp/apk-why.txt)"
+            exit 1
+          fi
           mkdir -p build/screenshots
 
       - name: Boot emulator, install, launch, screenshot
