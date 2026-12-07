@@ -1,8 +1,9 @@
 name: OpenAPI + Dart client
 
-# The Exit Gate for Phase 2 says the OpenAPI document must be generated and the
-# Dart client must compile. Both are proven here, on every push, against a real
-# Postgres so the spec comes from a booted API rather than a stale file.
+# Phase 2 Exit Gate: the OpenAPI document must be generated and the Dart client
+# must compile. Both are proven here on every push, against a real Postgres and
+# from the *compiled* app (Swagger needs decorator metadata that the tsx/ts-jest
+# transpile path does not emit).
 
 on:
   push:
@@ -60,26 +61,27 @@ jobs:
         run: npm ci
 
       - name: Create the non-superuser application role
+        # The API connects as goye_app so RLS applies; the owner runs migrations.
         run: |
           PGPASSWORD=postgres psql -h localhost -U postgres -d goye -v ON_ERROR_STOP=1 <<'SQL'
           CREATE ROLE goye_app LOGIN PASSWORD 'goye_app' NOSUPERUSER NOBYPASSRLS;
           GRANT ALL ON SCHEMA public TO goye_app;
           SQL
 
-      - name: Build, migrate, seed
+      - name: Migrate and build
         working-directory: apps/api
         run: |
+          npm run db:migrate
           npm run build
-          npm run seed
 
-      - name: Generate openapi.json
+      - name: Generate openapi.json from the compiled app
         working-directory: apps/api
         run: npm run openapi
 
       - name: Fail if the committed spec drifted
         run: |
           if ! git diff --quiet -- apps/api/openapi.json; then
-            echo "openapi.json changed — commit the regenerated spec."
+            echo "::error::openapi.json is out of date — commit the regenerated spec."
             git --no-pager diff --stat -- apps/api/openapi.json
             exit 1
           fi
@@ -90,11 +92,14 @@ jobs:
           channel: stable
           cache: true
 
+      - name: Structural check (runs without a Dart SDK)
+        run: python3 tools/check_dart_client.py
+
       - name: Regenerate the Dart client and fail on drift
         run: |
           python3 tools/gen_dart_client.py
           if ! git diff --quiet -- packages/shared/lib; then
-            echo "Dart client is out of date — run tools/gen_dart_client.py."
+            echo "::error::the generated Dart client is out of date — run tools/gen_dart_client.py."
             git --no-pager diff --stat -- packages/shared/lib
             exit 1
           fi
