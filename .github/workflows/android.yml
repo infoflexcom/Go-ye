@@ -47,7 +47,17 @@ jobs:
         run: flutter pub get
 
       - name: Build debug APK
-        run: flutter build apk --debug
+        run: |
+          if ! flutter build apk --debug > /tmp/apk.log 2>&1; then
+            # Publish *why* Gradle failed: the log itself is not always readable
+            # from the environment that reviews the run.
+            grep -E "^(FAILURE|\* What went wrong|> |error:|Execution failed|Caused by)" /tmp/apk.log \
+              | tail -n 12 | tr '\n' '~' | cut -c1-5500 > /tmp/apk-why.txt
+            tail -n 60 /tmp/apk.log
+            echo "::error title=APK build failed::$(cat /tmp/apk-why.txt)"
+            exit 1
+          fi
+          tail -n 5 /tmp/apk.log
 
       - name: Verify APK exists
         run: |
