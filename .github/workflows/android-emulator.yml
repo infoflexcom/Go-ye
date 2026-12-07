@@ -71,10 +71,15 @@ jobs:
           emulator-boot-timeout: 900
           working-directory: apps/mobile_desktop
           script: |
-            adb wait-for-device
-            adb install -r build/app/outputs/flutter-apk/app-debug.apk
-
-            adb shell am start -n com.infoflex.goye/.MainActivity
+            echo "::warning::step:adb-wait"
+            adb wait-for-device || echo "::warning::wait-for-device rc=$?"
+            adb devices || true
+            echo "::warning::step:install"
+            adb install -r build/app/outputs/flutter-apk/app-debug.apk \
+              || echo "::warning::install rc=$? apk=$(ls -la build/app/outputs/flutter-apk/ | tr '\n' ' ')"
+            adb shell pm list packages | grep infoflex || echo "::warning::package not found"
+            echo "::warning::step:start"
+            adb shell am start -n com.infoflex.goye/.MainActivity || echo "::warning::am start rc=$?"
 
             focused=0
             for i in $(seq 1 24); do
