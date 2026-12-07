@@ -32,9 +32,17 @@ Future<void> main() async {
   // coordinates: it types the credentials into the real form.
   final GateCredentials gate = GateCredentials.fromEnvironment();
   if (gate.isComplete) {
-    await container
+    final bool ok = await container
         .read(sessionProvider.notifier)
         .signInWithPassword(gate.email!, gate.password!);
+    // One line the release-gate scripts can grep on the device's log. The gate
+    // must not depend on accessibility labels or screen coordinates: this says
+    // exactly what happened to the session.
+    final SessionState signed = container.read(sessionProvider);
+    debugPrint(
+      'GOYE_GATE login ok=$ok status=${signed.status.name} '
+      'unit=${signed.user?.orgUnitId ?? 'none'} error=${signed.error ?? 'none'}',
+    );
   } else {
     // Restore the saved session before the first frame, so a returning user
     // never sees the login screen flash.
