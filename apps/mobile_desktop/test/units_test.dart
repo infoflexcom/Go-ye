@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:goye/data/session.dart';
 import 'package:goye/features/units/unit_form_sheet.dart';
@@ -45,11 +44,9 @@ void main() {
       ...extra,
     });
     await tester.pumpWidget(
-      ProviderScope(
-        overrides: featureOverrides(
-          transport: transport,
-          session: testSession(role: 'ADMIN', unitId: null, path: null),
-        ),
+      fakeApp(
+        transport: transport,
+        session: testSession(role: 'ADMIN', unitId: null, path: null),
         child: const MaterialApp(home: UnitsScreen()),
       ),
     );
@@ -142,11 +139,9 @@ void main() {
       ],
     });
     await tester.pumpWidget(
-      ProviderScope(
-        overrides: featureOverrides(
-          transport: transport,
-          session: testSession(role: 'PARISH_PASTOR_ADMIN'),
-        ),
+      fakeApp(
+        transport: transport,
+        session: testSession(role: 'PARISH_PASTOR_ADMIN'),
         child: const MaterialApp(home: UnitsScreen()),
       ),
     );

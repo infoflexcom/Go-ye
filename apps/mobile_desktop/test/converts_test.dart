@@ -1,9 +1,7 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:goye/data/local_store.dart';
 import 'package:goye/data/session.dart';
-import 'package:goye/data/sync_providers.dart';
 import 'package:goye/features/converts/convert_detail_screen.dart';
 import 'package:goye/features/converts/convert_form_sheet.dart';
 import 'package:goye/features/converts/converts_repository.dart';
@@ -28,11 +26,9 @@ void main() {
       'GET /org-units': (ApiRequest _) => <Object?>[],
     });
     await tester.pumpWidget(
-      ProviderScope(
-        overrides: featureOverrides(
-          transport: transport,
-          session: session ?? testSession(),
-        ),
+      fakeApp(
+        transport: transport,
+        session: session ?? testSession(),
         child: const MaterialApp(home: ConvertsScreen()),
       ),
     );
@@ -111,12 +107,10 @@ void main() {
       'GET /org-units': (ApiRequest _) => <Object?>[],
     });
     await tester.pumpWidget(
-      ProviderScope(
-        overrides: featureOverrides(
-          transport: transport,
-          session: testSession(),
-          store: store,
-        ),
+      fakeApp(
+        transport: transport,
+        session: testSession(),
+        store: store,
         child: const MaterialApp(home: ConvertsScreen()),
       ),
     );
@@ -149,11 +143,9 @@ void main() {
       'GET /converts/c1/history': (ApiRequest _) => <Object?>[],
     });
     await tester.pumpWidget(
-      ProviderScope(
-        overrides: featureOverrides(
-          transport: transport,
-          session: testSession(),
-        ),
+      fakeApp(
+        transport: transport,
+        session: testSession(),
         child: MaterialApp(
           home: ConvertDetailScreen(
             convert: ConvertRow.fromModel(

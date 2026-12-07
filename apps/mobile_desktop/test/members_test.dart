@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:goye/features/members/member_form_sheet.dart';
 import 'package:goye/features/members/member_import_sheet.dart';
@@ -27,11 +26,9 @@ void main() {
       ...extra,
     });
     await tester.pumpWidget(
-      ProviderScope(
-        overrides: featureOverrides(
-          transport: transport,
-          session: testSession(),
-        ),
+      fakeApp(
+        transport: transport,
+        session: testSession(),
         child: const MaterialApp(home: MembersScreen()),
       ),
     );

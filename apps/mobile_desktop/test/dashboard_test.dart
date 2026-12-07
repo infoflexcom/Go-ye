@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:goye/data/dashboard_repository.dart';
 import 'package:goye/features/dashboard/dashboard_screen.dart';
@@ -66,14 +65,12 @@ void main() {
       ...extra,
     });
     await tester.pumpWidget(
-      ProviderScope(
-        overrides: featureOverrides(
-          transport: transport,
-          session: testSession(
-            role: role,
-            unitId: role == 'ADMIN' ? null : 'unit-parish',
-            path: role == 'ADMIN' ? null : 'ng.lag.ikeja.zone1.area1.parish1',
-          ),
+      fakeApp(
+        transport: transport,
+        session: testSession(
+          role: role,
+          unitId: role == 'ADMIN' ? null : 'unit-parish',
+          path: role == 'ADMIN' ? null : 'ng.lag.ikeja.zone1.area1.parish1',
         ),
         child: const MaterialApp(home: DashboardScreen()),
       ),
@@ -207,7 +204,7 @@ void main() {
 
   test('the repository builds export URLs with the scope it was given', () {
     final DashboardRepository repo = DashboardRepository(
-      ApiClient(baseUrl: 'http://localhost:3099', transport: FakeTransport(<String, Object? Function(ApiRequest)>())),
+      ApiClient(baseUrl: 'http://localhost:3099', transport: FakeTransport.empty()),
     );
     expect(
       repo.exportUrl(),

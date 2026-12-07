@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:goye/data/local_store.dart';
 import 'package:goye/data/session.dart';
@@ -12,6 +13,11 @@ import 'package:goye_api/goye_api.dart';
 /// right body or that an export hit the right path.
 class FakeTransport implements ApiTransport {
   FakeTransport(this.routes);
+
+  /// A transport with no routes: every call 404s. Useful for unit tests that
+  /// only exercise pure logic (a constructor-argument map literal cannot be
+  /// spelled inline without the analyzer mis-reading the function type).
+  FakeTransport.empty() : routes = const <String, Object? Function(ApiRequest)>{};
 
   /// `'GET /converts'` → a JSON-encodable body, or a function of the request.
   final Map<String, Object? Function(ApiRequest request)> routes;
@@ -92,21 +98,29 @@ class FixedSession extends AuthController {
   SessionState build() => fixed;
 }
 
-/// Everything a feature test needs: a container wired to the fake transport, an
-/// in-memory store, and a signed-in caller.
-List<Override> featureOverrides({
+/// A screen wired to the fake transport, an in-memory store and a signed-in
+/// caller.
+///
+/// Returns the whole [ProviderScope] rather than a list of overrides: riverpod 3
+/// renamed the override type, and a test helper that names it breaks on a
+/// version bump for no benefit.
+Widget fakeApp({
   required FakeTransport transport,
   required SessionState session,
+  required Widget child,
   MemoryLocalStore? store,
 }) {
   final LocalStore local = store ?? MemoryLocalStore();
-  return <Override>[
-    sessionProvider.overrideWith(() => FixedSession(session)),
-    localStoreProvider.overrideWithValue(local),
-    apiClientProvider.overrideWith(
-      (Ref ref) => ApiClient(baseUrl: 'http://fake', transport: transport),
-    ),
-  ];
+  return ProviderScope(
+    overrides: [
+      sessionProvider.overrideWith(() => FixedSession(session)),
+      localStoreProvider.overrideWithValue(local),
+      apiClientProvider.overrideWith(
+        (Ref ref) => ApiClient(baseUrl: 'http://fake', transport: transport),
+      ),
+    ],
+    child: child,
+  );
 }
 
 /// Convenience constants for the canned payloads.

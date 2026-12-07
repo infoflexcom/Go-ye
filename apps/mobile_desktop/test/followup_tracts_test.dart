@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:goye/features/followup/followup_repository.dart';
 import 'package:goye/features/followup/followup_screen.dart';
@@ -70,11 +69,9 @@ void main() {
         ...extra,
       });
       await tester.pumpWidget(
-        ProviderScope(
-          overrides: featureOverrides(
-            transport: transport,
-            session: testSession(role: 'FOLLOWUP_WORKER'),
-          ),
+        fakeApp(
+          transport: transport,
+          session: testSession(role: 'FOLLOWUP_WORKER'),
           child: const MaterialApp(home: FollowupScreen()),
         ),
       );
@@ -195,11 +192,9 @@ void main() {
         ...extra,
       });
       await tester.pumpWidget(
-        ProviderScope(
-          overrides: featureOverrides(
-            transport: transport,
-            session: testSession(role: role),
-          ),
+        fakeApp(
+          transport: transport,
+          session: testSession(role: role),
           child: const MaterialApp(home: TractsScreen()),
         ),
       );
