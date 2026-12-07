@@ -71,45 +71,7 @@ jobs:
           emulator-boot-timeout: 900
           working-directory: apps/mobile_desktop
           script: |
-            # Write a trace file: files persist even when adb is unavailable,
-            # and the next step turns the trace into a check-run annotation.
-            TRACE=build/screenshots/emulator-trace.txt
-            mkdir -p build/screenshots
-            : > "$TRACE"
-            run() { echo "--- $*" >> "$TRACE"; eval "$@" >> "$TRACE" 2>&1; echo "rc=$?" >> "$TRACE"; }
-
-            run "command -v adb"
-            run "adb wait-for-device"
-            run "adb devices"
-            run "ls -la build/app/outputs/flutter-apk/"
-            run "adb install -r build/app/outputs/flutter-apk/app-debug.apk"
-            run "adb shell pm list packages | grep -i infoflex"
-            run "adb shell am start -n com.infoflex.goye/.MainActivity"
-
-            focused=0
-            for i in $(seq 1 24); do
-              sleep 5
-              if adb shell dumpsys window 2>>"$TRACE" | grep -q 'mCurrentFocus.*com.infoflex.goye'; then
-                focused=1
-                echo "focused after $((i*5))s" >> "$TRACE"
-                break
-              fi
-            done
-
-            run "adb shell dumpsys window | grep -E 'mCurrentFocus|mFocusedApp'"
-            run "adb shell ps -A | grep infoflex"
-            run "adb logcat -d -b crash -t 60"
-            run "adb exec-out screencap -p > build/screenshots/android-splash.png"
-            run "stat -c%s build/screenshots/android-splash.png"
-
-            echo "focused=$focused" >> "$TRACE"
-            cat "$TRACE"
-
-            if [ "$focused" -ne 1 ]; then
-              echo "::error title=Emulator::Go-Ye never became the focused window (see trace artifact)"
-              exit 1
-            fi
-            echo "EMULATOR OK: Go-Ye launched and rendered."
+            bash ../../tools/android_emu_smoke.sh
 
       # The trace file survives even when adb dies; publish it as an annotation
       # so failures are readable without downloading artifacts.
