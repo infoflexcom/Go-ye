@@ -53,3 +53,73 @@ The API container builds from `apps/api/Dockerfile` (multi-stage, `npm ci`, non-
 
 `windows.yml` starts `goye.exe`, waits for a window whose title contains `Go-Ye`, screenshots it. `android-emulator.yml` installs the APK on a KVM emulator, launches `com.infoflex.goye/.MainActivity`, asserts it is focused, screenshots it.
 **Why:** "it compiled" has never been the same as "it runs"; both failures are cheap to catch here and expensive to catch in a pilot parish.
+
+## D-11 — ltree for hierarchy paths, with the level rule in a trigger
+
+`org_units.path` is an `ltree` built as `parent.path || id`. A trigger enforces
+`parent.level = child.level − 1`, derives the path on insert, and on a move
+rewrites every descendant path with `NEW.path || subpath(path, nlevel(OLD.path))`.
+**Why:** a single `<@` operator expresses "this unit or anything below it", so both
+the API query and the RLS policy are one short expression instead of a recursive
+walk. Keeping the invariant in the database means a bad move cannot be committed
+even by a future code path that forgets to check.
+**Consequence:** moving a unit is a first-class operation, tested by hierarchy case 9
+(roll-ups and visibility change immediately, in the same transaction).
+
+## D-12 — Two database roles: `goye_app` (API) and the owner (migrations/seed/tests)
+
+`goye_app` is `NOSUPERUSER NOBYPASSRLS` and is the only role the API ever uses.
+Migrations, the seed, the test fixture and the SQL ground-truth queries use the
+owner role (`DATABASE_ADMIN_URL`) or a `postgres` connection.
+**Why:** a superuser silently bypasses `FORCE ROW LEVEL SECURITY`. During Phase 2
+the suite was green for the wrong reason until the app was pointed at `goye_app` —
+that failure mode is invisible in the schema and invisible in the API code.
+**Consequence:** `asSystem` (pre-auth lookups) is the *only* path that uses the
+privileged pool, and it fails closed when `DATABASE_ADMIN_URL` is unset.
+
+## D-13 — `asUser()` cannot be nested; writes and their read-back are one statement
+
+`DbService.asUser(userId, fn)` opens a transaction, `set_config('app.user_id', …, true)`
+and runs `fn`. It throws if called inside itself, because the nested call takes a
+second pool connection that cannot see the outer uncommitted rows. Create/update
+handlers therefore use a single `WITH … INSERT/UPDATE … RETURNING *` CTE that also
+returns the joined, scoped row.
+**Why:** the first symptom was a 404 immediately after a successful create inside
+one request. Two connections in one logical operation is always a bug.
+**Consequence:** pre-auth token writes use `asSystemWrite` (read-write), not
+`asSystem` (read-only) — a read-only transaction cannot insert an OTP.
+
+## D-14 — OpenAPI is generated from the booted, compiled app; the Dart client is generated from that
+
+`npm run openapi` runs `nest build` then boots `dist/main.js` and writes
+`apps/api/openapi.json`. `tools/gen_dart_client.py` turns it into
+`packages/shared/lib/**`.
+**Why not `@nestjs/swagger-cli`:** it does not exist on npm (404). Why not
+`openapi-generator-cli`: it needs a JVM and pub.dev, neither available here. Why the
+compiled app: the Swagger explorer needs decorator metadata, which the tsx/ts-jest
+transpile path does not emit for DTOs — generating from source throws
+"circular dependency detected" on a property named `status`.
+**Consequence:** the client cannot describe an endpoint the server does not serve,
+and CI re-runs both generators and fails on drift.
+
+## D-15 — The generated Dart client has no third-party dependencies
+
+It uses only `dart:io` / `dart:convert`, with the transport behind an `ApiTransport`
+interface.
+**Why:** `dart analyze` with an empty pubspec proves the generated code compiles
+even where pub.dev is unreachable; and the Flutter app can later inject a pinned or
+offline-aware transport without touching generated code.
+
+## D-16 — Stage history is written by a database trigger, not by the service
+
+`converts_stage_history` fires `AFTER UPDATE OF stage` and inserts the from/to pair
+with the acting user.
+**Why:** the pipeline audit trail is a data invariant, not a feature of one endpoint.
+A future import job or admin tool gets history for free.
+
+## D-17 — Duplicate phone is a warning, duplicate promotion is an error
+
+Registering a member whose phone already exists returns the created row plus a
+`warning`, because blocking a parish clerk at the door is worse than a messy
+register (Master Spec). Promoting a convert that is already a member is a `400`,
+because that would duplicate a person.

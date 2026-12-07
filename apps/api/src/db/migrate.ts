@@ -65,14 +65,23 @@ export async function resetDatabase(client: Client): Promise<void> {
   );
 }
 
-// CLI: tsx src/db/migrate.ts
-if (require.main === module) {
-  const url = process.env.DATABASE_URL;
+/**
+ * DDL belongs to the owner role, not the API role: `goye_app` is deliberately
+ * NOSUPERUSER/NOBYPASSRLS so RLS applies to it, and it holds no CREATE on
+ * `public`. Migrations therefore run as DATABASE_ADMIN_URL when that is set.
+ */
+function migrationUrl(): string {
+  const url = process.env.DATABASE_ADMIN_URL || process.env.DATABASE_URL;
   if (!url) {
-    console.error('DATABASE_URL is required');
+    console.error('DATABASE_URL (or DATABASE_ADMIN_URL) is required');
     process.exit(1);
   }
-  const client = new Client({ connectionString: url });
+  return url;
+}
+
+// CLI: tsx src/db/migrate.ts
+if (require.main === module) {
+  const client = new Client({ connectionString: migrationUrl() });
   client
     .connect()
     .then(() => migrate(client))

@@ -16,5 +16,9 @@ ENV NODE_ENV=production
 COPY package*.json ./
 RUN npm ci --omit=dev
 COPY --from=build /app/dist ./dist
+# the SQL files are read at runtime by the migration step, not bundled by tsc
+COPY --from=build /app/src/db/migrations ./dist/db/migrations
+COPY docker-entrypoint.sh /usr/local/bin/docker-entrypoint.sh
+RUN chmod +x /usr/local/bin/docker-entrypoint.sh
 EXPOSE 3000
-CMD ["node", "dist/main"]
+ENTRYPOINT ["/usr/local/bin/docker-entrypoint.sh"]

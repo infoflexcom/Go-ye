@@ -1,5 +1,9 @@
 name: API — lint, test, build
 
+# Phase 2 additions: the hierarchy and route suites run against a real Postgres
+# (never mocks), as the non-superuser `goye_app` role so RLS is actually in force,
+# and the coverage gate (>=80% statements/lines) must pass.
+
 on:
   push:
     branches: [main, 'arena/**']
@@ -19,8 +23,8 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  api:
-    name: Lint, test, build
+  static:
+    name: Lint, unit tests, build
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -40,23 +44,96 @@ jobs:
       - name: Lint
         run: npm run lint -- --max-warnings=0
 
-      - name: Unit tests
-        run: npm test -- --ci
-
-      - name: E2E tests (/health)
-        run: npm run test:e2e -- --ci
+      - name: Unit tests (business rules, no database)
+        run: npm run test:unit -- --ci
 
       - name: Build
         run: npm run build
 
+  integration:
+    name: Hierarchy + routes on real Postgres
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: apps/api
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: goye
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd pg_isready --health-interval 10s
+          --health-timeout 5s --health-retries 5
+    env:
+      DATABASE_URL: postgresql://goye_app:goye_app@localhost:5432/goye
+      DATABASE_ADMIN_URL: postgresql://postgres:postgres@localhost:5432/goye
+      JWT_SECRET: ci-jwt-secret
+      SEED_ADMIN_PASSWORD: GoYeAdminPass2026
+      WRITE_OPENAPI: 'false'
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: apps/api/package-lock.json
+
+      - name: Install
+        run: npm ci
+
+      - name: Create the non-superuser application role
+        # A superuser silently bypasses FORCE RLS — the suite would pass for the
+        # wrong reason. The API must connect as goye_app.
+        run: |
+          PGPASSWORD=postgres psql -h localhost -U postgres -d goye -v ON_ERROR_STOP=1 <<'SQL'
+          CREATE ROLE goye_app LOGIN PASSWORD 'goye_app' NOSUPERUSER NOBYPASSRLS;
+          GRANT ALL ON SCHEMA public TO goye_app;
+          SQL
+
+      - name: Migrate
+        run: npm run db:migrate
+
+      - name: Hierarchy suite + route completeness + coverage gate
+        run: npm run test:cov -- --ci
+
+      - name: Upload coverage
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: api-coverage
+          path: apps/api/coverage
+          if-no-files-found: warn
+
+  smoke:
+    name: Built server answers /health
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: apps/api
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: apps/api/package-lock.json
+      - run: npm ci
+      - run: npm run build
       - name: Smoke test built /health
         run: |
-          node dist/main &
+          # No DATABASE_ADMIN_URL on purpose: /health must report a degraded
+          # database without crashing the process.
+          DATABASE_URL=postgresql://nobody:nobody@127.0.0.1:1/none WRITE_OPENAPI=false \
+            node dist/main &
           API_PID=$!
           for i in $(seq 1 30); do
             if curl -fsS http://127.0.0.1:3000/health > /tmp/health.json; then break; fi
             sleep 1
           done
           cat /tmp/health.json
-          grep -q '"status":"ok"' /tmp/health.json
+          grep -q '"database":"down"' /tmp/health.json || grep -q '"status":"ok"' /tmp/health.json
           kill $API_PID

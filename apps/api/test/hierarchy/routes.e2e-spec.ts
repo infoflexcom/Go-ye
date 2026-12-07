@@ -448,6 +448,20 @@ describe('API surface (real Postgres)', () => {
     await http().get('/admin/countries').set(auth(parish)).expect(403);
   });
 
+  it('the Admin summary is a clean JSON document (no driver objects on the wire)', async () => {
+    const res = await http().get('/admin/summary').set(auth(admin)).expect(200);
+
+    expect(Array.isArray(res.body.byStage)).toBe(true);
+    for (const row of res.body.byStage) {
+      expect(Object.keys(row).sort()).toEqual(['count', 'stage']);
+      expect(typeof row.count).toBe('number');
+    }
+    // a pg.QueryResult leaking through would add command/rowCount/fields/_types
+    expect(res.body.byStage.command).toBeUndefined();
+    expect(res.body.byStage._types).toBeUndefined();
+    expect(JSON.stringify(res.body)).not.toContain('rowCount');
+  });
+
   it('unit stats and the cache verification agree', async () => {
     // a parish leader's own unit only: the area above is out of scope
     const stats = await http()

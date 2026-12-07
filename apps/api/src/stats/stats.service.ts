@@ -165,9 +165,9 @@ export class StatsService {
                   WHERE status = 'active' AND created_at > now() - interval '7 days') AS "convertsThisWeek"`,
       );
 
-      const byStage = await c.query(
+      const byStage = await c.query<{ stage: string; n: number }>(
         `SELECT stage::text AS stage, count(*)::int AS n
-           FROM converts WHERE status = 'active' GROUP BY stage`,
+           FROM converts WHERE status = 'active' GROUP BY stage ORDER BY stage`,
       );
 
       // Region totals across the whole church, for the global chart.
@@ -185,7 +185,9 @@ export class StatsService {
       return {
         countries,
         regions: regions.rows,
-        byStage,
+        // rows, not the pg QueryResult: shipping the driver object put
+        // `command`/`fields`/`_types` on the wire.
+        byStage: byStage.rows.map((r) => ({ stage: r.stage, count: r.n })),
         ...grand.rows[0],
       };
     });

@@ -91,8 +91,12 @@ const name = () => `${pick(FIRST_NAMES)} ${pick(LAST_NAMES)}`;
 const phone = (i: number) => `+2348${String(10_000_000 + i).padStart(8, '0')}`;
 
 async function main() {
+  // Seeding is DDL + fixture writing, so it runs as the owner role (same reason
+  // as migrate.ts): the API role has no CREATE on `public` by design.
   const url =
-    process.env.DATABASE_URL ?? 'postgresql://goye:goye@localhost:5432/goye';
+    process.env.DATABASE_ADMIN_URL ??
+    process.env.DATABASE_URL ??
+    'postgresql://goye:goye@localhost:5432/goye';
   const client = new Client({ connectionString: url });
   await client.connect();
   const started = Date.now();

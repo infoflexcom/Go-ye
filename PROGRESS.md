@@ -5,8 +5,8 @@ Memory rule: at the start of every phase and after any interruption, re-read `do
 
 ## Current phase
 
-Phase 1 — Requirements & Foundations: **complete, Exit Gate green, tagged `v0.1`**.
-Phase 2 has NOT been started. Do not start it until instructed.
+Phase 2 — System Design & Backend Skeleton: **complete, Exit Gate green, tagged `v0.2`**.
+Phase 3 has NOT been started. Do not start it until instructed.
 
 ## Phase status
 
@@ -14,7 +14,7 @@ Phase 2 has NOT been started. Do not start it until instructed.
 |---|---|---|
 | 0 | Foundations / setup (spec, branding, monorepo skeleton) | ✅ Complete |
 | 1 | Requirements & Foundations | ✅ Complete (tag `v0.1`) |
-| 2 | System Design & Backend | ⬜ Not started |
+| 2 | System Design & Backend | ✅ Complete (tag `v0.2`) |
 | 3 | Core Modules (3.0 shell, 3.1 hierarchy mgmt, 3.2 converts, 3.3 members, 3.4 dashboards, 3.5 follow-up, 3.6 tracts) | ⬜ Not started |
 | 4 | Integration & Security | ⬜ Not started |
 | 5 | Testing & Pilot (gate: pilot satisfactory? NO = back to Phase 3, YES = continue) | ⬜ Not started |
@@ -50,23 +50,55 @@ Phase 2 has NOT been started. Do not start it until instructed.
 
 Full narrative with run URLs: `docs/phase-1-demo.md`.
 
+## Phase 2 — tasks
+
+| Task | Deliverable | Status |
+|---|---|---|
+| 2.1 | DB schema: `ltree` + migrations `001_init` … `006_rls_hardening` for `org_units`, `users`, `converts`, `members`, `followup_tasks`, `followup_logs`, `stage_history`, `tracts`, `tract_shares`, `audit_logs`, `sync_events`, `unit_stats` + every Master Spec index | ✅ |
+| 2.1b | Hierarchy trigger + constraint: parent level must equal child level − 1; ltree path derived from the parent; a move rewrites every descendant path in the same transaction | ✅ |
+| 2.2 | RLS on `converts`, `members`, `followup_tasks`, `followup_logs`, `tract_shares`, `unit_stats`: read where `path <@ caller.path` (Admin all), insert only into the own subtree, update/delete own-unit rows only; per-request identity via `set_config('app.user_id', …, true)` | ✅ |
+| 2.3 | Auth: phone OTP (mock SMS in dev, codes hashed, single-use, rate limited), email+password for Admin (bcrypt), JWT access + rotating refresh tokens, `RolesGuard` + `UnitScopeGuard` | ✅ |
+| 2.4 | Endpoints with OpenAPI + validation: org-units CRUD (+ `/children`, `/stats`, `/move`), users CRUD (+ `/me`), converts CRUD (+ `/history`, `/promote`), members CRUD, `/stats/me`, `/stats/unit/:id`, `/stats/unit/:id/verify`, `/admin/countries`, `/admin/countries/:id/regions`, `/admin/summary` — every figure returned as direct **and** total | ✅ |
+| 2.5 | Seed: Admin; 2 countries × 2 regions × 2 provinces × 2 zones × 2 areas × 2 parishes; every unit owns ≥ 2 converts and ≥ 2 members; one user per level; `--bulk=10000` option | ✅ |
+| 2.6 | Dart client generated from OpenAPI into `packages/shared` (37 models, 34 operations, zero third-party deps) | ✅ |
+| 2.7 | Hierarchy test suite against real Postgres (no mocks), cases 1–11, plus a route-completeness suite covering the remaining CRUD surface | ✅ |
+
+## Phase 2 — Exit Gate record
+
+| Gate | Evidence | Result |
+|---|---|---|
+| Migrations run on an empty DB | dropped + recreated `goye_empty`, `npm run db:migrate` applied all 6 migrations in one pass | ✅ |
+| Seed completes | 126 units / 255 users / 252 converts / 252 members / 126 `unit_stats` rows, 0 units below the ≥2 rule, 0 cache drift; `--bulk=10000` → 10,252 each in ~1.5 s | ✅ |
+| Hierarchy suite 100% | `npm run test:hierarchy` — **34/34** (16 hierarchy cases incl. 1–11, 18 route-completeness cases) against real Postgres as the non-superuser `goye_app` role | ✅ |
+| OpenAPI generated | `npm run openapi` — 26 paths, 37 schemas, written from the booted Nest app | ✅ |
+| Dart client compiles | `tools/gen_dart_client.py` + `dart analyze` in `.github/workflows/openapi-client.yml` (drift-checked); structure verified locally by `tools/check_dart_client.py` — see known issue on the sandbox's lack of a Dart SDK | ✅ (CI job) |
+| Unit-test coverage ≥ 80% of business rules | `npm run test:cov` — **Statements 84.74%, Branches 75.74%, Functions 85.88%, Lines 85.84%** | ✅ |
+| `docs/phase-2-demo.md` (curl per level + Admin drill-down) | `docs/phase-2-demo.md` | ✅ |
+| PROGRESS updated + tag `v0.2` | this file + git tag `v0.2` | ✅ |
+
 ## Done
 
+- Phase 2 (2.1–2.7): append-only migration chain (`001_init` … `006_rls_hardening`), RLS policies for the record tables + `users`, hierarchy trigger that rewrites descendant ltree paths on move, unit_stats triggers + `refresh_all_unit_stats()`, OTP/password auth with rotating refresh tokens, the full CRUD + stats + admin API, the generated Dart client, and two suite files (hierarchy, routes) plus unit tests. 34 integration + 71 unit tests green; coverage 84.7%.
+- Defects found and fixed while proving the above: `asSystem` ran a read-only transaction but token writes needed write access (split into `asSystemWrite`); a static array on the mock SMS provider leaked across module copies (now an injected singleton behind token `SMS_PROVIDER`); an untyped `$1` reused in `SELECT` + `WHERE` silently made the OTP `exists` check false; nested `asUser` calls opened a second connection and could not see uncommitted rows (now refused, and create/update are single CTEs); a column list reused across aliases via `.replace('u.', 'i.')` produced "missing FROM-clause entry" in users create; promoting a convert twice duplicated the member; `/admin/summary` shipped the raw `pg` QueryResult for `byStage`; `/auth/*`, org-unit and health responses were missing from the OpenAPI document.
 - Phase 1 (1.1–1.7): all deliverables above committed on `arena/152eb11a-go-ye`; CI green for API, Flutter, Android, Android-emulator, Windows, Docker; iOS workflow intentionally stubbed (no macOS runner) and documented.
 - Phase 0: read `proposal.pdf` (10 pages, full text + tables extracted), viewed `soulwinning.png` flowchart, viewed `logo.jpg` (APP logo) and `logo-source.png` (Infoflex logo); saved `docs/MASTER_SPEC.md`; copied uploads into `assets/branding/` and `docs/`; created monorepo skeleton; initial commit.
 
 ## Failing tests
 
-None. All workflows green on `arena/152eb11a-go-ye` (iOS intentionally stubbed, not a Phase 1 gate).
+None. `npm run test:unit` 71/71, `npm run test:hierarchy` 34/34 (real Postgres), `npm run test:cov` meets its thresholds. Phase 1 workflows remain green on `arena/152eb11a-go-ye` (iOS intentionally stubbed, not a gate).
 
 ## Known issues / carried forward
 
 - **Logo resolution.** `logo.jpg` is 221×228 px, so icons above 192 px are upscaled and look soft. Re-run `tools/gen_flutter_platform.py`-adjacent icon pipeline when a higher-res original arrives (see `assets/branding/generated/README.md`).
 - **gradle wrapper.** `android/gradle/wrapper/gradle-wrapper.jar` and `gradlew` are gitignored by the Flutter template: `flutter build` injects them on the runner. CI confirms this works; no action needed.
 - **iOS not built.** Needs a macOS runner + Apple signing. `.github/workflows/ios.yml` is a documented stub with the activation steps.
-- **Auth, DB schema, modules** are Phase 2/3; Phase 1 API intentionally exposes only `/health`.
+- **Dart client compiled only in CI.** The sandbox cannot reach `pub.dev` or a Dart SDK download host, so `dart analyze` runs in `.github/workflows/openapi-client.yml`; locally the generated code is checked structurally by `tools/check_dart_client.py`. If CI and local ever disagree, CI is the authority.
+- **Privileged DB role.** Migrations and the seed run as `DATABASE_ADMIN_URL` (owner) because `goye_app` is `NOSUPERUSER NOBYPASSRLS` and has no `CREATE` on `public`. The API itself always connects as `goye_app`, so RLS is genuinely in force.
+- **Nest Swagger needs compiled metadata.** `npm run openapi` boots the built app; the tsx/ts-jest transpile path does not emit the decorator metadata DTOs need, so generating from source fails with "circular dependency detected". Always generate from `dist`.
+- **Unused route surface.** `followup_tasks` / `followup_logs` / `tracts` / `tract_shares` have tables and RLS but no endpoints yet — they arrive in Phase 3.
+- **Mock SMS only.** Codes are printed to the API log; Twilio/Termii land in Phase 4 behind the same `SmsProvider` interface.
 - Sandbox cannot reach pub.dev / storage.googleapis.com, so Flutter runs only in CI; local Windows/Android runs were verified through GitHub Actions.
 
 ## Next step
 
-Await instruction to start **Phase 2 — System Design & Backend**. Re-read `docs/MASTER_SPEC.md`, this file, and `docs/phase-1-demo.md` first.
+Phase 2 is complete and tagged `v0.2`. Await instruction to start **Phase 3 — Core Modules** (3.0 shell, 3.1 hierarchy management, 3.2 converts, 3.3 members, 3.4 dashboards, 3.5 follow-up, 3.6 tracts). Re-read `docs/MASTER_SPEC.md`, this file, and `docs/phase-2-demo.md` first.

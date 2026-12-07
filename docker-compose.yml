@@ -9,6 +9,8 @@ services:
       - "5432:5432"
     volumes:
       - pgdata:/var/lib/postgresql/data
+      # creates the non-superuser API role on first boot (RLS depends on it)
+      - ./docker/postgres-init:/docker-entrypoint-initdb.d:ro
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U goye"]
       interval: 5s
@@ -31,7 +33,14 @@ services:
       dockerfile: Dockerfile
     environment:
       PORT: 3000
-      DATABASE_URL: postgresql://goye:goye@postgres:5432/goye
+      # The API runs as a NON-superuser role so row-level security applies to it.
+      DATABASE_URL: postgresql://goye_app:goye_app@postgres:5432/goye
+      # Migrations need the owner role; the app never uses this connection for
+      # tenant data except pre-auth lookups (see docs/DECISIONS.md D-12).
+      DATABASE_ADMIN_URL: postgresql://goye:goye@postgres:5432/goye
+      MIGRATE_ON_START: "true"
+      JWT_SECRET: ${JWT_SECRET:-dev-jwt-secret-change-me}
+      WRITE_OPENAPI: "false"
       REDIS_URL: redis://redis:6379
     ports:
       - "3000:3000"
