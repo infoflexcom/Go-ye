@@ -1,12 +1,18 @@
-// Test environment defaults. Overridable so CI can point at its own service.
-// The API (and therefore RLS) runs as the restricted role.
+// Test environment. Precedence: an explicit TEST_* override (for a one-off
+// database), then whatever the environment already provides (CI service,
+// docker-compose, an exported .env), and only then the local sandbox default.
+// Ignoring a provided DATABASE_URL is how CI ended up pointing at :5433 and
+// failing every test with a connection error while migrations succeeded.
+const DEFAULT_APP_URL = 'postgresql://goye_app:goye_app@localhost:5433/goye';
+const DEFAULT_ADMIN_URL = 'postgresql://postgres:postgres@localhost:5433/goye';
+
 process.env.DATABASE_URL =
-  process.env.TEST_DATABASE_URL ??
-  'postgresql://goye_app:goye_app@localhost:5433/goye';
+  process.env.TEST_DATABASE_URL ?? process.env.DATABASE_URL ?? DEFAULT_APP_URL;
 // Privileged connection used ONLY by authentication lookups (see DbService).
 process.env.DATABASE_ADMIN_URL =
   process.env.TEST_ADMIN_DATABASE_URL ??
-  'postgresql://postgres:postgres@localhost:5433/goye';
+  process.env.DATABASE_ADMIN_URL ??
+  DEFAULT_ADMIN_URL;
 process.env.JWT_SECRET = process.env.JWT_SECRET ?? 'test-jwt-secret';
 process.env.WRITE_OPENAPI = 'false';
 process.env.SEED_ADMIN_PASSWORD = 'GoYeAdminPass2026';

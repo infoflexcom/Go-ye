@@ -10,13 +10,20 @@ import request from 'supertest';
  *  - DATABASE_URL: the restricted `goye_app` login the API uses, which is
  *    subject to every RLS policy. Tests that pass here prove the policies work.
  */
+// Same precedence as setup-env.ts: explicit TEST_* override, then whatever the
+// environment provides (CI service, compose, .env), then the local default.
+// Hard-coding these made the fixture and the app under test talk to two
+// different databases, which surfaced as blanket 401s.
+const DEFAULT_ADMIN_URL = 'postgresql://postgres:postgres@localhost:5433/goye';
+const DEFAULT_APP_URL = 'postgresql://goye_app:goye_app@localhost:5433/goye';
+
 export const ADMIN_DATABASE_URL =
   process.env.TEST_ADMIN_DATABASE_URL ??
-  'postgresql://postgres:postgres@localhost:5433/goye';
+  process.env.DATABASE_ADMIN_URL ??
+  DEFAULT_ADMIN_URL;
 
 export const DATABASE_URL =
-  process.env.TEST_DATABASE_URL ??
-  'postgresql://goye_app:goye_app@localhost:5433/goye';
+  process.env.TEST_DATABASE_URL ?? process.env.DATABASE_URL ?? DEFAULT_APP_URL;
 
 export interface TestUnit {
   id: string;
