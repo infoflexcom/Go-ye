@@ -64,6 +64,9 @@ void main() {
       'GET /dashboards/me': (ApiRequest _) => dashboardJson(),
       'GET /dashboards/children': (ApiRequest _) => children,
       'GET /dashboards/unit/unit-parish': (ApiRequest _) => dashboardJson(),
+      // The drill-down table asks for the children of the scope the dashboard
+      // reported, which is the caller's own unit unless Admin has no unit.
+      'GET /dashboards/unit/unit-parish/children': (ApiRequest _) => children,
       'GET /dashboards/unit/unit-area/children': (ApiRequest _) => children,
       'GET /dashboards/unit/unit-area': (ApiRequest _) => dashboardJson(
         unitId: 'unit-area',
