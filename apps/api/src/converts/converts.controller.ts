@@ -10,10 +10,22 @@ import {
   Req,
   UseGuards,
 } from '@nestjs/common';
-import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
+import {
+  ApiBearerAuth,
+  ApiOperation,
+  ApiOkResponse,
+  ApiCreatedResponse,
+  ApiTags,
+} from '@nestjs/swagger';
 import { RolesGuard } from '../auth/guards';
 import { AuthedRequest, callerOf } from '../auth/authed-request';
 import { ConvertsService } from './converts.service';
+import {
+  ConvertModel,
+  ConvertPageModel,
+  PromotionResultModel,
+  StageHistoryModel,
+} from '../common/api-models';
 import {
   CreateConvertDto,
   ListConvertsQuery,
@@ -33,19 +45,31 @@ export class ConvertsController {
     summary:
       'List converts in your subtree (RLS: own unit + everything below, never siblings)',
   })
-  list(@Req() req: AuthedRequest, @Query() query: ListConvertsQuery) {
+  @ApiOkResponse({ type: ConvertPageModel })
+  list(
+    @Req() req: AuthedRequest,
+    @Query() query: ListConvertsQuery,
+  ): Promise<ConvertPageModel> {
     return this.service.list(callerOf(req), query);
   }
 
   @Get(':id')
   @ApiOperation({ summary: 'One convert' })
-  get(@Req() req: AuthedRequest, @Param('id', ParseUUIDPipe) id: string) {
+  @ApiOkResponse({ type: ConvertModel })
+  get(
+    @Req() req: AuthedRequest,
+    @Param('id', ParseUUIDPipe) id: string,
+  ): Promise<ConvertModel> {
     return this.service.get(callerOf(req), id);
   }
 
   @Get(':id/history')
   @ApiOperation({ summary: 'Stage pipeline history' })
-  history(@Req() req: AuthedRequest, @Param('id', ParseUUIDPipe) id: string) {
+  @ApiOkResponse({ type: [StageHistoryModel] })
+  history(
+    @Req() req: AuthedRequest,
+    @Param('id', ParseUUIDPipe) id: string,
+  ): Promise<StageHistoryModel[]> {
     return this.service.history(callerOf(req), id);
   }
 
@@ -54,7 +78,11 @@ export class ConvertsController {
     summary:
       'Register a convert. Any level may create in ITS OWN unit; outside scope = 403.',
   })
-  create(@Req() req: AuthedRequest, @Body() dto: CreateConvertDto) {
+  @ApiCreatedResponse({ type: ConvertModel })
+  create(
+    @Req() req: AuthedRequest,
+    @Body() dto: CreateConvertDto,
+  ): Promise<ConvertModel> {
     return this.service.create(callerOf(req), dto);
   }
 
@@ -63,11 +91,12 @@ export class ConvertsController {
     summary:
       'Edit an own-unit convert (Admin: any). Moving stage logs history.',
   })
+  @ApiOkResponse({ type: ConvertModel })
   update(
     @Req() req: AuthedRequest,
     @Param('id', ParseUUIDPipe) id: string,
     @Body() dto: UpdateConvertDto,
-  ) {
+  ): Promise<ConvertModel> {
     return this.service.update(callerOf(req), id, dto);
   }
 
@@ -75,11 +104,12 @@ export class ConvertsController {
   @ApiOperation({
     summary: "Promote a 'Planted in Parish' convert into the member register",
   })
+  @ApiCreatedResponse({ type: PromotionResultModel })
   promote(
     @Req() req: AuthedRequest,
     @Param('id', ParseUUIDPipe) id: string,
     @Body() dto: PromoteConvertDto,
-  ) {
+  ): Promise<PromotionResultModel> {
     return this.service.promote(callerOf(req), id, dto);
   }
 }

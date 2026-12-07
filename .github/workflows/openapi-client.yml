@@ -1,0 +1,106 @@
+name: OpenAPI + Dart client
+
+# The Exit Gate for Phase 2 says the OpenAPI document must be generated and the
+# Dart client must compile. Both are proven here, on every push, against a real
+# Postgres so the spec comes from a booted API rather than a stale file.
+
+on:
+  push:
+    branches: [main, 'arena/**']
+    paths:
+      - 'apps/api/**'
+      - 'packages/shared/**'
+      - 'tools/gen_dart_client.py'
+      - '.github/workflows/openapi-client.yml'
+  pull_request:
+    paths:
+      - 'apps/api/**'
+      - 'packages/shared/**'
+  workflow_dispatch:
+
+concurrency:
+  group: openapi-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  FLUTTER_VERSION: '3.47.8'
+
+jobs:
+  generate-and-compile:
+    name: Generate spec + compile Dart client
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: goye
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd pg_isready --health-interval 10s
+          --health-timeout 5s --health-retries 5
+    env:
+      DATABASE_URL: postgresql://goye_app:goye_app@localhost:5432/goye
+      DATABASE_ADMIN_URL: postgresql://postgres:postgres@localhost:5432/goye
+      JWT_SECRET: ci-jwt-secret
+      WRITE_OPENAPI: 'false'
+      SEED_ADMIN_PASSWORD: GoYeAdminPass2026
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: apps/api/package-lock.json
+
+      - name: Install API dependencies
+        working-directory: apps/api
+        run: npm ci
+
+      - name: Create the non-superuser application role
+        run: |
+          PGPASSWORD=postgres psql -h localhost -U postgres -d goye -v ON_ERROR_STOP=1 <<'SQL'
+          CREATE ROLE goye_app LOGIN PASSWORD 'goye_app' NOSUPERUSER NOBYPASSRLS;
+          GRANT ALL ON SCHEMA public TO goye_app;
+          SQL
+
+      - name: Build, migrate, seed
+        working-directory: apps/api
+        run: |
+          npm run build
+          npm run seed
+
+      - name: Generate openapi.json
+        working-directory: apps/api
+        run: npm run openapi
+
+      - name: Fail if the committed spec drifted
+        run: |
+          if ! git diff --quiet -- apps/api/openapi.json; then
+            echo "openapi.json changed — commit the regenerated spec."
+            git --no-pager diff --stat -- apps/api/openapi.json
+            exit 1
+          fi
+
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: stable
+          cache: true
+
+      - name: Regenerate the Dart client and fail on drift
+        run: |
+          python3 tools/gen_dart_client.py
+          if ! git diff --quiet -- packages/shared/lib; then
+            echo "Dart client is out of date — run tools/gen_dart_client.py."
+            git --no-pager diff --stat -- packages/shared/lib
+            exit 1
+          fi
+
+      - name: Compile the Dart client
+        working-directory: packages/shared
+        run: |
+          dart pub get
+          dart analyze --fatal-infos --fatal-warnings

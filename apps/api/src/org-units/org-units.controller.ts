@@ -10,10 +10,17 @@ import {
   Req,
   UseGuards,
 } from '@nestjs/common';
-import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
+import {
+  ApiBearerAuth,
+  ApiCreatedResponse,
+  ApiOkResponse,
+  ApiOperation,
+  ApiTags,
+} from '@nestjs/swagger';
 import { IsIn, IsOptional, IsUUID } from 'class-validator';
 import { Roles, RolesGuard } from '../auth/guards';
 import { AuthedRequest, callerOf } from '../auth/authed-request';
+import { OrgUnitModel, UnitStatsModel } from '../common/api-models';
 import {
   CreateOrgUnitDto,
   MoveOrgUnitDto,
@@ -44,13 +51,21 @@ export class OrgUnitsController {
   @ApiOperation({
     summary: "List every org unit inside the caller's subtree (Admin: all)",
   })
-  list(@Req() req: AuthedRequest, @Query() query: ListQuery) {
+  @ApiOkResponse({ type: [OrgUnitModel] })
+  list(
+    @Req() req: AuthedRequest,
+    @Query() query: ListQuery,
+  ): Promise<OrgUnitModel[]> {
     return this.service.list(callerOf(req), query.level, query.parentId);
   }
 
   @Get(':id')
   @ApiOperation({ summary: 'One org unit (404 if outside your subtree)' })
-  get(@Req() req: AuthedRequest, @Param('id', ParseUUIDPipe) id: string) {
+  @ApiOkResponse({ type: OrgUnitModel })
+  get(
+    @Req() req: AuthedRequest,
+    @Param('id', ParseUUIDPipe) id: string,
+  ): Promise<OrgUnitModel> {
     return this.service.get(callerOf(req), id);
   }
 
@@ -58,13 +73,21 @@ export class OrgUnitsController {
   @ApiOperation({
     summary: 'Immediate children of a unit — one drill-down step',
   })
-  children(@Req() req: AuthedRequest, @Param('id', ParseUUIDPipe) id: string) {
+  @ApiOkResponse({ type: [OrgUnitModel] })
+  children(
+    @Req() req: AuthedRequest,
+    @Param('id', ParseUUIDPipe) id: string,
+  ): Promise<OrgUnitModel[]> {
     return this.service.children(callerOf(req), id);
   }
 
   @Get(':id/stats')
   @ApiOperation({ summary: 'Direct and subtree totals for a unit' })
-  stats(@Req() req: AuthedRequest, @Param('id', ParseUUIDPipe) id: string) {
+  @ApiOkResponse({ type: UnitStatsModel })
+  stats(
+    @Req() req: AuthedRequest,
+    @Param('id', ParseUUIDPipe) id: string,
+  ): Promise<UnitStatsModel> {
     return this.service.stats(callerOf(req), id);
   }
 
@@ -73,18 +96,23 @@ export class OrgUnitsController {
   @ApiOperation({
     summary: 'Create a unit (Admin). Parent must be exactly one level above.',
   })
-  create(@Req() req: AuthedRequest, @Body() dto: CreateOrgUnitDto) {
+  @ApiCreatedResponse({ type: OrgUnitModel })
+  create(
+    @Req() req: AuthedRequest,
+    @Body() dto: CreateOrgUnitDto,
+  ): Promise<OrgUnitModel> {
     return this.service.create(callerOf(req), dto);
   }
 
   @Patch(':id')
   @Roles('ADMIN')
   @ApiOperation({ summary: 'Rename / re-detail a unit (Admin)' })
+  @ApiOkResponse({ type: OrgUnitModel })
   update(
     @Req() req: AuthedRequest,
     @Param('id', ParseUUIDPipe) id: string,
     @Body() dto: UpdateOrgUnitDto,
-  ) {
+  ): Promise<OrgUnitModel> {
     return this.service.update(callerOf(req), id, dto);
   }
 
@@ -94,11 +122,12 @@ export class OrgUnitsController {
     summary:
       'Move a unit (and its whole subtree) under a new parent. Updates paths + roll-ups.',
   })
+  @ApiOkResponse({ type: OrgUnitModel })
   move(
     @Req() req: AuthedRequest,
     @Param('id', ParseUUIDPipe) id: string,
     @Body() dto: MoveOrgUnitDto,
-  ) {
+  ): Promise<OrgUnitModel> {
     return this.service.move(callerOf(req), id, dto.parentId ?? null);
   }
 }

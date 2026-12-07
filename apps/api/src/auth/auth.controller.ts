@@ -1,5 +1,15 @@
 import { Body, Controller, HttpCode, Post, UseGuards } from '@nestjs/common';
-import { ApiOperation, ApiTags } from '@nestjs/swagger';
+import {
+  ApiOkResponse,
+  ApiOperation,
+  ApiProperty,
+  ApiTags,
+} from '@nestjs/swagger';
+import {
+  AuthResultModel,
+  OTPRequestedModel,
+  TokenPairModel,
+} from '../common/api-models';
 import { Throttle, ThrottlerGuard } from '@nestjs/throttler';
 import { IsEmail, IsString, Length, Matches, MinLength } from 'class-validator';
 import { Public } from './guards';
@@ -15,7 +25,8 @@ const OTP_VERIFY_PER_10MIN = Number(process.env.RATE_LIMIT_OTP_VERIFY ?? 10);
 const LOGIN_PER_MINUTE = Number(process.env.RATE_LIMIT_LOGIN ?? 10);
 const REFRESH_PER_MINUTE = Number(process.env.RATE_LIMIT_REFRESH ?? 30);
 
-class RequestOtpDto {
+export class RequestOtpDto {
+  @ApiProperty({ example: '+2348012345678' })
   @IsString()
   @Matches(/^\+?[\d\s-]{7,20}$/, {
     message: 'phone must be a valid phone number',
@@ -23,28 +34,33 @@ class RequestOtpDto {
   phone: string;
 }
 
-class VerifyOtpDto {
+export class VerifyOtpDto {
+  @ApiProperty({ example: '+2348012345678' })
   @IsString()
   @Matches(/^\+?[\d\s-]{7,20}$/, {
     message: 'phone must be a valid phone number',
   })
   phone: string;
 
+  @ApiProperty({ example: '123456', minLength: 6, maxLength: 6 })
   @IsString()
   @Length(6, 6, { message: 'code must be exactly 6 digits' })
   code: string;
 }
 
-class PasswordLoginDto {
+export class PasswordLoginDto {
+  @ApiProperty({ example: 'admin@goye.test' })
   @IsEmail()
   email: string;
 
+  @ApiProperty({ example: 'GoYeAdminPass2026' })
   @IsString()
   @MinLength(1)
   password: string;
 }
 
-class RefreshDto {
+export class RefreshDto {
+  @ApiProperty({ description: 'Refresh token issued by login/verify' })
   @IsString()
   @MinLength(10)
   refreshToken: string;
@@ -64,7 +80,8 @@ export class AuthController {
   @ApiOperation({
     summary: 'Send a 6-digit login code by SMS (mock provider in dev)',
   })
-  requestOtp(@Body() dto: RequestOtpDto) {
+  @ApiOkResponse({ type: OTPRequestedModel })
+  requestOtp(@Body() dto: RequestOtpDto): Promise<OTPRequestedModel> {
     return this.auth.requestOtp(dto.phone);
   }
 
@@ -75,7 +92,8 @@ export class AuthController {
   @ApiOperation({
     summary: 'Exchange phone + code for access and refresh tokens',
   })
-  verifyOtp(@Body() dto: VerifyOtpDto) {
+  @ApiOkResponse({ type: AuthResultModel })
+  verifyOtp(@Body() dto: VerifyOtpDto): Promise<AuthResultModel> {
     return this.auth.verifyOtp(dto.phone, dto.code);
   }
 
@@ -84,7 +102,8 @@ export class AuthController {
   @HttpCode(200)
   @Throttle({ default: { limit: LOGIN_PER_MINUTE, ttl: 60_000 } })
   @ApiOperation({ summary: 'Email + password login (admin accounts)' })
-  login(@Body() dto: PasswordLoginDto) {
+  @ApiOkResponse({ type: AuthResultModel })
+  login(@Body() dto: PasswordLoginDto): Promise<AuthResultModel> {
     return this.auth.loginWithPassword(dto.email, dto.password);
   }
 
@@ -93,7 +112,8 @@ export class AuthController {
   @HttpCode(200)
   @Throttle({ default: { limit: REFRESH_PER_MINUTE, ttl: 60_000 } })
   @ApiOperation({ summary: 'Rotate a refresh token' })
-  refresh(@Body() dto: RefreshDto) {
+  @ApiOkResponse({ type: TokenPairModel })
+  refresh(@Body() dto: RefreshDto): Promise<TokenPairModel> {
     return this.auth.refresh(dto.refreshToken);
   }
 
@@ -101,6 +121,7 @@ export class AuthController {
   @Post('logout')
   @HttpCode(204)
   @ApiOperation({ summary: 'Revoke a refresh token' })
+  @ApiOkResponse({ description: 'Token revoked; no body.' })
   async logout(@Body() dto: RefreshDto): Promise<void> {
     await this.auth.logout(dto.refreshToken);
   }

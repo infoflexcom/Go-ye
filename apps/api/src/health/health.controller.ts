@@ -1,7 +1,8 @@
 import { Controller, Get } from '@nestjs/common';
-import { ApiOperation, ApiTags } from '@nestjs/swagger';
+import { ApiOkResponse, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { Public } from '../auth/guards';
 import { DbService } from '../db/db.service';
+import { HealthModel } from '../common/api-models';
 
 @ApiTags('health')
 @Controller()
@@ -13,7 +14,8 @@ export class HealthController {
   @ApiOperation({
     summary: 'Liveness + database reachability. No PII, no secrets.',
   })
-  async health() {
+  @ApiOkResponse({ type: HealthModel })
+  async health(): Promise<HealthModel> {
     let database = 'down';
     let schema = false;
     try {

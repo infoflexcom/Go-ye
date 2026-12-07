@@ -1,0 +1,2824 @@
+{
+  "openapi": "3.0.0",
+  "paths": {
+    "/health": {
+      "get": {
+        "operationId": "HealthController_health",
+        "summary": "Liveness + database reachability. No PII, no secrets.",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HealthModel"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "health"
+        ]
+      }
+    },
+    "/auth/otp/request": {
+      "post": {
+        "operationId": "AuthController_requestOtp",
+        "summary": "Send a 6-digit login code by SMS (mock provider in dev)",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RequestOtpDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OTPRequestedModel"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/auth/otp/verify": {
+      "post": {
+        "operationId": "AuthController_verifyOtp",
+        "summary": "Exchange phone + code for access and refresh tokens",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VerifyOtpDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthResultModel"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/auth/login": {
+      "post": {
+        "operationId": "AuthController_login",
+        "summary": "Email + password login (admin accounts)",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PasswordLoginDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthResultModel"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/auth/refresh": {
+      "post": {
+        "operationId": "AuthController_refresh",
+        "summary": "Rotate a refresh token",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RefreshDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TokenPairModel"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/auth/logout": {
+      "post": {
+        "operationId": "AuthController_logout",
+        "summary": "Revoke a refresh token",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RefreshDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Token revoked; no body."
+          },
+          "204": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/org-units": {
+      "get": {
+        "operationId": "OrgUnitsController_list",
+        "summary": "List every org unit inside the caller's subtree (Admin: all)",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/OrgUnitModel"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "org-units"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      },
+      "post": {
+        "operationId": "OrgUnitsController_create",
+        "summary": "Create a unit (Admin). Parent must be exactly one level above.",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateOrgUnitDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrgUnitModel"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "org-units"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/org-units/{id}": {
+      "get": {
+        "operationId": "OrgUnitsController_get",
+        "summary": "One org unit (404 if outside your subtree)",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrgUnitModel"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "org-units"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      },
+      "patch": {
+        "operationId": "OrgUnitsController_update",
+        "summary": "Rename / re-detail a unit (Admin)",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateOrgUnitDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrgUnitModel"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "org-units"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/org-units/{id}/children": {
+      "get": {
+        "operationId": "OrgUnitsController_children",
+        "summary": "Immediate children of a unit — one drill-down step",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/OrgUnitModel"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "org-units"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/org-units/{id}/stats": {
+      "get": {
+        "operationId": "OrgUnitsController_stats",
+        "summary": "Direct and subtree totals for a unit",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnitStatsModel"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "org-units"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/org-units/{id}/move": {
+      "patch": {
+        "operationId": "OrgUnitsController_move",
+        "summary": "Move a unit (and its whole subtree) under a new parent. Updates paths + roll-ups.",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MoveOrgUnitDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrgUnitModel"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "org-units"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/users/me": {
+      "get": {
+        "operationId": "UsersController_me",
+        "summary": "My own profile (role, unit, language)",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CallerModel"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "users"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/users": {
+      "get": {
+        "operationId": "UsersController_list",
+        "summary": "List users (Admin). RLS limits leaders to their own subtree.",
+        "parameters": [
+          {
+            "name": "unitId",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "role",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "enum": [
+                "ADMIN",
+                "COUNTRY_LEADER",
+                "REGION_LEADER",
+                "PROVINCE_LEADER",
+                "ZONE_LEADER",
+                "AREA_LEADER",
+                "PARISH_PASTOR_ADMIN",
+                "SOUL_WINNER",
+                "FOLLOWUP_WORKER"
+              ],
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/UserModel"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "users"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      },
+      "post": {
+        "operationId": "UsersController_create",
+        "summary": "Create a user (Admin)",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateUserDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UserModel"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "users"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/users/{id}": {
+      "get": {
+        "operationId": "UsersController_get",
+        "summary": "One user in your scope",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UserModel"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "users"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      },
+      "patch": {
+        "operationId": "UsersController_update",
+        "summary": "Update a user, deactivate, or reset password (Admin)",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateUserDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UserModel"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "users"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/converts": {
+      "get": {
+        "operationId": "ConvertsController_list",
+        "summary": "List converts in your subtree (RLS: own unit + everything below, never siblings)",
+        "parameters": [
+          {
+            "name": "unitId",
+            "required": false,
+            "in": "query",
+            "description": "Limit to one unit (must be inside your subtree)",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "stage",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "enum": [
+                "New Convert",
+                "Believers' Class",
+                "Baptismal Class",
+                "Baptised",
+                "Planted in Parish"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "name": "search",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "default": 1,
+              "type": "integer"
+            }
+          },
+          {
+            "name": "pageSize",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 200,
+              "default": 25,
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConvertPageModel"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "converts"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      },
+      "post": {
+        "operationId": "ConvertsController_create",
+        "summary": "Register a convert. Any level may create in ITS OWN unit; outside scope = 403.",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateConvertDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConvertModel"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "converts"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/converts/{id}": {
+      "get": {
+        "operationId": "ConvertsController_get",
+        "summary": "One convert",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConvertModel"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "converts"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      },
+      "patch": {
+        "operationId": "ConvertsController_update",
+        "summary": "Edit an own-unit convert (Admin: any). Moving stage logs history.",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateConvertDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConvertModel"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "converts"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/converts/{id}/history": {
+      "get": {
+        "operationId": "ConvertsController_history",
+        "summary": "Stage pipeline history",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/StageHistoryModel"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "converts"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/converts/{id}/promote": {
+      "post": {
+        "operationId": "ConvertsController_promote",
+        "summary": "Promote a 'Planted in Parish' convert into the member register",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PromoteConvertDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PromotionResultModel"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "converts"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/members": {
+      "get": {
+        "operationId": "MembersController_list",
+        "summary": "Member register for your subtree",
+        "parameters": [
+          {
+            "name": "unitId",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "search",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "default": 1,
+              "type": "integer"
+            }
+          },
+          {
+            "name": "pageSize",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 200,
+              "default": 25,
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MemberPageModel"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "members"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      },
+      "post": {
+        "operationId": "MembersController_create",
+        "summary": "Add a member to your own unit. Duplicate phone returns a warning, not an error.",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateMemberDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MemberModel"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "members"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/members/{id}": {
+      "get": {
+        "operationId": "MembersController_get",
+        "summary": "One member",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MemberModel"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "members"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      },
+      "patch": {
+        "operationId": "MembersController_update",
+        "summary": "Edit an own-unit member",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateMemberDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MemberModel"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "members"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/stats/me": {
+      "get": {
+        "operationId": "StatsController_me",
+        "summary": "My dashboard: own unit's direct AND subtree totals (Admin: global grand totals)",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnitStatsModel"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "stats"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/stats/unit/{id}": {
+      "get": {
+        "operationId": "StatsController_unit",
+        "summary": "Direct and subtree totals for any unit in my scope",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnitStatsModel"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "stats"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/stats/unit/{id}/verify": {
+      "get": {
+        "operationId": "StatsController_verify",
+        "summary": "Compare live counts with the unit_stats cache (drift detector)",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VerifyCacheModel"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "stats"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/admin/countries": {
+      "get": {
+        "operationId": "AdminController_countries",
+        "summary": "Every country individually, with totals",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/CountrySummaryModel"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "admin"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/admin/countries/{id}/regions": {
+      "get": {
+        "operationId": "AdminController_regions",
+        "summary": "Totals per region under one country + that country's own directs",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CountryDrilldownModel"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "admin"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/admin/summary": {
+      "get": {
+        "operationId": "AdminController_summary",
+        "summary": "Per-country totals, per-region totals, and the global grand total",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChurchSummaryModel"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "admin"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    }
+  },
+  "info": {
+    "title": "Go-Ye API",
+    "description": "RCCG Soul-Winning & Follow-Up Portal. Hierarchy: Admin > Country > Region > Province > Zone > Area > Parish. A user sees records whose unit path equals or descends from their own; Admin sees everything and drills down per country.",
+    "version": "0.2.0",
+    "contact": {}
+  },
+  "tags": [],
+  "servers": [],
+  "components": {
+    "securitySchemes": {
+      "bearer": {
+        "scheme": "bearer",
+        "bearerFormat": "JWT",
+        "type": "http"
+      }
+    },
+    "schemas": {
+      "HealthModel": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "example": "ok"
+          },
+          "service": {
+            "type": "string",
+            "example": "goye-api"
+          },
+          "version": {
+            "type": "string",
+            "example": "0.2.0"
+          },
+          "database": {
+            "type": "string",
+            "example": "up"
+          },
+          "schema": {
+            "type": "boolean",
+            "example": true,
+            "description": "All migrations applied"
+          },
+          "timestamp": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "status",
+          "service",
+          "version",
+          "database",
+          "schema",
+          "timestamp"
+        ]
+      },
+      "RequestOtpDto": {
+        "type": "object",
+        "properties": {
+          "phone": {
+            "type": "string",
+            "example": "+2348012345678"
+          }
+        },
+        "required": [
+          "phone"
+        ]
+      },
+      "OTPRequestedModel": {
+        "type": "object",
+        "properties": {
+          "sent": {
+            "type": "boolean",
+            "example": true
+          },
+          "expiresInSeconds": {
+            "type": "number",
+            "example": 300,
+            "description": "Seconds until the code expires"
+          }
+        },
+        "required": [
+          "sent",
+          "expiresInSeconds"
+        ]
+      },
+      "VerifyOtpDto": {
+        "type": "object",
+        "properties": {
+          "phone": {
+            "type": "string",
+            "example": "+2348012345678"
+          },
+          "code": {
+            "type": "string",
+            "example": "123456",
+            "minLength": 6,
+            "maxLength": 6
+          }
+        },
+        "required": [
+          "phone",
+          "code"
+        ]
+      },
+      "SessionUserModel": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string",
+            "example": "Ade Parish Pastor"
+          },
+          "phone": {
+            "type": "string",
+            "nullable": true
+          },
+          "email": {
+            "type": "string",
+            "nullable": true
+          },
+          "role": {
+            "type": "string",
+            "example": "PARISH_PASTOR_ADMIN"
+          },
+          "orgUnitId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "role"
+        ]
+      },
+      "AuthResultModel": {
+        "type": "object",
+        "properties": {
+          "accessToken": {
+            "type": "string",
+            "example": "eyJhbGciOi..."
+          },
+          "refreshToken": {
+            "type": "string",
+            "example": "v1.9f2c..."
+          },
+          "expiresIn": {
+            "type": "integer",
+            "example": 900
+          },
+          "user": {
+            "$ref": "#/components/schemas/SessionUserModel"
+          }
+        },
+        "required": [
+          "accessToken",
+          "refreshToken",
+          "expiresIn",
+          "user"
+        ]
+      },
+      "PasswordLoginDto": {
+        "type": "object",
+        "properties": {
+          "email": {
+            "type": "string",
+            "example": "admin@goye.test"
+          },
+          "password": {
+            "type": "string",
+            "example": "GoYeAdminPass2026"
+          }
+        },
+        "required": [
+          "email",
+          "password"
+        ]
+      },
+      "RefreshDto": {
+        "type": "object",
+        "properties": {
+          "refreshToken": {
+            "type": "string",
+            "description": "Refresh token issued by login/verify"
+          }
+        },
+        "required": [
+          "refreshToken"
+        ]
+      },
+      "TokenPairModel": {
+        "type": "object",
+        "properties": {
+          "accessToken": {
+            "type": "string",
+            "example": "eyJhbGciOi..."
+          },
+          "refreshToken": {
+            "type": "string",
+            "example": "v1.9f2c..."
+          },
+          "expiresIn": {
+            "type": "integer",
+            "example": 900
+          }
+        },
+        "required": [
+          "accessToken",
+          "refreshToken",
+          "expiresIn"
+        ]
+      },
+      "OrgUnitModel": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "parent_id": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "level": {
+            "type": "string",
+            "enum": [
+              "country",
+              "region",
+              "province",
+              "zone",
+              "area",
+              "parish"
+            ]
+          },
+          "name": {
+            "type": "string",
+            "example": "Grace Parish"
+          },
+          "code": {
+            "type": "string",
+            "nullable": true
+          },
+          "path": {
+            "type": "string",
+            "example": "country_uuid.region_uuid.parish_uuid"
+          },
+          "address": {
+            "type": "string",
+            "nullable": true
+          },
+          "lat": {
+            "type": "number",
+            "nullable": true
+          },
+          "lng": {
+            "type": "number",
+            "nullable": true
+          },
+          "leader_name": {
+            "type": "string",
+            "nullable": true
+          },
+          "leader_phone": {
+            "type": "string",
+            "nullable": true
+          },
+          "is_active": {
+            "type": "boolean",
+            "example": true
+          }
+        },
+        "required": [
+          "id",
+          "level",
+          "name",
+          "path",
+          "is_active"
+        ]
+      },
+      "UnitStatsModel": {
+        "type": "object",
+        "properties": {
+          "unitId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "level": {
+            "type": "string",
+            "enum": [
+              "country",
+              "region",
+              "province",
+              "zone",
+              "area",
+              "parish"
+            ]
+          },
+          "name": {
+            "type": "string",
+            "example": "Grace Parish"
+          },
+          "path": {
+            "type": "string",
+            "example": "country_uuid.parish_uuid"
+          },
+          "directConverts": {
+            "type": "number",
+            "example": 3,
+            "description": "Registered directly in this unit"
+          },
+          "totalConverts": {
+            "type": "number",
+            "example": 16,
+            "description": "This unit plus everything below it"
+          },
+          "directMembers": {
+            "type": "integer",
+            "example": 1
+          },
+          "totalMembers": {
+            "type": "integer",
+            "example": 7
+          },
+          "byStage": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "integer"
+            }
+          }
+        },
+        "required": [
+          "unitId",
+          "level",
+          "name",
+          "path",
+          "directConverts",
+          "totalConverts",
+          "directMembers",
+          "totalMembers"
+        ]
+      },
+      "CreateOrgUnitDto": {
+        "type": "object",
+        "properties": {
+          "level": {
+            "type": "string",
+            "enum": [
+              "country",
+              "region",
+              "province",
+              "zone",
+              "area",
+              "parish"
+            ]
+          },
+          "name": {
+            "type": "string",
+            "minLength": 2,
+            "maxLength": 120,
+            "example": "Lagos Province"
+          },
+          "code": {
+            "type": "string",
+            "maxLength": 40,
+            "description": "Optional human-readable code, e.g. NG-LA"
+          },
+          "parentId": {
+            "type": "string",
+            "description": "Parent unit. Required for everything except a country.",
+            "format": "uuid"
+          },
+          "address": {
+            "type": "string"
+          },
+          "lat": {
+            "type": "number"
+          },
+          "lng": {
+            "type": "number"
+          },
+          "leaderName": {
+            "type": "string"
+          },
+          "leaderPhone": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "level",
+          "name"
+        ]
+      },
+      "UpdateOrgUnitDto": {
+        "type": "object",
+        "properties": {
+          "level": {
+            "type": "string",
+            "enum": [
+              "country",
+              "region",
+              "province",
+              "zone",
+              "area",
+              "parish"
+            ]
+          },
+          "name": {
+            "type": "string",
+            "minLength": 2,
+            "maxLength": 120,
+            "example": "Lagos Province"
+          },
+          "code": {
+            "type": "string",
+            "maxLength": 40,
+            "description": "Optional human-readable code, e.g. NG-LA"
+          },
+          "parentId": {
+            "type": "string",
+            "description": "Parent unit. Required for everything except a country.",
+            "format": "uuid"
+          },
+          "address": {
+            "type": "string"
+          },
+          "lat": {
+            "type": "number"
+          },
+          "lng": {
+            "type": "number"
+          },
+          "leaderName": {
+            "type": "string"
+          },
+          "leaderPhone": {
+            "type": "string"
+          },
+          "isActive": {
+            "type": "boolean"
+          }
+        }
+      },
+      "MoveOrgUnitDto": {
+        "type": "object",
+        "properties": {
+          "parentId": {
+            "type": "string",
+            "nullable": true,
+            "description": "The new parent. Must be exactly one level above this unit.",
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "parentId"
+        ]
+      },
+      "CallerModel": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "role": {
+            "type": "string",
+            "enum": [
+              "ADMIN",
+              "COUNTRY_LEADER",
+              "REGION_LEADER",
+              "PROVINCE_LEADER",
+              "ZONE_LEADER",
+              "AREA_LEADER",
+              "PARISH_PASTOR_ADMIN",
+              "SOUL_WINNER",
+              "FOLLOWUP_WORKER"
+            ]
+          },
+          "org_unit_id": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "org_unit_path": {
+            "type": "string",
+            "example": "A1.12.3",
+            "nullable": true,
+            "description": "ltree path of the caller unit"
+          },
+          "language": {
+            "type": "string",
+            "example": "EN",
+            "nullable": true
+          }
+        },
+        "required": [
+          "id",
+          "role"
+        ]
+      },
+      "UserModel": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string",
+            "example": "Ade Parish Pastor"
+          },
+          "phone": {
+            "type": "string",
+            "nullable": true
+          },
+          "email": {
+            "type": "string",
+            "nullable": true
+          },
+          "role": {
+            "type": "string",
+            "example": "PARISH_PASTOR_ADMIN"
+          },
+          "org_unit_id": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "language": {
+            "type": "string",
+            "nullable": true
+          },
+          "is_active": {
+            "type": "boolean",
+            "example": true
+          },
+          "last_login_at": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "role",
+          "is_active",
+          "created_at"
+        ]
+      },
+      "CreateUserDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 2,
+            "maxLength": 160,
+            "example": "Pastor John Adeyemi"
+          },
+          "phone": {
+            "type": "string",
+            "pattern": "/^\\+?[\\d\\s-]{7,20}$/",
+            "example": "+2348012345678"
+          },
+          "email": {
+            "type": "string"
+          },
+          "role": {
+            "type": "string",
+            "enum": [
+              "ADMIN",
+              "COUNTRY_LEADER",
+              "REGION_LEADER",
+              "PROVINCE_LEADER",
+              "ZONE_LEADER",
+              "AREA_LEADER",
+              "PARISH_PASTOR_ADMIN",
+              "SOUL_WINNER",
+              "FOLLOWUP_WORKER"
+            ]
+          },
+          "orgUnitId": {
+            "type": "string",
+            "description": "Required for every role except ADMIN (Admin has no unit)",
+            "format": "uuid"
+          },
+          "language": {
+            "type": "string",
+            "enum": [
+              "EN",
+              "Yoruba",
+              "Hausa",
+              "Igbo",
+              "French",
+              "Pidgin"
+            ]
+          },
+          "password": {
+            "type": "string",
+            "minLength": 12,
+            "description": "Admin-only: set an initial password (min 12 chars)"
+          }
+        },
+        "required": [
+          "name",
+          "role"
+        ]
+      },
+      "UpdateUserDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 2,
+            "maxLength": 160,
+            "example": "Pastor John Adeyemi"
+          },
+          "phone": {
+            "type": "string",
+            "pattern": "/^\\+?[\\d\\s-]{7,20}$/",
+            "example": "+2348012345678"
+          },
+          "email": {
+            "type": "string"
+          },
+          "role": {
+            "type": "string",
+            "enum": [
+              "ADMIN",
+              "COUNTRY_LEADER",
+              "REGION_LEADER",
+              "PROVINCE_LEADER",
+              "ZONE_LEADER",
+              "AREA_LEADER",
+              "PARISH_PASTOR_ADMIN",
+              "SOUL_WINNER",
+              "FOLLOWUP_WORKER"
+            ]
+          },
+          "orgUnitId": {
+            "type": "string",
+            "description": "Required for every role except ADMIN (Admin has no unit)",
+            "format": "uuid"
+          },
+          "language": {
+            "type": "string",
+            "enum": [
+              "EN",
+              "Yoruba",
+              "Hausa",
+              "Igbo",
+              "French",
+              "Pidgin"
+            ]
+          },
+          "password": {
+            "type": "string",
+            "minLength": 12,
+            "description": "Admin-only: set an initial password (min 12 chars)"
+          },
+          "isActive": {
+            "type": "boolean"
+          }
+        }
+      },
+      "ConvertModel": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "full_name": {
+            "type": "string",
+            "example": "Grace Adeyemi"
+          },
+          "phone": {
+            "type": "string",
+            "example": "+2348012345678",
+            "nullable": true
+          },
+          "gender": {
+            "type": "string",
+            "enum": [
+              "male",
+              "female"
+            ],
+            "nullable": true
+          },
+          "age_range": {
+            "type": "string",
+            "nullable": true
+          },
+          "address": {
+            "type": "string",
+            "nullable": true
+          },
+          "stage": {
+            "type": "string",
+            "example": "New Convert"
+          },
+          "status": {
+            "type": "string",
+            "example": "active"
+          },
+          "owner_org_unit_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "assigned_parish_id": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "assigned_followup_user_id": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "decision_date": {
+            "type": "string",
+            "example": "2026-01-31"
+          },
+          "language": {
+            "type": "string",
+            "nullable": true
+          },
+          "notes": {
+            "type": "string",
+            "nullable": true
+          },
+          "consent_given": {
+            "type": "boolean",
+            "example": true
+          },
+          "created_at": {
+            "type": "string",
+            "example": "2026-01-31T10:00:00.000Z"
+          },
+          "updated_at": {
+            "type": "string",
+            "example": "2026-01-31T10:00:00.000Z"
+          },
+          "owner_unit_name": {
+            "type": "string",
+            "nullable": true,
+            "description": "Owning unit name"
+          }
+        },
+        "required": [
+          "id",
+          "full_name",
+          "stage",
+          "status",
+          "owner_org_unit_id",
+          "decision_date",
+          "consent_given",
+          "created_at",
+          "updated_at"
+        ]
+      },
+      "ConvertPageModel": {
+        "type": "object",
+        "properties": {
+          "page": {
+            "type": "integer",
+            "example": 1
+          },
+          "pageSize": {
+            "type": "integer",
+            "example": 25
+          },
+          "total": {
+            "type": "number",
+            "example": 42,
+            "description": "Rows matching the filter, before paging"
+          },
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ConvertModel"
+            }
+          }
+        },
+        "required": [
+          "page",
+          "pageSize",
+          "total",
+          "data"
+        ]
+      },
+      "StageHistoryModel": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "from_stage": {
+            "type": "string",
+            "example": "New Convert"
+          },
+          "to_stage": {
+            "type": "string",
+            "example": "Believers' Class"
+          },
+          "note": {
+            "type": "string",
+            "nullable": true
+          },
+          "changed_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "from_stage",
+          "to_stage",
+          "changed_at"
+        ]
+      },
+      "CreateConvertDto": {
+        "type": "object",
+        "properties": {
+          "fullName": {
+            "type": "string",
+            "minLength": 2,
+            "maxLength": 160,
+            "example": "Chinedu Okafor"
+          },
+          "phone": {
+            "type": "string",
+            "maxLength": 32,
+            "example": "+2348012345678"
+          },
+          "gender": {
+            "type": "string",
+            "enum": [
+              "male",
+              "female"
+            ]
+          },
+          "ageRange": {
+            "type": "string",
+            "example": "25-34"
+          },
+          "address": {
+            "type": "string"
+          },
+          "decisionDate": {
+            "type": "string",
+            "example": "2026-12-01"
+          },
+          "language": {
+            "type": "string",
+            "enum": [
+              "EN",
+              "Yoruba",
+              "Hausa",
+              "Igbo",
+              "French",
+              "Pidgin"
+            ],
+            "default": "EN"
+          },
+          "notes": {
+            "type": "string"
+          },
+          "consentGiven": {
+            "type": "boolean",
+            "description": "Consent must be explicitly given before storing the person (must be true).",
+            "enum": [
+              true
+            ],
+            "example": true
+          },
+          "ownerOrgUnitId": {
+            "type": "string",
+            "description": "Unit that owns this convert. Must be your own unit (or any unit, for Admin).",
+            "format": "uuid"
+          },
+          "assignedParishId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "assignedFollowupUserId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "clientUuid": {
+            "type": "string",
+            "description": "Offline-generated id for idempotent sync",
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "fullName",
+          "consentGiven",
+          "ownerOrgUnitId"
+        ]
+      },
+      "UpdateConvertDto": {
+        "type": "object",
+        "properties": {
+          "fullName": {
+            "type": "string",
+            "minLength": 2,
+            "maxLength": 160,
+            "example": "Chinedu Okafor"
+          },
+          "phone": {
+            "type": "string",
+            "maxLength": 32,
+            "example": "+2348012345678"
+          },
+          "gender": {
+            "type": "string",
+            "enum": [
+              "male",
+              "female"
+            ]
+          },
+          "ageRange": {
+            "type": "string",
+            "example": "25-34"
+          },
+          "address": {
+            "type": "string"
+          },
+          "decisionDate": {
+            "type": "string",
+            "example": "2026-12-01"
+          },
+          "language": {
+            "type": "string",
+            "enum": [
+              "EN",
+              "Yoruba",
+              "Hausa",
+              "Igbo",
+              "French",
+              "Pidgin"
+            ],
+            "default": "EN"
+          },
+          "notes": {
+            "type": "string"
+          },
+          "consentGiven": {
+            "type": "boolean",
+            "description": "Consent must be explicitly given before storing the person (must be true).",
+            "enum": [
+              true
+            ],
+            "example": true
+          },
+          "ownerOrgUnitId": {
+            "type": "string",
+            "description": "Unit that owns this convert. Must be your own unit (or any unit, for Admin).",
+            "format": "uuid"
+          },
+          "assignedParishId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "assignedFollowupUserId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "clientUuid": {
+            "type": "string",
+            "description": "Offline-generated id for idempotent sync",
+            "format": "uuid"
+          },
+          "stage": {
+            "type": "string",
+            "enum": [
+              "New Convert",
+              "Believers' Class",
+              "Baptismal Class",
+              "Baptised",
+              "Planted in Parish"
+            ]
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "active",
+              "inactive",
+              "removed"
+            ]
+          }
+        }
+      },
+      "PromoteConvertDto": {
+        "type": "object",
+        "properties": {
+          "department": {
+            "type": "string",
+            "description": "Member record details. Defaults are copied from the convert."
+          },
+          "maritalStatus": {
+            "type": "string",
+            "enum": [
+              "single",
+              "married",
+              "widowed",
+              "divorced"
+            ]
+          }
+        }
+      },
+      "PromotionResultModel": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "full_name": {
+            "type": "string",
+            "example": "Grace Adeyemi"
+          },
+          "org_unit_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "promoted_from_convert_id": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          }
+        },
+        "required": [
+          "id",
+          "full_name",
+          "org_unit_id"
+        ]
+      },
+      "MemberModel": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "full_name": {
+            "type": "string",
+            "example": "Grace Adeyemi"
+          },
+          "phone": {
+            "type": "string",
+            "nullable": true
+          },
+          "email": {
+            "type": "string",
+            "nullable": true
+          },
+          "gender": {
+            "type": "string",
+            "enum": [
+              "male",
+              "female"
+            ],
+            "nullable": true
+          },
+          "date_of_birth": {
+            "type": "string",
+            "nullable": true
+          },
+          "address": {
+            "type": "string",
+            "nullable": true
+          },
+          "marital_status": {
+            "type": "string",
+            "nullable": true
+          },
+          "department": {
+            "type": "string",
+            "nullable": true
+          },
+          "date_joined": {
+            "type": "string",
+            "nullable": true
+          },
+          "org_unit_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "owner_unit_name": {
+            "type": "string",
+            "nullable": true
+          },
+          "is_active": {
+            "type": "boolean",
+            "example": true
+          },
+          "created_at": {
+            "type": "string",
+            "example": "2026-01-31T10:00:00.000Z"
+          }
+        },
+        "required": [
+          "id",
+          "full_name",
+          "org_unit_id",
+          "is_active",
+          "created_at"
+        ]
+      },
+      "MemberPageModel": {
+        "type": "object",
+        "properties": {
+          "page": {
+            "type": "integer",
+            "example": 1
+          },
+          "pageSize": {
+            "type": "integer",
+            "example": 25
+          },
+          "total": {
+            "type": "number",
+            "example": 42,
+            "description": "Rows matching the filter, before paging"
+          },
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MemberModel"
+            }
+          }
+        },
+        "required": [
+          "page",
+          "pageSize",
+          "total",
+          "data"
+        ]
+      },
+      "CreateMemberDto": {
+        "type": "object",
+        "properties": {
+          "fullName": {
+            "type": "string",
+            "minLength": 2,
+            "maxLength": 160,
+            "example": "Grace Adeyemi"
+          },
+          "phone": {
+            "type": "string",
+            "maxLength": 32
+          },
+          "email": {
+            "type": "string"
+          },
+          "gender": {
+            "type": "string",
+            "enum": [
+              "male",
+              "female"
+            ]
+          },
+          "dateOfBirth": {
+            "type": "string",
+            "example": "1990-04-12"
+          },
+          "address": {
+            "type": "string"
+          },
+          "maritalStatus": {
+            "type": "string",
+            "enum": [
+              "single",
+              "married",
+              "widowed",
+              "divorced"
+            ]
+          },
+          "department": {
+            "type": "string"
+          },
+          "dateJoined": {
+            "type": "string",
+            "example": "2020-01-05"
+          },
+          "orgUnitId": {
+            "type": "string",
+            "description": "The unit whose register holds this member",
+            "format": "uuid"
+          },
+          "clientUuid": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "fullName",
+          "orgUnitId"
+        ]
+      },
+      "UpdateMemberDto": {
+        "type": "object",
+        "properties": {
+          "fullName": {
+            "type": "string",
+            "minLength": 2,
+            "maxLength": 160,
+            "example": "Grace Adeyemi"
+          },
+          "phone": {
+            "type": "string",
+            "maxLength": 32
+          },
+          "email": {
+            "type": "string"
+          },
+          "gender": {
+            "type": "string",
+            "enum": [
+              "male",
+              "female"
+            ]
+          },
+          "dateOfBirth": {
+            "type": "string",
+            "example": "1990-04-12"
+          },
+          "address": {
+            "type": "string"
+          },
+          "maritalStatus": {
+            "type": "string",
+            "enum": [
+              "single",
+              "married",
+              "widowed",
+              "divorced"
+            ]
+          },
+          "department": {
+            "type": "string"
+          },
+          "dateJoined": {
+            "type": "string",
+            "example": "2020-01-05"
+          },
+          "orgUnitId": {
+            "type": "string",
+            "description": "The unit whose register holds this member",
+            "format": "uuid"
+          },
+          "clientUuid": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "isActive": {
+            "type": "boolean"
+          }
+        }
+      },
+      "VerifyCacheModel": {
+        "type": "object",
+        "properties": {
+          "live": {
+            "$ref": "#/components/schemas/UnitStatsModel"
+          },
+          "cached": {
+            "type": "object",
+            "additionalProperties": true,
+            "nullable": true,
+            "description": "Cached unit_stats row, or null when it has not been written"
+          }
+        },
+        "required": [
+          "live"
+        ]
+      },
+      "CountrySummaryModel": {
+        "type": "object",
+        "properties": {
+          "countryId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string",
+            "example": "Nigeria"
+          },
+          "regionCount": {
+            "type": "integer",
+            "example": 2
+          },
+          "directConverts": {
+            "type": "integer",
+            "example": 4
+          },
+          "totalConverts": {
+            "type": "integer",
+            "example": 16
+          },
+          "directMembers": {
+            "type": "integer",
+            "example": 2
+          },
+          "totalMembers": {
+            "type": "integer",
+            "example": 7
+          }
+        },
+        "required": [
+          "countryId",
+          "name",
+          "regionCount",
+          "directConverts",
+          "totalConverts",
+          "directMembers",
+          "totalMembers"
+        ]
+      },
+      "CountryTotalsModel": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string",
+            "example": "Country A"
+          },
+          "directConverts": {
+            "type": "integer",
+            "example": 4
+          },
+          "totalConverts": {
+            "type": "integer",
+            "example": 16
+          },
+          "totalMembers": {
+            "type": "integer",
+            "example": 7
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "directConverts",
+          "totalConverts",
+          "totalMembers"
+        ]
+      },
+      "RegionRollupModel": {
+        "type": "object",
+        "properties": {
+          "regionId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string",
+            "example": "Region A1"
+          },
+          "provinceCount": {
+            "type": "integer",
+            "example": 2
+          },
+          "directConverts": {
+            "type": "integer",
+            "example": 4
+          },
+          "totalConverts": {
+            "type": "integer",
+            "example": 16
+          },
+          "totalMembers": {
+            "type": "integer",
+            "example": 7
+          }
+        },
+        "required": [
+          "regionId",
+          "name",
+          "provinceCount",
+          "directConverts",
+          "totalConverts",
+          "totalMembers"
+        ]
+      },
+      "CountryDrilldownModel": {
+        "type": "object",
+        "properties": {
+          "country": {
+            "$ref": "#/components/schemas/CountryTotalsModel"
+          },
+          "regions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RegionRollupModel"
+            }
+          },
+          "totals": {
+            "$ref": "#/components/schemas/CountryTotalsModel"
+          }
+        },
+        "required": [
+          "country",
+          "regions",
+          "totals"
+        ]
+      },
+      "RegionChartModel": {
+        "type": "object",
+        "properties": {
+          "regionId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string",
+            "example": "Region A1"
+          },
+          "countryName": {
+            "type": "string",
+            "example": "Country A"
+          },
+          "totalConverts": {
+            "type": "integer",
+            "example": 16
+          }
+        },
+        "required": [
+          "regionId",
+          "name",
+          "countryName",
+          "totalConverts"
+        ]
+      },
+      "StageTotal": {
+        "type": "object",
+        "properties": {
+          "stage": {
+            "type": "string",
+            "example": "New Convert"
+          },
+          "count": {
+            "type": "integer",
+            "example": 4
+          }
+        },
+        "required": [
+          "stage",
+          "count"
+        ]
+      },
+      "ChurchSummaryModel": {
+        "type": "object",
+        "properties": {
+          "countries": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CountrySummaryModel"
+            }
+          },
+          "regions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RegionChartModel"
+            }
+          },
+          "byStage": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/StageTotal"
+            }
+          },
+          "totalConverts": {
+            "type": "integer",
+            "example": 252
+          },
+          "totalMembers": {
+            "type": "integer",
+            "example": 252
+          },
+          "totalUnits": {
+            "type": "integer",
+            "example": 126
+          },
+          "totalUsers": {
+            "type": "integer",
+            "example": 255
+          },
+          "convertsThisWeek": {
+            "type": "integer",
+            "example": 12
+          }
+        },
+        "required": [
+          "countries",
+          "regions",
+          "byStage",
+          "totalConverts",
+          "totalMembers",
+          "totalUnits",
+          "totalUsers",
+          "convertsThisWeek"
+        ]
+      }
+    }
+  }
+}

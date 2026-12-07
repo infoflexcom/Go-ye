@@ -6,9 +6,19 @@ import {
   Req,
   UseGuards,
 } from '@nestjs/common';
-import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
+import {
+  ApiBearerAuth,
+  ApiOkResponse,
+  ApiOperation,
+  ApiTags,
+} from '@nestjs/swagger';
 import { Roles, RolesGuard } from '../auth/guards';
 import { AuthedRequest, callerOf } from '../auth/authed-request';
+import {
+  ChurchSummaryModel,
+  CountryDrilldownModel,
+  CountrySummaryModel,
+} from '../common/api-models';
 import { StatsService } from '../stats/stats.service';
 
 /**
@@ -26,7 +36,8 @@ export class AdminController {
 
   @Get('countries')
   @ApiOperation({ summary: 'Every country individually, with totals' })
-  countries(@Req() req: AuthedRequest) {
+  @ApiOkResponse({ type: [CountrySummaryModel] })
+  countries(@Req() req: AuthedRequest): Promise<CountrySummaryModel[]> {
     return this.stats.countries(callerOf(req));
   }
 
@@ -34,7 +45,11 @@ export class AdminController {
   @ApiOperation({
     summary: "Totals per region under one country + that country's own directs",
   })
-  regions(@Req() req: AuthedRequest, @Param('id', ParseUUIDPipe) id: string) {
+  @ApiOkResponse({ type: CountryDrilldownModel })
+  regions(
+    @Req() req: AuthedRequest,
+    @Param('id', ParseUUIDPipe) id: string,
+  ): Promise<CountryDrilldownModel> {
     return this.stats.regionsOfCountry(callerOf(req), id);
   }
 
@@ -43,7 +58,8 @@ export class AdminController {
     summary:
       'Per-country totals, per-region totals, and the global grand total',
   })
-  summary(@Req() req: AuthedRequest) {
+  @ApiOkResponse({ type: ChurchSummaryModel })
+  summary(@Req() req: AuthedRequest): Promise<ChurchSummaryModel> {
     return this.stats.globalSummary(callerOf(req));
   }
 }

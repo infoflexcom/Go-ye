@@ -77,7 +77,10 @@ export class CreateConvertDto {
    * false gets a validation error, not a 500 from the DB check.
    */
   @ApiProperty({
-    description: 'Consent must be explicitly given before storing the person.',
+    type: Boolean,
+    example: true,
+    description:
+      'Consent must be explicitly given before storing the person (must be true).',
   })
   @IsBoolean()
   @IsIn([true], { message: 'consentGiven must be true — consent is mandatory' })
@@ -140,11 +143,16 @@ export class ListConvertsQuery {
   @IsString()
   search?: string;
 
-  @ApiPropertyOptional({ default: 1 })
+  @ApiPropertyOptional({ type: 'integer', default: 1, minimum: 1 })
   @IsOptional()
   page?: number;
 
-  @ApiPropertyOptional({ default: 25 })
+  @ApiPropertyOptional({
+    type: 'integer',
+    default: 25,
+    minimum: 1,
+    maximum: 200,
+  })
   @IsOptional()
   pageSize?: number;
 }

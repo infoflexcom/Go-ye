@@ -19,7 +19,7 @@
     "test:hierarchy": "jest --config ./test/jest-hierarchy.json --runInBand",
     "db:migrate": "tsx src/db/migrate.ts",
     "db:seed": "tsx src/db/scripts/seed.ts",
-    "openapi": "tsx src/scripts/write-openapi.ts"
+    "openapi": "nest build && node dist/scripts/write-openapi.js"
   },
   "dependencies": {
     "@nestjs/common": "^10.4.0",

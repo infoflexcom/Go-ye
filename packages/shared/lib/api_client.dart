@@ -1,0 +1,225 @@
+// Core of the Go-Ye Dart API client.
+//
+// Deliberately dependency-free: the generated layer (src/models.dart,
+// src/operations.dart) needs only a transport function, so this file talks to
+// `dart:io`/`dart:convert` directly and compiles with an empty pubspec. The
+// transport is also swappable, which is how the Flutter app injects a
+// certificate-pinned / offline-capable implementation later.
+
+import 'dart:async';
+import 'dart:convert';
+import 'dart:io';
+
+/// Thrown for any non-2xx response or transport failure.
+class ApiException implements Exception {
+  ApiException({
+    required this.statusCode,
+    required this.message,
+    this.code,
+    this.body,
+  });
+
+  final int statusCode;
+  final String message;
+
+  /// Machine-readable reason from the API's error envelope, when present.
+  final String? code;
+  final Object? body;
+
+  bool get isUnauthorized => statusCode == 401;
+  bool get isForbidden => statusCode == 403;
+  bool get isNotFound => statusCode == 404;
+  bool get isConflict => statusCode == 409;
+  bool get isValidation => statusCode == 400 || statusCode == 422;
+
+  @override
+  String toString() => 'ApiException($statusCode${code == null ? '' : ' $code'}): $message';
+}
+
+/// The raw request a generated operation asks for.
+class ApiRequest {
+  ApiRequest({
+    required this.method,
+    required this.url,
+    required this.baseUrl,
+    required this.headers,
+    this.query,
+    this.body,
+    this.expectStatus,
+  });
+
+  final String method;
+
+  /// Path template already interpolated, e.g. `/converts/abc`.
+  final String url;
+  final String baseUrl;
+  final Map<String, String> headers;
+  final Map<String, String>? query;
+  final Object? body;
+  final int? expectStatus;
+}
+
+/// A response already decoded from JSON.
+class ApiResponse<T> {
+  ApiResponse(this.statusCode, this.data);
+
+  final int statusCode;
+  final T data;
+}
+
+/// Anything that can put an [ApiRequest] on the wire and return decoded JSON.
+abstract class ApiTransport {
+  Future<Object?> send(ApiRequest request);
+}
+
+/// Default transport: `dart:io` HttpClient, one connection per request.
+class IoApiTransport implements ApiTransport {
+  IoApiTransport({HttpClient? client, this.timeout = const Duration(seconds: 30)})
+      : _client = client ?? HttpClient();
+
+  final HttpClient _client;
+  final Duration timeout;
+
+  @override
+  Future<Object?> send(ApiRequest request) async {
+    final uri = buildUri(request);
+    final req = await _client.openUrl(request.method, uri).timeout(timeout);
+    request.headers.forEach(req.headers.set);
+
+    if (request.body != null) {
+      req.headers.contentType = ContentType.json;
+      req.write(jsonEncode(request.body));
+    }
+
+    final res = await req.close().timeout(timeout);
+    final text = await utf8.decodeStream(res).timeout(timeout);
+    final decoded = text.isEmpty ? null : jsonDecode(text);
+
+    final ok = request.expectStatus == null
+        ? res.statusCode >= 200 && res.statusCode < 300
+        : res.statusCode == request.expectStatus;
+
+    if (!ok) throw toException(res.statusCode, decoded);
+    return decoded;
+  }
+
+  void close() => _client.close(force: true);
+}
+
+/// Drops unset query parameters so the URL only carries what was asked for.
+Map<String, String>? buildQuery(Map<String, String?> params) {
+  final out = <String, String>{};
+  params.forEach((k, v) {
+    if (v != null && v.isNotEmpty) out[k] = v;
+  });
+  return out.isEmpty ? null : out;
+}
+
+/// Joins baseUrl + path and appends query parameters, skipping nulls.
+Uri buildUri(ApiRequest request) {
+  final base = request.baseUrl.endsWith('/')
+      ? request.baseUrl.substring(0, request.baseUrl.length - 1)
+      : request.baseUrl;
+  final path = request.url.startsWith('/') ? request.url : '/${request.url}';
+  final uri = Uri.parse('$base$path');
+  if (request.query == null || request.query!.isEmpty) return uri;
+  return uri.replace(queryParameters: {
+    ...uri.queryParameters,
+    ...request.query!.map((k, v) => MapEntry(k, v)),
+  });
+}
+
+/// Normalises the API error envelope (`{statusCode, message, code}`) into one type.
+ApiException toException(int statusCode, Object? decoded) {
+  String? code;
+  String message = 'Request failed with status $statusCode';
+
+  if (decoded is Map<String, dynamic>) {
+    final m = decoded['message'];
+    if (m is String && m.isNotEmpty) {
+      message = m;
+    } else if (m is List && m.isNotEmpty) {
+      message = m.map((e) => e.toString()).join(', ');
+    }
+    final c = decoded['code'];
+    if (c is String) code = c;
+  }
+  return ApiException(
+    statusCode: statusCode,
+    message: message,
+    code: code,
+    body: decoded,
+  );
+}
+
+/// Shared state for every generated operation: base URL, bearer token, transport.
+class ApiClient {
+  ApiClient({
+    required this.baseUrl,
+    ApiTransport? transport,
+    this.tokenProvider,
+    this.onUnauthorized,
+  }) : transport = transport ?? IoApiTransport();
+
+  /// e.g. `http://10.0.2.2:3000` for the Android emulator.
+  final String baseUrl;
+  /// Exposed (not private) because the generated operations live in a separate
+  /// library and an extension cannot reach a private field.
+  final ApiTransport transport;
+
+  /// Called before each request; lets the app refresh an expired access token.
+  final Future<String?> Function()? tokenProvider;
+
+  /// Called on a 401 so the app can force a re-login.
+  final void Function()? onUnauthorized;
+
+  String? _bearerToken;
+
+  /// Token used when [tokenProvider] is null (or returns null).
+  String? get bearerToken => _bearerToken;
+
+  set bearerToken(String? value) => _bearerToken = value;
+
+  /// Executes a generated request and decodes the body into [T].
+  ///
+  /// [decode] converts the raw JSON into the model the operation promises; when
+  /// it is omitted (a `204 No Content` route) the body is ignored.
+  Future<ApiResponse<T>> call<T>(
+    ApiRequest Function(String baseUrl, Map<String, String> headers) build, {
+    String? bearerToken,
+    T Function(Object? json)? decode,
+  }) async {
+    final token = bearerToken ?? await tokenProvider?.call() ?? _bearerToken;
+    final headers = <String, String>{'accept': 'application/json'};
+    if (token != null && token.isNotEmpty) {
+      headers['authorization'] = 'Bearer $token';
+    }
+
+    final request = build(baseUrl, headers);
+    try {
+      final decoded = await transport.send(request);
+      final status = request.expectStatus ?? 200;
+      if (decode == null) {
+        return ApiResponse<T>(status, decoded as T);
+      }
+      return ApiResponse<T>(status, decode(decoded));
+    } on ApiException catch (e) {
+      if (e.statusCode == 401) onUnauthorized?.call();
+      rethrow;
+    } on SocketException catch (e) {
+      throw ApiException(statusCode: 0, message: 'Network unreachable: ${e.message}');
+    } on TimeoutException {
+      throw ApiException(statusCode: 0, message: 'The request timed out.');
+    } on FormatException catch (e) {
+      throw ApiException(
+        statusCode: 0,
+        message: 'The response was not valid JSON: ${e.message}',
+      );
+    }
+  }
+
+  void close() {
+    final t = transport;
+    if (t is IoApiTransport) t.close();
+  }
+}

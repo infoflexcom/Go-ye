@@ -75,10 +75,16 @@ export class ListMembersQuery {
   @IsOptional()
   @IsString()
   search?: string;
-  @ApiPropertyOptional({ default: 1 })
+  @ApiPropertyOptional({ type: 'integer', default: 1, minimum: 1 })
   @IsOptional()
   page?: number;
-  @ApiPropertyOptional({ default: 25 })
+
+  @ApiPropertyOptional({
+    type: 'integer',
+    default: 25,
+    minimum: 1,
+    maximum: 200,
+  })
   @IsOptional()
   pageSize?: number;
 }

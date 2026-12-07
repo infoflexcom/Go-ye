@@ -134,8 +134,16 @@ export class StatsService {
         [countryId, country.rows[0].path],
       );
 
+      // The country row carries its own totals so a drill-down screen has the
+      // per-country figure without a second request (spec 2.4).
+      const countryTotals = {
+        id: country.rows[0].id,
+        name: country.rows[0].name,
+        ...totals.rows[0],
+      };
+
       return {
-        country: { id: country.rows[0].id, name: country.rows[0].name },
+        country: countryTotals,
         regions: regions.rows,
         totals: totals.rows[0],
       };

@@ -10,9 +10,16 @@ import {
   Req,
   UseGuards,
 } from '@nestjs/common';
-import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
+import {
+  ApiBearerAuth,
+  ApiCreatedResponse,
+  ApiOkResponse,
+  ApiOperation,
+  ApiTags,
+} from '@nestjs/swagger';
 import { Roles, RolesGuard } from '../auth/guards';
 import { AuthedRequest, callerOf } from '../auth/authed-request';
+import { CallerModel, UserModel } from '../common/api-models';
 import { CreateUserDto, ListUsersQuery, UpdateUserDto } from './users.dto';
 import { UsersService } from './users.service';
 
@@ -25,7 +32,8 @@ export class UsersController {
 
   @Get('me')
   @ApiOperation({ summary: 'My own profile (role, unit, language)' })
-  me(@Req() req: AuthedRequest) {
+  @ApiOkResponse({ type: CallerModel })
+  me(@Req() req: AuthedRequest): CallerModel {
     return callerOf(req);
   }
 
@@ -34,20 +42,32 @@ export class UsersController {
   @ApiOperation({
     summary: 'List users (Admin). RLS limits leaders to their own subtree.',
   })
-  list(@Req() req: AuthedRequest, @Query() query: ListUsersQuery) {
+  @ApiOkResponse({ type: [UserModel] })
+  list(
+    @Req() req: AuthedRequest,
+    @Query() query: ListUsersQuery,
+  ): Promise<UserModel[]> {
     return this.service.list(callerOf(req), query);
   }
 
   @Get(':id')
   @ApiOperation({ summary: 'One user in your scope' })
-  get(@Req() req: AuthedRequest, @Param('id', ParseUUIDPipe) id: string) {
+  @ApiOkResponse({ type: UserModel })
+  get(
+    @Req() req: AuthedRequest,
+    @Param('id', ParseUUIDPipe) id: string,
+  ): Promise<UserModel> {
     return this.service.get(callerOf(req), id);
   }
 
   @Post()
   @Roles('ADMIN')
   @ApiOperation({ summary: 'Create a user (Admin)' })
-  create(@Req() req: AuthedRequest, @Body() dto: CreateUserDto) {
+  @ApiCreatedResponse({ type: UserModel })
+  create(
+    @Req() req: AuthedRequest,
+    @Body() dto: CreateUserDto,
+  ): Promise<UserModel> {
     return this.service.create(callerOf(req), dto);
   }
 
@@ -56,11 +76,12 @@ export class UsersController {
   @ApiOperation({
     summary: 'Update a user, deactivate, or reset password (Admin)',
   })
+  @ApiOkResponse({ type: UserModel })
   update(
     @Req() req: AuthedRequest,
     @Param('id', ParseUUIDPipe) id: string,
     @Body() dto: UpdateUserDto,
-  ) {
+  ): Promise<UserModel> {
     return this.service.update(callerOf(req), id, dto);
   }
 }

@@ -26,6 +26,20 @@ export interface TokenPair {
   expiresIn: number;
 }
 
+/** What login/verify hand back: tokens plus the profile the app renders. */
+export interface AuthResult extends TokenPair {
+  user: SessionUser;
+}
+
+export interface SessionUser {
+  id: string;
+  name: string;
+  phone: string | null;
+  email: string | null;
+  role: string;
+  orgUnitId: string | null;
+}
+
 @Injectable()
 export class AuthService {
   constructor(
@@ -72,7 +86,7 @@ export class AuthService {
     return { sent: true, expiresInSeconds: OTP_TTL_MINUTES * 60 };
   }
 
-  async verifyOtp(rawPhone: string, code: string): Promise<TokenPair> {
+  async verifyOtp(rawPhone: string, code: string): Promise<AuthResult> {
     const phone = normalizePhone(rawPhone);
     const rows = await this.db.asSystem((c) =>
       c
@@ -115,11 +129,14 @@ export class AuthService {
 
     const user = await this.findActiveUserByPhone(phone);
     if (!user) throw new UnauthorizedException('No account for this number.');
-    return this.issueTokens(user);
+    return this.buildAuthResult(user);
   }
 
   // ------------------------------------------------------- email + password
-  async loginWithPassword(email: string, password: string): Promise<TokenPair> {
+  async loginWithPassword(
+    email: string,
+    password: string,
+  ): Promise<AuthResult> {
     const user = await this.db.asSystem(async (c) => {
       const res = await c.query<{
         id: string;
@@ -140,7 +157,7 @@ export class AuthService {
     const ok = await bcrypt.compare(password, user.password_hash);
     if (!ok) throw new UnauthorizedException('Invalid credentials.');
 
-    return this.issueTokens({
+    return this.buildAuthResult({
       id: user.id,
       role: user.role,
       orgUnitId: user.org_unit_id,
@@ -215,6 +232,29 @@ export class AuthService {
         [sha256(refreshToken)],
       ),
     );
+  }
+
+  /** Tokens plus the freshly-read profile, so the client needs no second call. */
+  private async buildAuthResult(user: RequestUser): Promise<AuthResult> {
+    const tokens = await this.issueTokens(user);
+    const profile = await this.db.asUser(user.id, async (c) => {
+      const res = await c.query<SessionUser>(
+        'SELECT id, name, phone, email, role, org_unit_id AS "orgUnitId" FROM users WHERE id = $1',
+        [user.id],
+      );
+      return res.rows[0];
+    });
+    return {
+      ...tokens,
+      user: profile ?? {
+        id: user.id,
+        name: '',
+        phone: null,
+        email: null,
+        role: user.role,
+        orgUnitId: user.orgUnitId ?? null,
+      },
+    };
   }
 
   // ---------------------------------------------------------------- helpers
