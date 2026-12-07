@@ -186,6 +186,10 @@ void main() {
       ],
     );
 
+    // The table is the last section on a long page; scroll to the row first,
+    // otherwise the tap lands outside the viewport and nothing navigates.
+    await tester.ensureVisible(find.text('Ikeja Area'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Ikeja Area'));
     await tester.pumpAndSettle();
 
