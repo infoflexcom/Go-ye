@@ -5,9 +5,10 @@ Memory rule: at the start of every phase and after any interruption, re-read `do
 
 ## Current phase
 
-Phase 3 — Core Module Development: **in progress**. The backend half (3.1–3.6 API,
-schema, RLS, tests) is complete and committed; the Flutter half (all six sub-steps'
-screens) is written but verified only by CI — no Dart SDK exists in the build sandbox.
+Phase 3 — Core Module Development: **complete, exit gate met** (all 3.0–3.6 items
+green; backend, Flutter analyze/widget tests, Android debug build, Android
+emulator sign-in gate and the Windows release + sign-in gate all pass in CI).
+Ready for Phase 4 — Integration & Security on instruction.
 
 ## Phase status
 
@@ -16,7 +17,7 @@ screens) is written but verified only by CI — no Dart SDK exists in the build 
 | 0 | Foundations / setup (spec, branding, monorepo skeleton) | ✅ Complete |
 | 1 | Requirements & Foundations | ✅ Complete (tag `v0.1`) |
 | 2 | System Design & Backend | ✅ Complete (tag `v0.2`) |
-| 3 | Core Modules (3.0 shell, 3.1 hierarchy mgmt, 3.2 converts, 3.3 members, 3.4 dashboards, 3.5 follow-up, 3.6 tracts) | 🟡 In progress — backend green, UI written, CI verification pending |
+| 3 | Core Modules (3.0 shell, 3.1 hierarchy mgmt, 3.2 converts, 3.3 members, 3.4 dashboards, 3.5 follow-up, 3.6 tracts) | ✅ Complete — backend, UI and the two client sign-in gates green in CI |
 | 4 | Integration & Security | ⬜ Not started |
 | 5 | Testing & Pilot (gate: pilot satisfactory? NO = back to Phase 3, YES = continue) | ⬜ Not started |
 | 6 | Deployment & Rollout | ⬜ Not started |
@@ -117,7 +118,9 @@ None. `npm run test:unit` 71/71, `npm run test:hierarchy` 34/34 (real Postgres),
 
 ## Next step
 
-Phase 2 is complete and tagged `v0.2`. Await instruction to start **Phase 3 — Core Modules** (3.0 shell, 3.1 hierarchy management, 3.2 converts, 3.3 members, 3.4 dashboards, 3.5 follow-up, 3.6 tracts). Re-read `docs/MASTER_SPEC.md`, this file, and `docs/phase-2-demo.md` first.
+Phase 3 is complete (evidence below). Await instruction to start **Phase 4 —
+Integration & Security**. Re-read `docs/MASTER_SPEC.md`, this file, and
+`docs/REQUIREMENTS.md` first, then plan 4.1–4.x against the Phase 3 exit gate.
 
 ## Phase 3 — tasks
 
@@ -130,6 +133,23 @@ Phase 2 is complete and tagged `v0.2`. Await instruction to start **Phase 3 — 
 | 3.4 | Roll-up dashboards: every Master Spec KPI per level (own and including-below), stage funnel, tap-to-drill table at every level, Admin global (`/dashboards/me` = whole church) → country → region → … → parish, comparison table with totals row, CSV/Excel export | ✅ code + widget tests; global dashboard added to the API and covered by the hierarchy suite |
 | 3.5 | Module C — follow-up: Today/Overdue/All list (mine or the unit's), DONE with a required outcome note, escalation pass trigger, task-kind labels matching the API ladder (Day 1 call, Day 3 pray, Day 7 visit, Week 2 check-in) | ✅ code + widget tests |
 | 3.6 | Module A — tracts: library filtered by language, Admin CMS (text/slides/video, publish toggle), share to WhatsApp/SMS with a unique trackable link, share/open analytics per channel and per tract | ✅ code + widget tests |
+
+## Phase 3 — Exit Gate record
+
+| Gate | Evidence | Result |
+|---|---|---|
+| Backend: schema, RLS, all six module APIs | `npm run build`, `npx tsc --noEmit`, `npm run lint` clean; hierarchy suite **60 tests** on real Postgres (3.1–3.6, contains the new `/dashboards/children` and drill-down/roll-up equality cases) | ✅ |
+| Unit tests | `npm run test:unit` — 71/71 | ✅ |
+| OpenAPI + generated Dart client | workflow `OpenAPI + Dart client` — run 47939756026: spec regenerated from the compiled app with no drift, 52 models / 54 operations, `dart analyze --fatal-infos` clean | ✅ |
+| API workflow | `API — lint, test, build` — run 47939750887 | ✅ |
+| Flutter analyze + widget tests | `Flutter — analyze and test` — run 47939765132 (every screen test green, `--fatal-infos`) | ✅ |
+| Android debug build | `Android — debug build` — run 47939769648 | ✅ |
+| Android emulator: same test account signs in | `Android — emulator smoke run` — run 47939773376: APK installed, app printed `GOYE_GATE login ok=true`, dashboard screenshot captured | ✅ |
+| Windows release build + sign-in gate | `Windows — release build` — run 47939777661: release `.exe` built, launched with title `Go-Ye`, `GOYE_GATE login ok=true` status file, dashboard screenshot | ✅ |
+| Docker parity | `Docker — compose smoke test` — run 47939760309 | ✅ |
+
+All runs are on `b4b2179`. Defects the gates found (and the fixes) are listed in
+"Phase 3.0 client gates" below; each is now covered by a test or a CI assertion.
 
 ### What changed in the API during Phase 3 UI work
 
@@ -151,7 +171,7 @@ Phase 2 is complete and tagged `v0.2`. Await instruction to start **Phase 3 — 
 
 | Check | Result |
 |---|---|
-| `npx jest --config ./test/jest-hierarchy.json --runInBand` | **3 suites / 62 tests passing** |
+| `npx jest --config ./test/jest-hierarchy.json --runInBand` | **3 suites / 60 tests passing** |
 | `npm run test:unit` | **71/71** |
 | `npm run lint`, `npx tsc --noEmit` | clean |
 | `python3 tools/gen_dart_client.py` + `check_dart_client.py` | OK (52 models, 54 operations) |
