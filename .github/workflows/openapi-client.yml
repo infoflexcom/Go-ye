@@ -97,10 +97,20 @@ jobs:
 
       - name: Regenerate the Dart client and fail on drift
         run: |
-          python3 tools/gen_dart_client.py
+          set -o pipefail
+          # Errors are reported as an annotation so a failure is diagnosable
+          # without downloading the job log.
+          if ! python3 tools/gen_dart_client.py > /tmp/gen.log 2>&1; then
+            tail -n 20 /tmp/gen.log
+            msg=$(tail -n 6 /tmp/gen.log | tr '\n' ' ' | cut -c1-800)
+            echo "::error title=generator failed::$msg"
+            exit 1
+          fi
+          cat /tmp/gen.log
           if ! git diff --quiet -- packages/shared/lib; then
-            echo "::error::the generated Dart client is out of date — run tools/gen_dart_client.py."
-            git --no-pager diff --stat -- packages/shared/lib
+            git --no-pager diff -- packages/shared/lib | head -n 80 > /tmp/diff.txt || true
+            msg=$(tr '\n' ' ' < /tmp/diff.txt | cut -c1-900)
+            echo "::error title=Dart client drift::$msg"
             exit 1
           fi
 
