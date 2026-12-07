@@ -82,7 +82,7 @@ Full narrative with run URLs: `docs/phase-1-demo.md`.
 |---|---|---|
 | `API — lint, test, build` | 47871068910 | lint, 71 unit tests, build; fresh Postgres service, `goye_app` role, migrations, 34/34 hierarchy+routes, coverage gate |
 | `OpenAPI + Dart client` | 47871068851 | spec generated from the compiled app, drift check, structural check, client regeneration drift check, `dart pub get` + `dart analyze` clean |
-| `Docker — compose smoke test` | run dispatched on the tag commit | `docker compose up` → Postgres + Redis + API healthy |
+| `Docker — compose smoke test` | 47873276946 (`workflow_dispatch`, commit `db36767`) | `docker compose up` → Postgres + Redis + API healthy |
 
 Two defects surfaced only in CI and are fixed at the source (not worked around):
 `test/hierarchy/{setup-env,helpers}.ts` ignored a provided `DATABASE_URL` and fell
