@@ -57,10 +57,13 @@ export async function createApp() {
 async function bootstrap() {
   const { app } = await createApp();
   const port = Number(process.env.PORT ?? 3000);
-  await app.listen(port, '0.0.0.0');
+  // Bind all interfaces by default (the Android emulator reaches the host
+  // through one), but let a deployment choose with HOST.
+  const host = process.env.HOST ?? '0.0.0.0';
+  await app.listen(port, host);
   // eslint-disable-next-line no-console
   console.log(
-    `Go-Ye API listening on port ${port} (docs at /docs, spec at /openapi.json)`,
+    `Go-Ye API listening on ${host}:${port} (docs at /docs, spec at /openapi.json)`,
   );
 }
 

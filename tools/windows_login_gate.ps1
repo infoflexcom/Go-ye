@@ -5,7 +5,7 @@
 #
 # Runs after `flutter build windows --release`. Needs:
 #   $env:GOYE_EMAIL / $env:GOYE_PASSWORD  (the shared test account)
-#   a Go-Ye API reachable at http://localhost:3099
+#   a Go-Ye API reachable at http://127.0.0.1:3099
 # Writes build/screenshots/windows-login-trace.txt for the always-run reporter.
 $ErrorActionPreference = 'Stop'
 $trace = "build/screenshots/windows-login-trace.txt"

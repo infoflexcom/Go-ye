@@ -18,8 +18,19 @@ Future<void> main() async {
   // The offline store lives under the app's own support directory. Resolved
   // without path_provider so the same code path also works in a plain test.
   final Directory support = _supportDirectory();
-  final LocalStore store = FileLocalStore(support);
-  await store.open();
+  // A store that cannot open must not take the app down with it: the first
+  // Android run proved the point (the app's working directory is `/`, so the
+  // old path built `/goye_data` and `open()` threw before the first frame).
+  // Falling back to the in-memory store keeps the app usable, and the queue
+  // simply does not survive a restart on a device with no writable storage.
+  LocalStore store = FileLocalStore(support);
+  try {
+    await store.open();
+  } catch (e) {
+    debugPrint('GoYe: local store unavailable at ${support.path}: $e');
+    store = MemoryLocalStore();
+    await store.open();
+  }
 
   final ProviderContainer container = ProviderContainer(
     overrides: [
@@ -64,10 +75,28 @@ Future<void> main() async {
 
 /// Per-platform writable location for the local database.
 ///
-/// Windows: %LOCALAPPDATA%\GoYe; Android/iOS: the app sandbox. Using env vars
-/// keeps this dependency-free (D-18 moves it into SQLCipher + path_provider).
+/// Windows: %LOCALAPPDATA%\GoYe; Android/iOS: the app's private directory,
+/// derived from TMPDIR (the framework has no path_provider here). Using env
+/// vars keeps this dependency-free; D-18 moves it into SQLCipher + a proper
+/// platform directory API.
 Directory _supportDirectory() {
   final Map<String, String> env = Platform.environment;
+  // An explicit override wins: useful for the desktop gate and for a shared
+  // profile on a Windows workstation.
+  final String? override = env['GOYE_DATA_DIR'];
+  if (override != null && override.isNotEmpty) return Directory(override);
+  if (Platform.isAndroid || Platform.isIOS) {
+    // The app's own data directory. Android gives an app process a TMPDIR of
+    // `<data>/cache`, so its parent is the writable private directory; iOS
+    // points TMPDIR at `<container>/tmp`. Neither `HOME` nor the working
+    // directory is the app sandbox (the cwd is `/`, which is read-only).
+    final String? tmp = env['TMPDIR'];
+    if (tmp != null && tmp.isNotEmpty) {
+      final Directory parent = Directory(tmp).parent;
+      if (parent.path.isNotEmpty && parent.path != '/') return parent;
+    }
+    return Directory.systemTemp;
+  }
   if (Platform.isWindows) {
     final String base = env['LOCALAPPDATA'] ?? env['APPDATA'] ?? '.';
     return Directory('$base\\GoYe');
@@ -80,7 +109,6 @@ Directory _supportDirectory() {
     final String home = env['HOME'] ?? '.';
     return Directory('$home/.local/share/goye');
   }
-  // Android/iOS: the current directory is the app's private data dir.
   return Directory('${env['HOME'] ?? '.'}/goye_data');
 }
 
