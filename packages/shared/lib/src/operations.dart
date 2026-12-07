@@ -7,7 +7,7 @@ import 'models.dart';
 
 extension GoYeApi on ApiClient {
   /// Every country individually, with totals
-  Future<ApiResponse<List<CountrySummaryModel>>> AdminControllerCountries({
+  Future<ApiResponse<List<CountrySummaryModel>>> adminControllerCountries({
     String? bearerToken,
   }) {
     return call<List<CountrySummaryModel>>((
@@ -28,7 +28,7 @@ extension GoYeApi on ApiClient {
   }
 
   /// Totals per region under one country + that country's own directs
-  Future<ApiResponse<CountryDrilldownModel>> AdminControllerRegions({
+  Future<ApiResponse<CountryDrilldownModel>> adminControllerRegions({
     required String id, // path
     String? bearerToken,
   }) {
@@ -50,7 +50,7 @@ extension GoYeApi on ApiClient {
   }
 
   /// Per-country totals, per-region totals, and the global grand total
-  Future<ApiResponse<ChurchSummaryModel>> AdminControllerSummary({
+  Future<ApiResponse<ChurchSummaryModel>> adminControllerSummary({
     String? bearerToken,
   }) {
     return call<ChurchSummaryModel>((
@@ -71,7 +71,7 @@ extension GoYeApi on ApiClient {
   }
 
   /// Email + password login (admin accounts)
-  Future<ApiResponse<AuthResultModel>> AuthControllerLogin({
+  Future<ApiResponse<AuthResultModel>> authControllerLogin({
     required PasswordLoginDto body,
     String? bearerToken,
   }) {
@@ -93,7 +93,7 @@ extension GoYeApi on ApiClient {
   }
 
   /// Revoke a refresh token
-  Future<ApiResponse<dynamic>> AuthControllerLogout({
+  Future<ApiResponse<dynamic>> authControllerLogout({
     required RefreshDto body,
     String? bearerToken,
   }) {
@@ -114,7 +114,7 @@ extension GoYeApi on ApiClient {
   }
 
   /// Send a 6-digit login code by SMS (mock provider in dev)
-  Future<ApiResponse<OTPRequestedModel>> AuthControllerRequestOtp({
+  Future<ApiResponse<OTPRequestedModel>> authControllerRequestOtp({
     required RequestOtpDto body,
     String? bearerToken,
   }) {
@@ -136,7 +136,7 @@ extension GoYeApi on ApiClient {
   }
 
   /// Exchange phone + code for access and refresh tokens
-  Future<ApiResponse<AuthResultModel>> AuthControllerVerifyOtp({
+  Future<ApiResponse<AuthResultModel>> authControllerVerifyOtp({
     required VerifyOtpDto body,
     String? bearerToken,
   }) {
@@ -158,7 +158,7 @@ extension GoYeApi on ApiClient {
   }
 
   /// Rotate a refresh token
-  Future<ApiResponse<TokenPairModel>> AuthControllerRefresh({
+  Future<ApiResponse<TokenPairModel>> authControllerRefresh({
     required RefreshDto body,
     String? bearerToken,
   }) {
@@ -180,7 +180,7 @@ extension GoYeApi on ApiClient {
   }
 
   /// List converts in your subtree (RLS: own unit + everything below, never siblings)
-  Future<ApiResponse<ConvertPageModel>> ConvertsControllerList({
+  Future<ApiResponse<ConvertPageModel>> convertsControllerList({
     String? unitId, // query
     String? stage, // query
     String? search, // query
@@ -212,7 +212,7 @@ extension GoYeApi on ApiClient {
   }
 
   /// Register a convert. Any level may create in ITS OWN unit; outside scope = 403.
-  Future<ApiResponse<ConvertModel>> ConvertsControllerCreate({
+  Future<ApiResponse<ConvertModel>> convertsControllerCreate({
     required CreateConvertDto body,
     String? bearerToken,
   }) {
@@ -234,7 +234,7 @@ extension GoYeApi on ApiClient {
   }
 
   /// One convert
-  Future<ApiResponse<ConvertModel>> ConvertsControllerGet({
+  Future<ApiResponse<ConvertModel>> convertsControllerGet({
     required String id, // path
     String? bearerToken,
   }) {
@@ -256,7 +256,7 @@ extension GoYeApi on ApiClient {
   }
 
   /// Edit an own-unit convert (Admin: any). Moving stage logs history.
-  Future<ApiResponse<ConvertModel>> ConvertsControllerUpdate({
+  Future<ApiResponse<ConvertModel>> convertsControllerUpdate({
     required String id, // path
     required UpdateConvertDto body,
     String? bearerToken,
@@ -279,7 +279,7 @@ extension GoYeApi on ApiClient {
   }
 
   /// Stage pipeline history
-  Future<ApiResponse<List<StageHistoryModel>>> ConvertsControllerHistory({
+  Future<ApiResponse<List<StageHistoryModel>>> convertsControllerHistory({
     required String id, // path
     String? bearerToken,
   }) {
@@ -301,7 +301,7 @@ extension GoYeApi on ApiClient {
   }
 
   /// Promote a 'Planted in Parish' convert into the member register
-  Future<ApiResponse<PromotionResultModel>> ConvertsControllerPromote({
+  Future<ApiResponse<PromotionResultModel>> convertsControllerPromote({
     required String id, // path
     required PromoteConvertDto body,
     String? bearerToken,
@@ -324,7 +324,7 @@ extension GoYeApi on ApiClient {
   }
 
   /// Liveness + database reachability. No PII, no secrets.
-  Future<ApiResponse<HealthModel>> HealthControllerHealth({
+  Future<ApiResponse<HealthModel>> healthControllerHealth({
     String? bearerToken,
   }) {
     return call<HealthModel>((
@@ -345,7 +345,7 @@ extension GoYeApi on ApiClient {
   }
 
   /// Member register for your subtree
-  Future<ApiResponse<MemberPageModel>> MembersControllerList({
+  Future<ApiResponse<MemberPageModel>> membersControllerList({
     String? unitId, // query
     String? search, // query
     int? page, // query
@@ -375,7 +375,7 @@ extension GoYeApi on ApiClient {
   }
 
   /// Add a member to your own unit. Duplicate phone returns a warning, not an error.
-  Future<ApiResponse<MemberModel>> MembersControllerCreate({
+  Future<ApiResponse<MemberModel>> membersControllerCreate({
     required CreateMemberDto body,
     String? bearerToken,
   }) {
@@ -397,7 +397,7 @@ extension GoYeApi on ApiClient {
   }
 
   /// One member
-  Future<ApiResponse<MemberModel>> MembersControllerGet({
+  Future<ApiResponse<MemberModel>> membersControllerGet({
     required String id, // path
     String? bearerToken,
   }) {
@@ -419,7 +419,7 @@ extension GoYeApi on ApiClient {
   }
 
   /// Edit an own-unit member
-  Future<ApiResponse<MemberModel>> MembersControllerUpdate({
+  Future<ApiResponse<MemberModel>> membersControllerUpdate({
     required String id, // path
     required UpdateMemberDto body,
     String? bearerToken,
@@ -442,7 +442,7 @@ extension GoYeApi on ApiClient {
   }
 
   /// List every org unit inside the caller's subtree (Admin: all)
-  Future<ApiResponse<List<OrgUnitModel>>> OrgUnitsControllerList({
+  Future<ApiResponse<List<OrgUnitModel>>> orgUnitsControllerList({
     String? bearerToken,
   }) {
     return call<List<OrgUnitModel>>((
@@ -463,7 +463,7 @@ extension GoYeApi on ApiClient {
   }
 
   /// Create a unit (Admin). Parent must be exactly one level above.
-  Future<ApiResponse<OrgUnitModel>> OrgUnitsControllerCreate({
+  Future<ApiResponse<OrgUnitModel>> orgUnitsControllerCreate({
     required CreateOrgUnitDto body,
     String? bearerToken,
   }) {
@@ -485,7 +485,7 @@ extension GoYeApi on ApiClient {
   }
 
   /// One org unit (404 if outside your subtree)
-  Future<ApiResponse<OrgUnitModel>> OrgUnitsControllerGet({
+  Future<ApiResponse<OrgUnitModel>> orgUnitsControllerGet({
     required String id, // path
     String? bearerToken,
   }) {
@@ -507,7 +507,7 @@ extension GoYeApi on ApiClient {
   }
 
   /// Rename / re-detail a unit (Admin)
-  Future<ApiResponse<OrgUnitModel>> OrgUnitsControllerUpdate({
+  Future<ApiResponse<OrgUnitModel>> orgUnitsControllerUpdate({
     required String id, // path
     required UpdateOrgUnitDto body,
     String? bearerToken,
@@ -530,7 +530,7 @@ extension GoYeApi on ApiClient {
   }
 
   /// Immediate children of a unit — one drill-down step
-  Future<ApiResponse<List<OrgUnitModel>>> OrgUnitsControllerChildren({
+  Future<ApiResponse<List<OrgUnitModel>>> orgUnitsControllerChildren({
     required String id, // path
     String? bearerToken,
   }) {
@@ -552,7 +552,7 @@ extension GoYeApi on ApiClient {
   }
 
   /// Move a unit (and its whole subtree) under a new parent. Updates paths + roll-ups.
-  Future<ApiResponse<OrgUnitModel>> OrgUnitsControllerMove({
+  Future<ApiResponse<OrgUnitModel>> orgUnitsControllerMove({
     required String id, // path
     required MoveOrgUnitDto body,
     String? bearerToken,
@@ -575,7 +575,7 @@ extension GoYeApi on ApiClient {
   }
 
   /// Direct and subtree totals for a unit
-  Future<ApiResponse<UnitStatsModel>> OrgUnitsControllerStats({
+  Future<ApiResponse<UnitStatsModel>> orgUnitsControllerStats({
     required String id, // path
     String? bearerToken,
   }) {
@@ -597,7 +597,7 @@ extension GoYeApi on ApiClient {
   }
 
   /// My dashboard: own unit's direct AND subtree totals (Admin: global grand totals)
-  Future<ApiResponse<UnitStatsModel>> StatsControllerMe({
+  Future<ApiResponse<UnitStatsModel>> statsControllerMe({
     String? bearerToken,
   }) {
     return call<UnitStatsModel>((
@@ -618,7 +618,7 @@ extension GoYeApi on ApiClient {
   }
 
   /// Direct and subtree totals for any unit in my scope
-  Future<ApiResponse<UnitStatsModel>> StatsControllerUnit({
+  Future<ApiResponse<UnitStatsModel>> statsControllerUnit({
     required String id, // path
     String? bearerToken,
   }) {
@@ -640,7 +640,7 @@ extension GoYeApi on ApiClient {
   }
 
   /// Compare live counts with the unit_stats cache (drift detector)
-  Future<ApiResponse<VerifyCacheModel>> StatsControllerVerify({
+  Future<ApiResponse<VerifyCacheModel>> statsControllerVerify({
     required String id, // path
     String? bearerToken,
   }) {
@@ -662,7 +662,7 @@ extension GoYeApi on ApiClient {
   }
 
   /// List users (Admin). RLS limits leaders to their own subtree.
-  Future<ApiResponse<List<UserModel>>> UsersControllerList({
+  Future<ApiResponse<List<UserModel>>> usersControllerList({
     String? unitId, // query
     String? role, // query
     String? bearerToken,
@@ -688,7 +688,7 @@ extension GoYeApi on ApiClient {
   }
 
   /// Create a user (Admin)
-  Future<ApiResponse<UserModel>> UsersControllerCreate({
+  Future<ApiResponse<UserModel>> usersControllerCreate({
     required CreateUserDto body,
     String? bearerToken,
   }) {
@@ -710,7 +710,7 @@ extension GoYeApi on ApiClient {
   }
 
   /// My own profile (role, unit, language)
-  Future<ApiResponse<CallerModel>> UsersControllerMe({
+  Future<ApiResponse<CallerModel>> usersControllerMe({
     String? bearerToken,
   }) {
     return call<CallerModel>((
@@ -731,7 +731,7 @@ extension GoYeApi on ApiClient {
   }
 
   /// One user in your scope
-  Future<ApiResponse<UserModel>> UsersControllerGet({
+  Future<ApiResponse<UserModel>> usersControllerGet({
     required String id, // path
     String? bearerToken,
   }) {
@@ -753,7 +753,7 @@ extension GoYeApi on ApiClient {
   }
 
   /// Update a user, deactivate, or reset password (Admin)
-  Future<ApiResponse<UserModel>> UsersControllerUpdate({
+  Future<ApiResponse<UserModel>> usersControllerUpdate({
     required String id, // path
     required UpdateUserDto body,
     String? bearerToken,

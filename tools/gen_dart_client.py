@@ -118,6 +118,11 @@ def camel(name: str) -> str:
     return out + "_" if out in DART_RESERVED else out
 
 
+def _lower_first(name: str) -> str:
+    """`AuthControllerLogin` -> `authControllerLogin`."""
+    return name[:1].lower() + name[1:] if name else name
+
+
 def pascal(name: str) -> str:
     spaced = re.sub(r"(?<=[a-z0-9])(?=[A-Z])", " ", name)
     out = "".join(p[:1].upper() + p[1:] for p in re.split(r"[_\-\s]+", spaced) if p)
@@ -357,7 +362,11 @@ def success_code(op: dict) -> int | None:
 
 def render_op(path: str, method: str, op: dict) -> str:
     op_id = op.get("operationId") or method + "".join(pascal(p) for p in path.split("/") if p)
-    fn = camel(op_id)
+    # NestJS operationIds are `ControllerName_methodName`. The Dart-facing name
+    # is lowerCamel (`authControllerLogin`), because Dart lint and this project's
+    # style keep method names lowerCamel. Only the first letter changes, so the
+    # mapping stays mechanical and predictable.
+    fn = _lower_first(camel(op_id))
     summary = (op.get("summary") or f"{method.upper()} {path}").replace("\n", " ")
 
     params = [p for p in op.get("parameters") or [] if p.get("in") in ("path", "query")]

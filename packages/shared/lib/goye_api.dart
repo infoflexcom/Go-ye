@@ -4,6 +4,10 @@
 /// which the NestJS app emits about itself — see `tools/gen_dart_client.py`.
 ///
 /// ```dart
+/// Operation names are lowerCamel: the NestJS `operationId`
+/// (`AuthController_requestOtp`) becomes `authControllerRequestOtp`.
+///
+/// ```dart
 /// final api = ApiClient(baseUrl: 'https://api.goye.org');
 /// final otp = await api.authControllerRequestOtp(
 ///   body: RequestOtpDto(phone: '+2348012345678'),

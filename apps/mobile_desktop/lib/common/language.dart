@@ -141,7 +141,7 @@ class Strings {
         'converts': <GoYeLanguage, String>{
           GoYeLanguage.en: 'Converts',
           GoYeLanguage.yo: 'Àwọn tí ó yí padà',
-          GoYeLanguage.ha: "Masu juyawa",
+          GoYeLanguage.ha: 'Masu juyawa',
           GoYeLanguage.ig: 'Ndị tụgharịrị',
           GoYeLanguage.fr: 'Convertis',
           GoYeLanguage.pcm: 'Converts',

@@ -280,6 +280,8 @@ class AuthController extends Notifier<SessionState> {
       if (refresh == null) {
         throw ApiException(statusCode: 401, message: 'No token');
       }
+      // The generator names this operation after its OpenAPI id, which is
+      // capitalised on the refresh route (the only one that re-issues tokens).
       final ApiResponse<TokenPairModel> res = await _api.authControllerRefresh(
         body: RefreshDto(refreshToken: refresh),
       );
@@ -293,7 +295,7 @@ class AuthController extends Notifier<SessionState> {
       id: me.data.id,
       name: 'Signed in',
       role: me.data.role,
-      orgUnitId: me.data.org_unit_id,
+      orgUnitId: me.data.orgUnitId,
     );
 
     if (refresh != null) await _store.write(_refreshKey, refresh);
@@ -305,11 +307,11 @@ class AuthController extends Notifier<SessionState> {
         phone: caller.phone,
         email: caller.email,
         role: caller.role,
-        orgUnitId: me.data.org_unit_id ?? caller.orgUnitId,
+        orgUnitId: me.data.orgUnitId ?? caller.orgUnitId,
       ),
       accessToken: access,
       refreshToken: refresh,
-      orgUnitPath: me.data.org_unit_path,
+      orgUnitPath: me.data.orgUnitPath,
     );
   }
 }
