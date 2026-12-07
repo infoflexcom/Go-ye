@@ -159,10 +159,23 @@ jobs:
         working-directory: apps/api
         shell: pwsh
         run: |
+          # Each stage is reported separately: a silent `npm ci` failure and a
+          # migration failure look identical when the step's output is read
+          # through annotations, and both stop the job before the gate.
           npm ci
+          if ($LASTEXITCODE -ne 0) { throw 'npm ci failed' }
           npm run db:migrate
+          if ($LASTEXITCODE -ne 0) {
+            Write-Host "::error title=database migration failed::db:migrate exited $LASTEXITCODE"
+            exit 1
+          }
           npm run db:seed
+          if ($LASTEXITCODE -ne 0) {
+            Write-Host "::error title=database seed failed::db:seed exited $LASTEXITCODE"
+            exit 1
+          }
           npm run build
+          if ($LASTEXITCODE -ne 0) { throw 'nest build failed' }
           $env:PORT = if ($env:GOYE_API_PORT) { $env:GOYE_API_PORT } else { '3099' }
           Start-Process -FilePath "node" -ArgumentList "dist/main.js" `
             -RedirectStandardOutput "$env:RUNNER_TEMP\api-out.log" `

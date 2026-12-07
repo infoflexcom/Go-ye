@@ -88,14 +88,24 @@ step adb wait-for-device
 step adb install -r "$APK"
 step adb shell am start -n "$PKG/.MainActivity"
 
+# A widget UI exposes one Android node, so a label match needs the accessibility
+# tree to be populated. Log what the app itself said while it started: a crash
+# and a slow first frame are otherwise indistinguishable from "no label".
+printf '\n--- logcat (app)\n' >> "$TRACE"
+adb logcat -d -s flutter:V ActivityManager:I AndroidRuntime:E >> "$TRACE" 2>&1
+adb shell dumpsys window windows | grep -E 'mCurrentFocus|mFocusedApp' >> "$TRACE" 2>&1
+
 # The login screen is the first route when no session is stored, which is the
 # case on a fresh install. Give the first frame up to 90 s: a cold debug build on
 # a KVM-less fallback emulator is slow.
 if ! wait_label 'Phone OTP' 90 && ! wait_label 'Admin' 30; then
   adb exec-out screencap -p > "build/screenshots/android-login-missing.png" 2>>"$TRACE"
+  adb logcat -d >> "build/screenshots/logcat.txt" 2>&1
   printf 'the login screen never rendered\n' >> "$TRACE"
-  cat "$TRACE"
-  echo 'GOYE_ANDROID_LOGIN_FAIL: the login screen never rendered'
+  # Publish what the device said, not just that nothing was found.
+  why=$( (grep -iE 'fatal|exception|error|flutter' build/screenshots/logcat.txt | tail -n 15) 2>/dev/null | tr '\n' '~' | cut -c1-1500)
+  echo "::error title=Android login gate::$(printf '%s' "$why" | tr '\n' ' ')"
+  grep -iE 'fatal|exception|error' build/screenshots/logcat.txt | tail -n 20
   exit 1
 fi
 

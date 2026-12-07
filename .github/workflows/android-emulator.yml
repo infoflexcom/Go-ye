@@ -171,6 +171,15 @@ jobs:
       - name: Report emulator trace
         if: always()
         run: |
+          # Keep the raw accessibility tree: it is the only record of what the
+          # app actually drew when a label was not found.
+          ls -la build/screenshots/ || true
+          for f in build/screenshots/*.xml; do
+            [ -f "$f" ] || continue
+            echo "--- $f"
+            head -c 1500 "$f" | tr '\n' '~'
+            echo
+          done
           TRACE=build/screenshots/emulator-trace.txt
           if [ -f "$TRACE" ]; then
             echo "===== emulator trace ====="
