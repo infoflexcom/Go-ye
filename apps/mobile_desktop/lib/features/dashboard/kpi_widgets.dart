@@ -59,7 +59,7 @@ class KpiTile extends StatelessWidget {
                     style: const TextStyle(
                       fontSize: 12.5,
                       color: GoYeColors.textMuted,
-                      height: 1.25,
+                      height: 1.2,
                     ),
                   ),
                 ),

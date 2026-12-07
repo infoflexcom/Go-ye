@@ -159,8 +159,12 @@ class _TractCard extends ConsumerWidget {
           .shareMessage(tract, share.trackableLink);
       await Clipboard.setData(ClipboardData(text: message));
       if (context.mounted) {
+        // The messenger is resolved before the sheet is popped: after a pop the
+        // `context` here belongs to a route that is on its way out, and a
+        // SnackBar shown through it never reaches the screen.
+        final ScaffoldMessengerState messenger = ScaffoldMessenger.of(context);
         Navigator.of(context).pop(); // close the channel sheet
-        ScaffoldMessenger.of(context).showSnackBar(
+        messenger.showSnackBar(
           SnackBar(
             content: Text(
               'Ready to paste into ${channel == 'whatsapp' ? 'WhatsApp' : 'SMS'}. '
@@ -176,10 +180,9 @@ class _TractCard extends ConsumerWidget {
       }
     } on ApiException catch (e) {
       if (context.mounted) {
+        final ScaffoldMessengerState messenger = ScaffoldMessenger.of(context);
         Navigator.of(context).pop();
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(e.message)),
-        );
+        messenger.showSnackBar(SnackBar(content: Text(e.message)));
       }
     }
   }

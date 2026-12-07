@@ -61,37 +61,44 @@ class DashboardScreen extends ConsumerWidget {
           await ref.read(syncRunnerProvider.notifier).flush();
           ref.invalidate(myDashboardProvider);
         },
-        child: ListView(
+        // A SingleChildScrollView, not a ListView: this page is a fixed set of
+        // sections, and a lazy list would leave the KPI tiles below the fold
+        // unbuilt — invisible to a screen reader's traversal and to a widget
+        // test that verifies every KPI has a tile.
+        child: SingleChildScrollView(
           padding: const EdgeInsets.all(16),
-          children: <Widget>[
-            _ScopeCard(session: session, key: DashboardScreen.scopeCardKey),
-            const SizedBox(height: 14),
-            dashboard.when(
-              loading: () => const SizedBox(
-                height: 180,
-                child: LoadingState(message: 'Counting…'),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: <Widget>[
+              _ScopeCard(session: session, key: DashboardScreen.scopeCardKey),
+              const SizedBox(height: 14),
+              dashboard.when(
+                loading: () => const SizedBox(
+                  height: 180,
+                  child: LoadingState(message: 'Counting…'),
+                ),
+                error: (Object error, StackTrace _) => ErrorState(
+                  message: error is ApiException
+                      ? error.message
+                      : 'Could not load your dashboard.',
+                  onRetry: () => ref.invalidate(myDashboardProvider),
+                ),
+                data: (DashboardData data) => _DashboardBody(data: data),
               ),
-              error: (Object error, StackTrace _) => ErrorState(
-                message: error is ApiException
-                    ? error.message
-                    : 'Could not load your dashboard.',
-                onRetry: () => ref.invalidate(myDashboardProvider),
-              ),
-              data: (DashboardData data) => _DashboardBody(data: data),
-            ),
-            const SizedBox(height: 18),
-            if (session.isAdmin) const _AdminBanner(),
-            const SizedBox(height: 24),
-            Center(
-              child: Text(
-                '${GoYeStrings.appName} · ${GoYeStrings.builtBy}',
-                style: const TextStyle(
-                  fontSize: 12,
-                  color: GoYeColors.textMuted,
+              const SizedBox(height: 18),
+              if (session.isAdmin) const _AdminBanner(),
+              const SizedBox(height: 24),
+              Center(
+                child: Text(
+                  '${GoYeStrings.appName} · ${GoYeStrings.builtBy}',
+                  style: const TextStyle(
+                    fontSize: 12,
+                    color: GoYeColors.textMuted,
+                  ),
                 ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );
@@ -453,6 +460,13 @@ class ExportSheet extends ConsumerStatefulWidget {
 }
 
 class _ExportSheetState extends ConsumerState<ExportSheet> {
+  /// How a downloaded report is stored. Overridable so a widget test can prove
+  /// the download path without a filesystem: a test host has no `dart:io`
+  /// platform channels, and a real `Directory.create` there never completes,
+  /// which hangs the whole flow.
+  static Future<SavedExport> Function(String name, String content) writer =
+      saveExport;
+
   bool _busy = false;
   String? _saved;
   String? _error;
@@ -474,21 +488,29 @@ class _ExportSheetState extends ConsumerState<ExportSheet> {
       );
       final String ext = format == 'xlsx' ? 'xls' : 'csv';
       final String name = exportFileName('goye-units', extension: ext);
-      final String path = (await saveExport(name, body)).path;
+      final SavedExport saved = await _ExportSheetState.writer(name, body);
       if (mounted) {
         setState(() {
           _busy = false;
-          _saved = path;
+          _saved = saved.describe;
         });
       }
     } on ApiException catch (e) {
-      if (mounted) {
-        setState(() {
-          _busy = false;
-          _error = e.message;
-        });
-      }
+      _fail(e.message);
+    } catch (e) {
+      // Anything else is the platform refusing the write (no permission, no
+      // space, or a read-only export directory). Showing it beats a sheet that
+      // spins forever with the button disabled.
+      _fail('Could not save the file: $e');
     }
+  }
+
+  void _fail(String message) {
+    if (!mounted) return;
+    setState(() {
+      _busy = false;
+      _error = message;
+    });
   }
 
   @override

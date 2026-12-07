@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:goye/data/dashboard_repository.dart';
+import 'package:goye/data/export_files.dart';
 import 'package:goye/features/dashboard/dashboard_screen.dart';
 import 'package:goye/features/dashboard/drilldown_screen.dart';
 import 'package:goye_api/goye_api.dart';
@@ -10,6 +11,14 @@ import 'support/fake_api.dart';
 /// 3.4 — the roll-up dashboard: every KPI, the funnel, the drill-down table,
 /// and the export path.
 void main() {
+  // The download step writes to disk; a widget test has no filesystem, and the
+  // real writer's `Directory.create` never completes on the test binding.
+  setUpAll(() {
+    ExportSheet.writer = (String name, String content) async =>
+        SavedExport(path: '/tmp/$name', bytes: content.length);
+  });
+  tearDownAll(() => ExportSheet.writer = saveExport);
+
   Map<String, Object?> dashboardJson({
     String unitId = 'unit-parish',
     String level = 'parish',
@@ -96,7 +105,16 @@ void main() {
       'Neglected',
       'Tracts shared',
     ]) {
-      expect(find.text(label), findsOneWidget, reason: label);
+      // 'Baptised' and 'Planted' label both a KPI tile and a funnel stage, so
+      // the tile is asserted inside the grid rather than by text alone.
+      expect(
+        find.descendant(
+          of: find.byKey(DashboardScreen.statsRowKey),
+          matching: find.text(label),
+        ),
+        findsOneWidget,
+        reason: label,
+      );
     }
     expect(find.byKey(DashboardScreen.funnelKey), findsOneWidget);
   });
