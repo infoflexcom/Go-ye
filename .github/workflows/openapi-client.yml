@@ -118,4 +118,15 @@ jobs:
         working-directory: packages/shared
         run: |
           dart pub get
-          dart analyze --fatal-infos --fatal-warnings
+          if ! dart analyze --fatal-infos --fatal-warnings > /tmp/analyze.log 2>&1; then
+            cat /tmp/analyze.log
+            # one annotation per diagnostic, so the fix is readable on the PR
+            while IFS= read -r line; do
+              case "$line" in
+                *" error "*|*" warning "*|*" info "*)
+                  echo "::error title=dart analyze::$(echo "$line" | cut -c1-800)" ;;
+              esac
+            done < /tmp/analyze.log
+            exit 1
+          fi
+          cat /tmp/analyze.log
