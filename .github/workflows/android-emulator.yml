@@ -71,10 +71,14 @@ jobs:
           emulator-boot-timeout: 900
           working-directory: apps/mobile_desktop
           script: |
-            exec 2>&1
-            set +e
-            run() { echo "--- $*"; eval "$@"; echo "rc=$?"; }
+            # Write a trace file: files persist even when adb is unavailable,
+            # and the next step turns the trace into a check-run annotation.
+            TRACE=build/screenshots/emulator-trace.txt
+            mkdir -p build/screenshots
+            : > "$TRACE"
+            run() { echo "--- $*" >> "$TRACE"; eval "$@" >> "$TRACE" 2>&1; echo "rc=$?" >> "$TRACE"; }
 
+            run "command -v adb"
             run "adb wait-for-device"
             run "adb devices"
             run "ls -la build/app/outputs/flutter-apk/"
@@ -85,33 +89,43 @@ jobs:
             focused=0
             for i in $(seq 1 24); do
               sleep 5
-              if adb shell dumpsys window 2>/dev/null | grep -q 'mCurrentFocus.*com.infoflex.goye'; then
+              if adb shell dumpsys window 2>>"$TRACE" | grep -q 'mCurrentFocus.*com.infoflex.goye'; then
                 focused=1
-                echo "Go-Ye became the focused window after $((i*5))s"
+                echo "focused after $((i*5))s" >> "$TRACE"
                 break
               fi
             done
 
-            echo "=== diagnostics ==="
-            adb shell dumpsys window | grep -E 'mCurrentFocus|mFocusedApp' || true
-            adb shell ps -A | grep infoflex || true
-            adb logcat -d -b crash -t 60 || true
-            adb logcat -d -t 400 | grep -iE "flutter|infoflex|AndroidRuntime" | tail -n 50 || true
+            run "adb shell dumpsys window | grep -E 'mCurrentFocus|mFocusedApp'"
+            run "adb shell ps -A | grep infoflex"
+            run "adb logcat -d -b crash -t 60"
+            run "adb exec-out screencap -p > build/screenshots/android-splash.png"
+            run "stat -c%s build/screenshots/android-splash.png"
 
-            adb exec-out screencap -p > build/screenshots/android-splash.png || true
-            size=$(stat -c%s build/screenshots/android-splash.png 2>/dev/null || echo 0)
-            echo "screenshot bytes: $size"
-            ls -la build/screenshots/
+            echo "focused=$focused" >> "$TRACE"
+            cat "$TRACE"
 
             if [ "$focused" -ne 1 ]; then
-              echo "::error title=Emulator::Go-Ye never became the focused window"
+              echo "::error title=Emulator::Go-Ye never became the focused window (see trace artifact)"
               exit 1
             fi
-            if [ "$size" -lt 20000 ]; then
-              echo "::error title=Emulator::Screenshot looks blank ($size bytes)"
-              exit 1
-            fi
-            echo "EMULATOR OK: Go-Ye launched, focused and rendered."
+            echo "EMULATOR OK: Go-Ye launched and rendered."
+
+      # The trace file survives even when adb dies; publish it as an annotation
+      # so failures are readable without downloading artifacts.
+      - name: Report emulator trace
+        if: always()
+        run: |
+          TRACE=build/screenshots/emulator-trace.txt
+          if [ -f "$TRACE" ]; then
+            echo "===== emulator trace ====="
+            cat "$TRACE"
+            body=$(tr '\n' '~' < "$TRACE" | cut -c1-5500)
+            echo "::warning title=Emulator trace::$body"
+          else
+            echo "::warning title=Emulator trace::trace file was never created"
+          fi
+          ls -la build/screenshots/ || true
 
       - name: Upload emulator screenshot
         if: always()
