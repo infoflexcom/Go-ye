@@ -5,10 +5,12 @@ on:
     branches: [main, 'arena/**']
     paths:
       - 'apps/mobile_desktop/**'
+      - 'tools/flutter_test_failures.py'
       - '.github/workflows/flutter.yml'
   pull_request:
     paths:
       - 'apps/mobile_desktop/**'
+      - 'tools/flutter_test_failures.py'
       - '.github/workflows/flutter.yml'
   workflow_dispatch:
 
