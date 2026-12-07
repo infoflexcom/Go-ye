@@ -34,7 +34,7 @@ Widget _shell({
   GoYeLanguage language = GoYeLanguage.en,
 }) {
   return ProviderScope(
-    overrides: <Override>[
+    overrides: [
       sessionProvider.overrideWith(() => _SignedIn(session)),
       languageProvider.overrideWith(() => _LanguageFixed(language)),
       myStatsProvider.overrideWith(
@@ -145,7 +145,7 @@ void main() {
   ) async {
     await tester.pumpWidget(
       ProviderScope(
-        overrides: <Override>[
+        overrides: [
           sessionProvider.overrideWith(
             () => _SignedIn(const SessionState.signedOut()),
           ),
@@ -170,7 +170,7 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(
         home: ProviderScope(
-          overrides: <Override>[
+          overrides: [
             sessionProvider.overrideWith(
               () => _SignedIn(const SessionState.signedOut()),
             ),

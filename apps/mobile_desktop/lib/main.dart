@@ -8,7 +8,6 @@ import 'data/file_local_store.dart';
 import 'data/local_store.dart';
 import 'data/session.dart';
 import 'data/sync_providers.dart';
-import 'data/sync_queue.dart';
 
 /// Entry point for Android, iOS and Windows — one `main`, one app.
 Future<void> main() async {
@@ -21,7 +20,9 @@ Future<void> main() async {
   await store.open();
 
   final ProviderContainer container = ProviderContainer(
-    overrides: <Override>[localStoreProvider.overrideWithValue(store)],
+    overrides: [
+      localStoreProvider.overrideWithValue(store),
+    ],
   );
 
   // Restore the saved session before the first frame, so a returning user never

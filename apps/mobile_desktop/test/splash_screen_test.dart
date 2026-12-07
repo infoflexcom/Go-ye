@@ -17,7 +17,7 @@ void main() {
   Future<void> pumpApp(WidgetTester tester) async {
     await tester.pumpWidget(
       ProviderScope(
-        overrides: <Override>[
+        overrides: [
           sessionProvider.overrideWith(() => _RestoringSession()),
         ],
         child: const GoYeApp(),

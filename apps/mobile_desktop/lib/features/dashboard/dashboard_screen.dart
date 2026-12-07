@@ -182,7 +182,11 @@ class _Tile extends StatelessWidget {
   const _Tile(this.label, this.value, this.color);
 
   final String label;
-  final int value;
+
+  /// `num`, not `int`: the OpenAPI schema declares these counters without an
+  /// explicit `type: integer`, so the generated model types them as `double`.
+  /// Formatting here keeps that quirk out of the rest of the UI.
+  final num value;
   final Color color;
 
   @override
@@ -199,7 +203,7 @@ class _Tile extends StatelessWidget {
         mainAxisAlignment: MainAxisAlignment.center,
         children: <Widget>[
           Text(
-            '$value',
+            '${value.round()}',
             style: TextStyle(
               fontSize: 28,
               fontWeight: FontWeight.w700,
