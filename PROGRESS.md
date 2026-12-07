@@ -67,14 +67,29 @@ Full narrative with run URLs: `docs/phase-1-demo.md`.
 
 | Gate | Evidence | Result |
 |---|---|---|
-| Migrations run on an empty DB | dropped + recreated `goye_empty`, `npm run db:migrate` applied all 6 migrations in one pass | ✅ |
+| Migrations run on an empty DB | dropped + recreated `goye_empty`, `npm run db:migrate` applied all 6 migrations in one pass; re-proven in CI on a fresh Postgres service (`Migrate` step, both Postgres jobs) | ✅ |
 | Seed completes | 126 units / 255 users / 252 converts / 252 members / 126 `unit_stats` rows, 0 units below the ≥2 rule, 0 cache drift; `--bulk=10000` → 10,252 each in ~1.5 s | ✅ |
-| Hierarchy suite 100% | `npm run test:hierarchy` — **34/34** (16 hierarchy cases incl. 1–11, 18 route-completeness cases) against real Postgres as the non-superuser `goye_app` role | ✅ |
+| Hierarchy suite 100% | `npm run test:hierarchy` — **34/34** (16 hierarchy cases incl. 1–11, 18 route-completeness cases) against real Postgres as the non-superuser `goye_app` role; re-run in CI on a fresh Postgres service — workflow `API — lint, test, build` run 47871068910 (job `Hierarchy + routes on real Postgres`) | ✅ |
 | OpenAPI generated | `npm run openapi` — 26 paths, 37 schemas, written from the booted Nest app | ✅ |
-| Dart client compiles | `tools/gen_dart_client.py` + `dart analyze` in `.github/workflows/openapi-client.yml` (drift-checked); structure verified locally by `tools/check_dart_client.py` — see known issue on the sandbox's lack of a Dart SDK | ✅ (CI job) |
-| Unit-test coverage ≥ 80% of business rules | `npm run test:cov` — **Statements 84.74%, Branches 75.74%, Functions 85.88%, Lines 85.84%** | ✅ |
+| Dart client compiles | `dart pub get` + `dart analyze --fatal-infos --fatal-warnings` on the regenerated client in `.github/workflows/openapi-client.yml` — workflow `OpenAPI + Dart client` run 47871068851 green (spec generated from the compiled app, no drift, generator clean, analyzer clean); structure also verified locally by `tools/check_dart_client.py` | ✅ (CI) |
+| Unit-test coverage ≥ 80% of business rules | `npm run test:cov` — **Statements 85.67%, Branches 76.66%, Functions 88.16%, Lines 86.92%** (gate: statements/lines/functions ≥ 80%) | ✅ |
 | `docs/phase-2-demo.md` (curl per level + Admin drill-down) | `docs/phase-2-demo.md` | ✅ |
 | PROGRESS updated + tag `v0.2` | this file + git tag `v0.2` | ✅ |
+
+### Phase 2 exit-gate CI evidence (all green)
+
+| Workflow | Run | Covers |
+|---|---|---|
+| `API — lint, test, build` | 47871068910 | lint, 71 unit tests, build; fresh Postgres service, `goye_app` role, migrations, 34/34 hierarchy+routes, coverage gate |
+| `OpenAPI + Dart client` | 47871068851 | spec generated from the compiled app, drift check, structural check, client regeneration drift check, `dart pub get` + `dart analyze` clean |
+| `Docker — compose smoke test` | run dispatched on the tag commit | `docker compose up` → Postgres + Redis + API healthy |
+
+Two defects surfaced only in CI and are fixed at the source (not worked around):
+`test/hierarchy/{setup-env,helpers}.ts` ignored a provided `DATABASE_URL` and fell
+back to the sandbox default `localhost:5433`, so on a CI service the fixture and
+the app under test read different databases; and the generator emitted
+`if (x != null)` for non-nullable fields plus an unchecked `query!`, which
+`dart analyze --fatal-infos` rejects.
 
 ## Done
 
@@ -92,7 +107,7 @@ None. `npm run test:unit` 71/71, `npm run test:hierarchy` 34/34 (real Postgres),
 - **Logo resolution.** `logo.jpg` is 221×228 px, so icons above 192 px are upscaled and look soft. Re-run `tools/gen_flutter_platform.py`-adjacent icon pipeline when a higher-res original arrives (see `assets/branding/generated/README.md`).
 - **gradle wrapper.** `android/gradle/wrapper/gradle-wrapper.jar` and `gradlew` are gitignored by the Flutter template: `flutter build` injects them on the runner. CI confirms this works; no action needed.
 - **iOS not built.** Needs a macOS runner + Apple signing. `.github/workflows/ios.yml` is a documented stub with the activation steps.
-- **Dart client compiled only in CI.** The sandbox cannot reach `pub.dev` or a Dart SDK download host, so `dart analyze` runs in `.github/workflows/openapi-client.yml`; locally the generated code is checked structurally by `tools/check_dart_client.py`. If CI and local ever disagree, CI is the authority.
+- **Dart client compiled only in CI.** The sandbox cannot reach `pub.dev` or a Dart SDK download host, so `dart analyze` runs in `.github/workflows/openapi-client.yml`; locally the generated code is checked structurally by `tools/check_dart_client.py`. If CI and local ever disagree, CI is the authority. `apps/api/openapi.json` is committed (it is the published contract the client is generated from and CI drift-checks it).
 - **Privileged DB role.** Migrations and the seed run as `DATABASE_ADMIN_URL` (owner) because `goye_app` is `NOSUPERUSER NOBYPASSRLS` and has no `CREATE` on `public`. The API itself always connects as `goye_app`, so RLS is genuinely in force.
 - **Nest Swagger needs compiled metadata.** `npm run openapi` boots the built app; the tsx/ts-jest transpile path does not emit the decorator metadata DTOs need, so generating from source fails with "circular dependency detected". Always generate from `dist`.
 - **Unused route surface.** `followup_tasks` / `followup_logs` / `tracts` / `tract_shares` have tables and RLS but no endpoints yet — they arrive in Phase 3.
