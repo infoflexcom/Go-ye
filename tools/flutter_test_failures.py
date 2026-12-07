@@ -32,6 +32,40 @@ def escape(text: str) -> str:
     )
 
 
+def exception_excerpt(lines: List[str]) -> str:
+    """The interesting part of a widget test's stdout.
+
+    Flutter prints `EXCEPTION CAUGHT BY …`, then the assertion text, then a
+    stack. Keep the block and drop the frames, which point into the framework.
+    """
+    kept: List[str] = []
+    frames_kept = False
+    inside = False
+    for raw in lines:
+        line = raw.rstrip()
+        if "EXCEPTION CAUGHT BY" in line:
+            inside = True
+            kept = []
+            continue
+        if not inside:
+            # `The following TestFailure …` is printed without the banner when
+            # the failure is a plain expect().
+            if line.lstrip().startswith("The following") or line.lstrip().startswith("Expected:"):
+                kept.append(line)
+            continue
+        if line.lstrip().startswith("#"):
+            # Frames: keep the first that points at the app or the test, not
+            # into the framework.
+            if not frames_kept and "package:flutter" not in line:
+                kept.append(line)
+                frames_kept = True
+            continue
+        if set(line.strip()) == {"\u2550"}:
+            break
+        kept.append(line)
+    return "\n".join(l for l in kept if l.strip())
+
+
 def load(path: str) -> List[Dict]:
     events: List[Dict] = []
     with open(path, encoding="utf-8", errors="replace") as handle:
@@ -54,6 +88,7 @@ def main() -> int:
     events = load(sys.argv[1])
     names: Dict[int, str] = {}
     urls: Dict[int, str] = {}
+    prints: Dict[int, List[str]] = {}
     errors: Dict[int, List[str]] = {}
     results: Dict[int, str] = {}
     skipped: set = set()
@@ -66,6 +101,12 @@ def main() -> int:
             if isinstance(test_id, int):
                 names[test_id] = test.get("name") or "<unnamed>"
                 urls[test_id] = str(test.get("url") or "")
+        elif kind == "print":
+            test_id = event.get("testID")
+            if isinstance(test_id, int):
+                prints.setdefault(test_id, []).extend(
+                    str(event.get("message") or "").splitlines()
+                )
         elif kind == "error":
             test_id = event.get("testID")
             if isinstance(test_id, int):
@@ -101,8 +142,14 @@ def main() -> int:
         name = names.get(test_id, "unknown test")
         where = urls.get(test_id) or ""
         title = f"{name} ({where})" if where else name
-        message = "\n".join(errors.get(test_id) or ["no message captured"])
-        head = " ~ ".join(message.splitlines()[:12])
+        message = "\n".join(errors.get(test_id) or [])
+        if "See exception logs above" in message or not message:
+            # The reporter hands the real failure to the test's stdout; the
+            # error event only says the test failed.
+            message = exception_excerpt(prints.get(test_id, [])) or message
+        if not message:
+            message = "no message captured"
+        head = " ~ ".join(message.splitlines()[:14])
         if len(head) > MAX_MESSAGE:
             head = head[:MAX_MESSAGE] + "…"
         print(f"::error title=flutter test::{escape(title)} :: {escape(head)}")
