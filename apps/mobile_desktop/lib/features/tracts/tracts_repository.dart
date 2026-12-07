@@ -1,8 +1,39 @@
+import 'package:flutter/services.dart' show Clipboard;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:goye_api/goye_api.dart';
 
 import '../../common/language.dart';
 import '../../data/session.dart';
+
+/// The part of the clipboard this repository needs.
+///
+/// Behind a seam because a widget test has no platform channels: the real
+/// `Clipboard.setData` never answers on the test binding, which left the share
+/// flow hanging before the confirmation SnackBar could be shown.
+abstract class ClipboardWriter {
+  Future<void> write(String text);
+}
+
+/// The platform clipboard.
+class SystemClipboardWriter implements ClipboardWriter {
+  const SystemClipboardWriter();
+
+  @override
+  Future<void> write(String text) => Clipboard.setData(ClipboardData(text: text));
+}
+
+/// A writer that keeps the text in memory. Used by tests.
+class MemoryClipboardWriter implements ClipboardWriter {
+  MemoryClipboardWriter([this.last]);
+
+  String? last;
+
+  @override
+  Future<void> write(String text) async => last = text;
+}
+
+final Provider<ClipboardWriter> clipboardWriterProvider =
+    Provider<ClipboardWriter>((Ref ref) => const SystemClipboardWriter());
 
 /// 3.6 — the tract library and its share analytics.
 ///

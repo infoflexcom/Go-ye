@@ -7,6 +7,9 @@ import 'package:goye_api/goye_api.dart';
 
 import 'support/fake_api.dart';
 
+/// Every clipboard write the share tests make.
+late MemoryClipboardWriter clipboard;
+
 Map<String, Object?> taskJson({
   String id = 't1',
   String kind = 'call',
@@ -51,6 +54,13 @@ Map<String, Object?> tractJson({
 };
 
 void main() {
+  // The share flow writes to the clipboard, and the test binding has no
+  // platform channel for it: `Clipboard.setData` never answers there, which
+  // hung the flow before it could confirm anything.
+  setUp(() {
+    clipboard = MemoryClipboardWriter();
+  });
+
   group('3.5 follow-up', () {
     Future<FakeTransport> pumpFollowup(
       WidgetTester tester, {
@@ -202,6 +212,7 @@ void main() {
           transport: transport,
           session: testSession(role: role),
           child: const MaterialApp(home: TractsScreen()),
+          clipboard: clipboard,
         ),
       );
       await tester.pumpAndSettle();
@@ -261,6 +272,9 @@ void main() {
           transport.requestsTo('POST', '/tracts/tr1/share').single;
       expect((post.body! as Map<String, Object?>)['channel'], 'whatsapp');
       expect(find.textContaining('Ready to paste into WhatsApp'), findsOneWidget);
+      // The message the user is about to paste carries the trackable link, not
+      // the plain library URL: that link is what the analytics count.
+      expect(clipboard.last, contains('https://goye.test/t/abc123'));
     });
 
     testWidgets('Admin sees drafts and a publish action', (tester) async {

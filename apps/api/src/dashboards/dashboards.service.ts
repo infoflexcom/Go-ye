@@ -79,15 +79,32 @@ export class DashboardsService {
     });
   }
 
-  /** One row per child unit — the drill-down table. */
-  async childrenOf(user: RequestUser, unitId: string): Promise<RollupRow[]> {
+  /**
+   * One row per child unit — the drill-down table.
+   *
+   * A null [unitId] means the caller's own scope: Admin has no unit row of their
+   * own, and their dashboard's children are the countries. Without this the
+   * global dashboard's table asked for `/dashboards/unit//children` and got a
+   * 404, so the one screen Admin lands on was the one screen that could not
+   * drill down.
+   */
+  async childrenOf(
+    user: RequestUser,
+    unitId: string | null,
+  ): Promise<RollupRow[]> {
     return this.db.asUser(user.id, async (c) => {
+      const targetId = unitId ?? user.orgUnitId;
+      if (targetId === null) {
+        // Admin, no scope: every country is a top-level row.
+        const res = await c.query<RollupRow>(ROOT_CHILDREN_SQL, []);
+        return res.rows;
+      }
       const parent = await c.query<{ path: string }>(
         'SELECT path::text AS path FROM org_units WHERE id = $1',
-        [unitId],
+        [targetId],
       );
       if (!parent.rows[0]) throw new NotFoundException('Unit not found.');
-      const res = await c.query<RollupRow>(CHILDREN_SQL, [unitId]);
+      const res = await c.query<RollupRow>(CHILDREN_SQL, [targetId]);
       return res.rows;
     });
   }
@@ -335,6 +352,21 @@ SELECT o.id AS "unitId", o.name, o.level::text AS level, o.path::text AS path,
          WHERE o3.path <@ o.path AND m2.is_active) AS "totalMembers"
   FROM org_units o
  WHERE o.parent_id = $1
+ ORDER BY o.name
+`;
+
+const ROOT_CHILDREN_SQL = `
+SELECT o.id AS "unitId", o.name, o.level::text AS level, o.path::text AS path,
+       (SELECT count(*)::int FROM converts c
+         WHERE c.owner_org_unit_id = o.id AND c.status = 'active') AS "directConverts",
+       (SELECT count(*)::int FROM converts c2 JOIN org_units o2 ON o2.id = c2.owner_org_unit_id
+         WHERE o2.path <@ o.path AND c2.status = 'active') AS "totalConverts",
+       (SELECT count(*)::int FROM members m
+         WHERE m.org_unit_id = o.id AND m.is_active) AS "directMembers",
+       (SELECT count(*)::int FROM members m2 JOIN org_units o3 ON o3.id = m2.org_unit_id
+         WHERE o3.path <@ o.path AND m2.is_active) AS "totalMembers"
+  FROM org_units o
+ WHERE o.level = 'country'
  ORDER BY o.name
 `;
 

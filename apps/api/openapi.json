@@ -1646,6 +1646,36 @@
         ]
       }
     },
+    "/dashboards/children": {
+      "get": {
+        "operationId": "DashboardsController_myChildren",
+        "summary": "One row per child unit of my own scope — the drill-down table",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/UnitRollupModel"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "dashboards"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
     "/dashboards/unit/{id}/children": {
       "get": {
         "operationId": "DashboardsController_children",

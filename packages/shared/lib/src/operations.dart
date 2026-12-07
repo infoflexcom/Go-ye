@@ -323,6 +323,27 @@ extension GoYeApi on ApiClient {
     );
   }
 
+  /// One row per child unit of my own scope — the drill-down table
+  Future<ApiResponse<List<UnitRollupModel>>> dashboardsControllerMyChildren({
+    String? bearerToken,
+  }) {
+    return call<List<UnitRollupModel>>((
+      String baseUrl,
+      Map<String, String> headers,
+    ) => ApiRequest(
+      method: 'GET',
+      url: '/dashboards/children',
+      baseUrl: baseUrl,
+      headers: headers,
+      query: null,
+      body: null,
+      expectStatus: 200,
+    ),
+      bearerToken: bearerToken,
+      decode: (json) => UnitRollupModel.listFromJson(json),
+    );
+  }
+
   /// Export the unit table (own + below) as CSV or Excel-compatible spreadsheet
   Future<ApiResponse<dynamic>> dashboardsControllerExport({
     String? bearerToken,

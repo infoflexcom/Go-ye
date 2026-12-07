@@ -112,15 +112,24 @@ class DashboardRepository {
   final ApiClient _api;
 
   Future<DashboardData> forUnit(String? unitId) async {
+    // `null` means "my own scope", which the API answers from the caller's
+    // token: a leader gets their unit, Admin gets the whole church.
     final ApiResponse<DashboardModel> res = unitId == null
         ? await _api.dashboardsControllerMe()
         : await _api.dashboardsControllerUnit(id: unitId);
     return DashboardData.fromModel(res.data);
   }
 
-  Future<List<UnitTotal>> childrenOf(String unitId) async {
-    final ApiResponse<List<UnitRollupModel>> res = await _api
-        .dashboardsControllerChildren(id: unitId);
+  /// The levels directly below a unit.
+  ///
+  /// A null [unitId] asks for the children of the caller's own scope, which is
+  /// what an Admin's global dashboard needs: their scope has no unit row, so
+  /// the rows are the countries. That is `GET /dashboards/children`, a route of
+  /// its own — building `/dashboards/unit//children` from an empty id 404s.
+  Future<List<UnitTotal>> childrenOf(String? unitId) async {
+    final ApiResponse<List<UnitRollupModel>> res = unitId == null
+        ? await _api.dashboardsControllerMyChildren()
+        : await _api.dashboardsControllerChildren(id: unitId);
     return res.data.map(UnitTotal.fromModel).toList();
   }
 
@@ -151,7 +160,7 @@ final FutureProvider<DashboardData> myDashboardProvider =
 /// One unit's dashboard, for drill-down.
 // ignore: unnecessary_underscores
 final unitChildrenProvider =
-    FutureProvider.family<List<UnitTotal>, String>((
+    FutureProvider.family<List<UnitTotal>, String?>((
       Ref ref,
       String unitId,
     ) async {

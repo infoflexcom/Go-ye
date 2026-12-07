@@ -345,6 +345,38 @@ describe('Core modules (real Postgres)', () => {
       expect(Array.isArray(dash.body.byStage)).toBe(true);
     });
 
+    it('Admin with no unit drills into the countries, not a 404', async () => {
+      // The landing screen for Admin is the global dashboard, whose unitId is
+      // empty. Its comparison table asks for "everything below my scope" — the
+      // country list. The route used to 404 on the empty path.
+      const mine = await http()
+        .get('/dashboards/children')
+        .set(auth(admin))
+        .expect(200);
+
+      const rows = mine.body as Array<{ name: string; level: string }>;
+      expect(Array.isArray(rows)).toBe(true);
+      expect(rows.length).toBeGreaterThan(0);
+      expect(rows.every((r) => r.level === 'country')).toBe(true);
+      // Ordered by name, like every other list the Admin sees.
+      expect(rows.map((r) => r.name)).toEqual(
+        [...rows.map((r) => r.name)].sort((a, b) => a.localeCompare(b)),
+      );
+    });
+
+    it('a leader asking for "everything below me" gets their own children', async () => {
+      const areaId = unitId('A1P1Z1A1');
+      const mine = await http()
+        .get('/dashboards/children')
+        .set(auth(area))
+        .expect(200);
+      const byUnit = await http()
+        .get(`/dashboards/unit/${areaId}/children`)
+        .set(auth(area))
+        .expect(200);
+      expect(mine.body).toEqual(byUnit.body);
+    });
+
     it("an area's totals are the sum of its parishes (drill-down equals roll-up)", async () => {
       const areaId = unitId('A1P1Z1A1');
       const dash = await http()

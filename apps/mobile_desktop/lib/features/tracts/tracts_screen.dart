@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:goye_api/goye_api.dart';
 
@@ -157,7 +156,8 @@ class _TractCard extends ConsumerWidget {
       final String message = ref
           .read(tractsRepositoryProvider)
           .shareMessage(tract, share.trackableLink);
-      await Clipboard.setData(ClipboardData(text: message));
+      final ClipboardWriter clipboard = ref.read(clipboardWriterProvider);
+      await clipboard.write(message);
       if (context.mounted) {
         // The messenger is resolved before the sheet is popped: after a pop the
         // `context` here belongs to a route that is on its way out, and a
@@ -172,8 +172,7 @@ class _TractCard extends ConsumerWidget {
             ),
             action: SnackBarAction(
               label: 'Copy again',
-              onPressed: () =>
-                  Clipboard.setData(ClipboardData(text: message)),
+              onPressed: () => clipboard.write(message),
             ),
           ),
         );
@@ -183,6 +182,16 @@ class _TractCard extends ConsumerWidget {
         final ScaffoldMessengerState messenger = ScaffoldMessenger.of(context);
         Navigator.of(context).pop();
         messenger.showSnackBar(SnackBar(content: Text(e.message)));
+      }
+    } on Exception catch (e) {
+      // A share that cannot reach the clipboard must still say so: the user is
+      // one paste away from sending a tract, and silence here loses that.
+      if (context.mounted) {
+        final ScaffoldMessengerState messenger = ScaffoldMessenger.of(context);
+        Navigator.of(context).pop();
+        messenger.showSnackBar(
+          SnackBar(content: Text('Could not prepare the message: $e')),
+        );
       }
     }
   }

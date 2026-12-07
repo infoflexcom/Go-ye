@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:goye/data/local_store.dart';
 import 'package:goye/data/session.dart';
+import 'package:goye/features/tracts/tracts_repository.dart';
 import 'package:goye_api/goye_api.dart';
 
 /// A transport that answers from a table of canned JSON, so widget tests can
@@ -103,12 +104,16 @@ class FixedSession extends AuthController {
 ///
 /// Returns the whole [ProviderScope] rather than a list of overrides: riverpod 3
 /// renamed the override type, and a test helper that names it breaks on a
-/// version bump for no benefit.
+/// version bump for no benefit. Only the clipboard is a parameter, because it
+/// is the one dependency a screen reaches for that has no fake default.
 Widget fakeApp({
   required FakeTransport transport,
   required SessionState session,
   required Widget child,
   MemoryLocalStore? store,
+  // The clipboard is a platform channel, which a widget test does not have;
+  // defaulting it here keeps every screen test from having to care.
+  MemoryClipboardWriter? clipboard,
 }) {
   final LocalStore local = store ?? MemoryLocalStore();
   return ProviderScope(
@@ -117,6 +122,9 @@ Widget fakeApp({
       localStoreProvider.overrideWithValue(local),
       apiClientProvider.overrideWith(
         (Ref ref) => ApiClient(baseUrl: 'http://fake', transport: transport),
+      ),
+      clipboardWriterProvider.overrideWithValue(
+        clipboard ?? MemoryClipboardWriter(),
       ),
     ],
     child: child,

@@ -15,7 +15,11 @@ import { createApp } from '../main';
 
 (async () => {
   const { app, document } = await createApp();
-  const out = join(__dirname, '..', '..', '..', 'openapi.json');
+  // dist/scripts -> dist -> apps/api, which is where the committed spec lives
+  // and where the drift check looks. One `..` too many wrote apps/openapi.json
+  // instead, leaving the committed spec untouched — a drift check that could
+  // never fail.
+  const out = join(__dirname, '..', '..', 'openapi.json');
   writeFileSync(out, JSON.stringify(document, null, 2), 'utf8');
   // eslint-disable-next-line no-console
   console.log(

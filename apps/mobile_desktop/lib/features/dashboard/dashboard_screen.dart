@@ -257,7 +257,14 @@ class _DashboardBody extends ConsumerWidget {
           ),
         ),
         const SizedBox(height: 14),
-        DrilldownTable(unitId: data.unitId, level: data.level),
+        DrilldownTable(
+          unitId: data.unitId,
+          level: data.level,
+          // No unitId means the API answered for the caller (Admin: the whole
+          // church, whose children are countries). That is a real scope even
+          // though it has no row of its own.
+          scopeId: data.unitId.isEmpty ? null : data.unitId,
+        ),
       ],
     );
   }
@@ -276,15 +283,25 @@ class _DashboardBody extends ConsumerWidget {
 /// "country comparison table" for Admin and the "zone table" for a province —
 /// the same widget, because the API answers the same shape at every level.
 class DrilldownTable extends ConsumerWidget {
-  const DrilldownTable({super.key, required this.unitId, required this.level});
+  const DrilldownTable({
+    super.key,
+    required this.unitId,
+    required this.level,
+    this.scopeId,
+  });
 
+  /// The scope the API answered for, used for the child request. Empty on a
+  /// global dashboard (Admin without a unit), so [scopeId] is null there.
   final String unitId;
   final String level;
+
+  /// The unit whose children to list, or null for "everything below me".
+  final String? scopeId;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final AsyncValue<List<UnitTotal>> children = ref.watch(
-      unitChildrenProvider(unitId),
+      unitChildrenProvider(scopeId),
     );
     return children.when(
       loading: () => const Padding(

@@ -76,6 +76,15 @@ export class DashboardsController {
     return this.service.forUnit(callerOf(req), id);
   }
 
+  @Get('children')
+  @ApiOperation({
+    summary: 'One row per child unit of my own scope — the drill-down table',
+  })
+  @ApiOkResponse({ type: [UnitRollupModel] })
+  myChildren(@Req() req: AuthedRequest): Promise<UnitRollupModel[]> {
+    return this.service.childrenOf(callerOf(req), null);
+  }
+
   @Get('unit/:id/children')
   @ApiOperation({
     summary:
