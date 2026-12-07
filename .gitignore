@@ -17,3 +17,7 @@ build/
 # Flutter / Dart
 android/local.properties
 apps/mobile_desktop/build/
+
+# generated API artifacts
+apps/api/openapi.json
+apps/api/coverage/

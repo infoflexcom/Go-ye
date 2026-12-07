@@ -1,7 +1,7 @@
 {
   "name": "goye-api",
   "version": "0.1.0",
-  "description": "Go-Ye API (NestJS) — RCCG Soul-Winning & Follow-Up Portal",
+  "description": "Go-Ye API (NestJS) \u2014 RCCG Soul-Winning & Follow-Up Portal",
   "license": "UNLICENSED",
   "private": true,
   "scripts": {
@@ -15,12 +15,24 @@
     "test": "jest",
     "test:watch": "jest --watch",
     "test:cov": "jest --coverage",
-    "test:e2e": "jest --config ./test/jest-e2e.json"
+    "test:e2e": "jest --config ./test/jest-e2e.json",
+    "test:hierarchy": "jest --config ./test/jest-hierarchy.json --runInBand",
+    "db:migrate": "tsx src/db/migrate.ts",
+    "db:seed": "tsx src/db/scripts/seed.ts",
+    "openapi": "tsx src/scripts/write-openapi.ts"
   },
   "dependencies": {
     "@nestjs/common": "^10.4.0",
+    "@nestjs/config": "^3.3.0",
     "@nestjs/core": "^10.4.0",
+    "@nestjs/jwt": "^10.2.0",
     "@nestjs/platform-express": "^10.4.0",
+    "@nestjs/swagger": "^7.4.2",
+    "@nestjs/throttler": "^6.8.0",
+    "bcryptjs": "^2.4.3",
+    "class-transformer": "^0.5.1",
+    "class-validator": "^0.14.4",
+    "pg": "^8.23.1",
     "reflect-metadata": "^0.2.2",
     "rxjs": "^7.8.1"
   },
@@ -30,6 +42,7 @@
     "@types/express": "^4.17.21",
     "@types/jest": "^29.5.12",
     "@types/node": "^22.0.0",
+    "@types/pg": "^8.23.1",
     "@types/supertest": "^6.0.2",
     "@typescript-eslint/eslint-plugin": "^8.0.0",
     "@typescript-eslint/parser": "^8.0.0",
@@ -44,16 +57,23 @@
     "ts-loader": "^9.5.1",
     "ts-node": "^10.9.2",
     "tsconfig-paths": "^4.2.0",
+    "tsx": "^4.23.15",
     "typescript": "^5.5.0"
   },
   "jest": {
-    "moduleFileExtensions": ["js", "json", "ts"],
+    "moduleFileExtensions": [
+      "js",
+      "json",
+      "ts"
+    ],
     "rootDir": "src",
     "testRegex": ".*\\.spec\\.ts$",
     "transform": {
       "^.+\\.(t|j)s$": "ts-jest"
     },
-    "collectCoverageFrom": ["**/*.(t|j)s"],
+    "collectCoverageFrom": [
+      "**/*.(t|j)s"
+    ],
     "coverageDirectory": "../coverage",
     "testEnvironment": "node"
   }

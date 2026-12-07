@@ -1,0 +1,196 @@
+import {
+  BadRequestException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
+import { DbService, RequestUser } from '../db/db.service';
+import { CreateOrgUnitDto, OrgLevel, UpdateOrgUnitDto } from './org-units.dto';
+
+export interface OrgUnitRow {
+  id: string;
+  parent_id: string | null;
+  level: OrgLevel;
+  name: string;
+  code: string | null;
+  path: string;
+  address: string | null;
+  lat: number | null;
+  lng: number | null;
+  leader_name: string | null;
+  leader_phone: string | null;
+  is_active: boolean;
+}
+
+const SELECT_COLUMNS = `
+  id, parent_id, level, name, code, path::text AS path, address, lat, lng,
+  leader_name, leader_phone, is_active
+`;
+
+@Injectable()
+export class OrgUnitsService {
+  constructor(private readonly db: DbService) {}
+
+  /**
+   * Visibility is enforced by RLS, so this returns exactly the caller's subtree
+   * (Admin: everything). Passing `level` narrows it for drill-down screens.
+   */
+  async list(
+    user: RequestUser,
+    level?: OrgLevel,
+    parentId?: string,
+  ): Promise<OrgUnitRow[]> {
+    return this.db.asUser(user.id, async (c) => {
+      const res = await c.query(
+        `SELECT ${SELECT_COLUMNS}
+           FROM org_units
+          WHERE ($1::org_level IS NULL OR level = $1::org_level)
+            AND ($2::uuid IS NULL OR parent_id = $2::uuid)
+          ORDER BY path`,
+        [level ?? null, parentId ?? null],
+      );
+      return res.rows as OrgUnitRow[];
+    });
+  }
+
+  async get(user: RequestUser, id: string): Promise<OrgUnitRow> {
+    return this.db.asUser(user.id, async (c) => {
+      const res = await c.query(
+        `SELECT ${SELECT_COLUMNS} FROM org_units WHERE id = $1`,
+        [id],
+      );
+      if (!res.rows[0])
+        throw new NotFoundException(
+          'Org unit not found, or not in your scope.',
+        );
+      return res.rows[0] as OrgUnitRow;
+    });
+  }
+
+  /** Directly-owned counts plus subtree totals for one unit. */
+  async stats(user: RequestUser, id: string) {
+    return this.db.asUser(user.id, async (c) => {
+      const unit = await c.query('SELECT id FROM org_units WHERE id = $1', [
+        id,
+      ]);
+      if (!unit.rows[0])
+        throw new NotFoundException(
+          'Org unit not found, or not in your scope.',
+        );
+
+      const res = await c.query(
+        `SELECT o.id, o.level, o.name, o.path::text AS path,
+                s.direct_converts, s.total_converts, s.direct_members, s.total_members, s.by_stage
+           FROM org_units o
+           LEFT JOIN unit_stats s ON s.unit_id = o.id
+          WHERE o.id = $1`,
+        [id],
+      );
+      return res.rows[0];
+    });
+  }
+
+  async create(user: RequestUser, dto: CreateOrgUnitDto): Promise<OrgUnitRow> {
+    // Only Admin may create units (spec: hierarchy management is Admin).
+    return this.db.asUser(user.id, async (c) => {
+      if (!dto.parentId && dto.level !== 'country') {
+        throw new BadRequestException(
+          'Only a country can be created without a parent.',
+        );
+      }
+      const res = await c.query(
+        `INSERT INTO org_units
+           (parent_id, level, name, code, address, lat, lng, leader_name, leader_phone)
+         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9)
+         RETURNING ${SELECT_COLUMNS}`,
+        [
+          dto.parentId ?? null,
+          dto.level,
+          dto.name,
+          dto.code ?? null,
+          dto.address ?? null,
+          dto.lat ?? null,
+          dto.lng ?? null,
+          dto.leaderName ?? null,
+          dto.leaderPhone ?? null,
+        ],
+      );
+      return res.rows[0] as OrgUnitRow;
+    });
+  }
+
+  async update(
+    user: RequestUser,
+    id: string,
+    dto: UpdateOrgUnitDto,
+  ): Promise<OrgUnitRow> {
+    return this.db.asUser(user.id, async (c) => {
+      const res = await c.query(
+        `UPDATE org_units SET
+           name = COALESCE($2, name),
+           code = COALESCE($3, code),
+           address = COALESCE($4, address),
+           lat = COALESCE($5, lat),
+           lng = COALESCE($6, lng),
+           leader_name = COALESCE($7, leader_name),
+           leader_phone = COALESCE($8, leader_phone),
+           is_active = COALESCE($9, is_active)
+         WHERE id = $1
+         RETURNING ${SELECT_COLUMNS}`,
+        [
+          id,
+          dto.name ?? null,
+          dto.code ?? null,
+          dto.address ?? null,
+          dto.lat ?? null,
+          dto.lng ?? null,
+          dto.leaderName ?? null,
+          dto.leaderPhone ?? null,
+          dto.isActive ?? null,
+        ],
+      );
+      if (!res.rows[0]) throw new NotFoundException('Org unit not found.');
+      return res.rows[0] as OrgUnitRow;
+    });
+  }
+
+  /**
+   * Move a unit under a new parent. The database rewrites the whole subtree's
+   * ltree paths and refreshes roll-ups in the same transaction, so visibility
+   * and every dashboard change immediately (hierarchy test 9).
+   */
+  async move(
+    user: RequestUser,
+    id: string,
+    parentId: string | null,
+  ): Promise<OrgUnitRow> {
+    return this.db.asUser(user.id, async (c) => {
+      const current = await c.query<{ level: OrgLevel }>(
+        'SELECT level FROM org_units WHERE id = $1',
+        [id],
+      );
+      if (!current.rows[0]) throw new NotFoundException('Org unit not found.');
+      if (current.rows[0].level === 'country' && parentId !== null) {
+        throw new BadRequestException(
+          'A country is a root unit and cannot be moved.',
+        );
+      }
+
+      const res = await c.query(
+        `UPDATE org_units SET parent_id = $2 WHERE id = $1 RETURNING ${SELECT_COLUMNS}`,
+        [id, parentId],
+      );
+      return res.rows[0] as OrgUnitRow;
+    });
+  }
+
+  /** Children of a unit, for the drill-down tree. */
+  async children(user: RequestUser, id: string): Promise<OrgUnitRow[]> {
+    return this.db.asUser(user.id, async (c) => {
+      const res = await c.query(
+        `SELECT ${SELECT_COLUMNS} FROM org_units WHERE parent_id = $1 ORDER BY name`,
+        [id],
+      );
+      return res.rows as OrgUnitRow[];
+    });
+  }
+}
