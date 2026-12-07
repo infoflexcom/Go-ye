@@ -120,13 +120,20 @@ jobs:
           dart pub get
           if ! dart analyze --fatal-infos --fatal-warnings > /tmp/analyze.log 2>&1; then
             cat /tmp/analyze.log
-            # one annotation per diagnostic, so the fix is readable on the PR
+            # one annotation per diagnostic (dart prints "error • …"), plus a
+            # catch-all with the head of the log so nothing is invisible.
+            n=0
             while IFS= read -r line; do
               case "$line" in
-                *" error "*|*" warning "*|*" info "*)
-                  echo "::error title=dart analyze::$(echo "$line" | cut -c1-800)" ;;
+                *"error •"*|*"warning •"*|*"info •"*)
+                  n=$((n + 1))
+                  echo "::error title=dart analyze::$(echo "$line" | cut -c1-900)" ;;
               esac
             done < /tmp/analyze.log
+            if [ "$n" -eq 0 ]; then
+              msg=$(head -c 900 /tmp/analyze.log | tr '\n' ' ')
+              echo "::error title=dart analyze (no diagnostic lines parsed)::$msg"
+            fi
             exit 1
           fi
           cat /tmp/analyze.log
