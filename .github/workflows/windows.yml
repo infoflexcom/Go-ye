@@ -56,6 +56,47 @@ jobs:
             if (-not (Test-Path "build/windows/x64/runner/Release/$f")) { throw "missing $f" }
           }
 
+      # Proves the .exe actually launches (not just compiles): start it,
+      # assert a top-level "Go-Ye" window exists, and capture a screenshot.
+      - name: Launch smoke test + screenshot
+        shell: pwsh
+        run: |
+          $exe = Resolve-Path "build/windows/x64/runner/Release/goye.exe"
+          Write-Host "Launching $exe"
+          $proc = Start-Process -FilePath $exe -PassThru
+          $title = $null
+          for ($i = 0; $i -lt 40; $i++) {
+            Start-Sleep -Milliseconds 500
+            $proc.Refresh()
+            if ($proc.HasExited) { throw "GoYe.exe exited early with code $($proc.ExitCode)" }
+            if ($proc.MainWindowTitle) { $title = $proc.MainWindowTitle; break }
+          }
+          if (-not $title) { throw "No main window appeared for GoYe.exe" }
+          Write-Host "Window title: '$title'"
+          if ($title -notlike "*Go-Ye*") { throw "Unexpected window title: $title" }
+
+          Add-Type -AssemblyName System.Windows.Forms, System.Drawing
+          $bounds = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
+          $bmp = New-Object System.Drawing.Bitmap $bounds.Width, $bounds.Height
+          $gfx = [System.Drawing.Graphics]::FromImage($bmp)
+          $gfx.CopyFromScreen($bounds.Location, [System.Drawing.Point]::Empty, $bounds.Size)
+          New-Item -ItemType Directory -Force -Path build/screenshots | Out-Null
+          $bmp.Save("$PWD/build/screenshots/windows-splash.png", [System.Drawing.Imaging.ImageFormat]::Png)
+          $gfx.Dispose(); $bmp.Dispose()
+          Write-Host "Screenshot saved"
+
+          Stop-Process -Id $proc.Id -Force
+          Write-Host "LAUNCH OK: Go-Ye.exe started and showed window '$title'"
+
+      - name: Upload launch screenshot
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: goye-windows-launch-screenshot
+          path: apps/mobile_desktop/build/screenshots/
+          if-no-files-found: warn
+          retention-days: 14
+
       - name: Package portable app
         shell: pwsh
         run: |
