@@ -124,7 +124,7 @@ class _TractsScreenState extends ConsumerState<TractsScreen> {
             key: TractsScreen.listKey,
             padding: const EdgeInsets.all(12),
             itemCount: rows.length,
-            separatorBuilder: (_, __) => const SizedBox(height: 10),
+            separatorBuilder: (_, _) => const SizedBox(height: 10),
             itemBuilder: (BuildContext context, int i) =>
                 _TractCard(tract: rows[i], isAdmin: session.isAdmin),
           );

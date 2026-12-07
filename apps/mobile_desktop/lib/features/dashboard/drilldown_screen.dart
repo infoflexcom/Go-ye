@@ -192,7 +192,7 @@ class DrilldownScreen extends ConsumerWidget {
 
 /// One unit's KPIs. A family so each drill-down keeps its own cache.
 // ignore: unnecessary_underscores
-final FutureProviderFamily<DashboardData, String> unitDashboardProvider =
+final unitDashboardProvider =
     FutureProvider.family<DashboardData, String>((
       Ref ref,
       String unitId,

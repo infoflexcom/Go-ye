@@ -159,7 +159,7 @@ class _FollowupScreenState extends ConsumerState<FollowupScreen> {
                     key: FollowupScreen.listKey,
                     padding: const EdgeInsets.fromLTRB(12, 12, 12, 24),
                     itemCount: rows.length,
-                    separatorBuilder: (_, __) => const SizedBox(height: 8),
+                    separatorBuilder: (_, _) => const SizedBox(height: 8),
                     itemBuilder: (BuildContext context, int i) => _TaskCard(
                       task: rows[i],
                       onCompleted: () {

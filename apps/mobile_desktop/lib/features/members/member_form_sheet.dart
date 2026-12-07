@@ -263,7 +263,7 @@ class _MemberFormSheetState extends ConsumerState<MemberFormSheet> {
             if (!editing)
               units.when(
                 loading: () => const LinearProgressIndicator(minHeight: 2),
-                error: (Object _, StackTrace __) => const SizedBox.shrink(),
+                error: (Object _, StackTrace _) => const SizedBox.shrink(),
                 data: (List<UnitNode> all) {
                   if (all.isEmpty) return const SizedBox.shrink();
                   return DropdownButtonFormField<String>(

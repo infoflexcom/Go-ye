@@ -50,22 +50,41 @@ jobs:
         with:
           node-version: '22'
 
-      # The windows-latest image ships PostgreSQL 14 with a default superuser
-      # password of 'postgres'. Start it, create the app role and the database.
-      # The windows-latest image ships a PostgreSQL service; discover it rather
-      # than assuming a versioned path (the image moves with GitHub's schedule).
+      # A Windows runner cannot host Linux service containers, so Postgres is a
+      # local install here: discover the image's copy, fall back to PATH, then to
+      # a package install. Nothing after this step runs if it fails, which is why
+      # it must not assume a fixed versioned directory.
       - name: Start PostgreSQL
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
-          $bin = Get-ChildItem 'C:\Program Files\PostgreSQL\*\bin\psql.exe' -ErrorAction SilentlyContinue |
-                   Select-Object -First 1
-          if (-not $bin) {
-            Write-Host "::error title=PostgreSQL missing::no psql.exe under C:\Program Files\PostgreSQL"
-            Get-ChildItem 'C:\Program Files' | Select-Object -ExpandProperty Name
-            throw 'PostgreSQL is not installed on this runner'
+
+          # Find psql three ways, in order of cost: the image's install, the
+          # PATH, and finally a package install. The image's bundled PostgreSQL
+          # moves between releases (and was absent entirely on the run that
+          # failed), so a hard assumption about C:\Program Files stops the job
+          # before anything is built.
+          function Find-PsqlBin {
+            $candidate = Get-ChildItem 'C:\Program Files\PostgreSQL\*\bin\psql.exe' `
+                           -ErrorAction SilentlyContinue | Select-Object -First 1
+            if ($candidate) { return $candidate.DirectoryName }
+            $onPath = Get-Command psql.exe -ErrorAction SilentlyContinue
+            if ($onPath) { return (Split-Path $onPath.Source -Parent) }
+            return $null
           }
-          $pgBin = $bin.DirectoryName
+
+          $pgBin = Find-PsqlBin
+          if (-not $pgBin) {
+            Write-Host 'PostgreSQL not found on the image; installing it with Chocolatey'
+            choco install postgresql14 --params '/Password:postgres' --no-progress -y
+            # The package installs the service and adds its bin directory to the
+            # machine PATH; a fresh lookup (not the inherited PATH) finds it.
+            $pgBin = Find-PsqlBin
+          }
+          if (-not $pgBin) {
+            Get-ChildItem 'C:\Program Files' | Select-Object -ExpandProperty Name
+            throw 'PostgreSQL is not installed on this runner and could not be installed'
+          }
           Write-Host "postgres bin: $pgBin"
           Add-Content -Path $env:GITHUB_PATH -Value $pgBin
 

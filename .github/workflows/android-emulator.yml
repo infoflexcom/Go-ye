@@ -86,13 +86,20 @@ jobs:
         working-directory: apps/api
         run: |
           nohup node dist/main.js > /tmp/api.log 2>&1 &
+          # Up to 80 s: npm ci + migrate just ran on a cold runner, and the API
+          # fails closed when the database is not reachable yet.
           for i in $(seq 1 40); do
-            if curl -fsS http://localhost:3099/health > /tmp/health.json; then break; fi
+            if curl -fsS http://localhost:3099/health > /tmp/health.json 2>/dev/null &&
+               grep -q '"database":"up"' /tmp/health.json; then
+              break
+            fi
             sleep 2
           done
-          cat /tmp/health.json
-          if ! grep -q '"database":"up"' /tmp/health.json; then
-            echo "::error title=API did not start::$(tail -c 800 /tmp/api.log)"
+          cat /tmp/health.json 2>/dev/null || true
+          if ! grep -q '"database":"up"' /tmp/health.json 2>/dev/null; then
+            echo "::error title=API did not start::$(tail -c 1500 /tmp/api.log | tr '\n' ' ')"
+            echo '--- full log tail ---'
+            tail -n 60 /tmp/api.log
             exit 1
           fi
 

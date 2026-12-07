@@ -137,7 +137,7 @@ class ConvertsScreen extends ConsumerWidget {
               key: ConvertsScreen.listKey,
               padding: const EdgeInsets.fromLTRB(12, 12, 12, 96),
               itemCount: rows.length,
-              separatorBuilder: (_, __) => const SizedBox(height: 8),
+              separatorBuilder: (_, _) => const SizedBox(height: 8),
               itemBuilder: (BuildContext context, int i) =>
                   _ConvertCard(row: rows[i]),
             ),

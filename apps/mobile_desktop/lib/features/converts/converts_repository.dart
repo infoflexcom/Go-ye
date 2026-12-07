@@ -1,3 +1,6 @@
+// ignore_for_file: use_null_aware_elements
+// (the explicit `if (x != null)` reads clearer for a request body,
+// and the null-aware map-entry syntax varies by analyzer version)
 import 'dart:async';
 import 'dart:convert';
 

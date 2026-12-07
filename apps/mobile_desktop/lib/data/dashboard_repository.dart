@@ -150,7 +150,7 @@ final FutureProvider<DashboardData> myDashboardProvider =
 
 /// One unit's dashboard, for drill-down.
 // ignore: unnecessary_underscores
-final FutureProviderFamily<List<UnitTotal>, String> unitChildrenProvider =
+final unitChildrenProvider =
     FutureProvider.family<List<UnitTotal>, String>((
       Ref ref,
       String unitId,

@@ -1,3 +1,6 @@
+// ignore_for_file: use_null_aware_elements
+// (the explicit `if (x != null)` reads clearer for a request body,
+// and the null-aware map-entry syntax varies by analyzer version)
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:goye_api/goye_api.dart';
 

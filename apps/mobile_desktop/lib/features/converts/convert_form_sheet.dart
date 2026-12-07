@@ -235,7 +235,7 @@ class _ConvertFormSheetState extends ConsumerState<ConvertFormSheet> {
             const SizedBox(height: 12),
             units.when(
               loading: () => const LinearProgressIndicator(minHeight: 2),
-              error: (Object _, StackTrace __) => const SizedBox.shrink(),
+              error: (Object _, StackTrace _) => const SizedBox.shrink(),
               data: (List<UnitNode> all) {
                 final List<UnitNode> assignable = all
                     .where((UnitNode u) => u.level != 'country')

@@ -1428,8 +1428,8 @@ class ImportMembersResultModel {
     return ImportMembersResultModel(
       created: (json['created'] as num).toInt(),
       duplicates: (json['duplicates'] as num).toInt(),
-      rows: json['rows'] as List<dynamic>,
-      errors: json['errors'] as List<dynamic>,
+      rows: (json['rows'] as List<dynamic>).map((e) => (e as Map).cast<String, dynamic>()).toList(),
+      errors: (json['errors'] as List<dynamic>).map((e) => (e as Map).cast<String, dynamic>()).toList(),
     );
   }
 

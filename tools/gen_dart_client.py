@@ -179,7 +179,13 @@ def from_json_expr(spec: dict, src: str, required: bool = False) -> str:
                 f"({src} as List<dynamic>)"
                 f".map((e) => {t}.fromJson(e as Map<String, dynamic>)).toList()"
             )
-        return f"{src} as List<dynamic>"
+        # Array of free-form objects (e.g. the CSV import's per-row errors).
+        # The field is typed `List<Map<String, dynamic>>`, so the raw list has
+        # to be converted — `dart analyze` rejects the bare cast.
+        return (
+            f"({src} as List<dynamic>)"
+            f".map((e) => (e as Map).cast<String, dynamic>()).toList()"
+        )
     return f"{src} as Map<String, dynamic>"
 
 
@@ -195,7 +201,10 @@ def from_json_opt_expr(spec: dict, src: str) -> str:
                 f"({src} as List<dynamic>?)"
                 f"?.map((e) => {t}.fromJson(e as Map<String, dynamic>)).toList()"
             )
-        return f"{src} as List<dynamic>?"
+        return (
+            f"({src} as List<dynamic>?)"
+            f"?.map((e) => (e as Map).cast<String, dynamic>()).toList()"
+        )
     if spec.get("type") == "object":
         return f"{src} as Map<String, dynamic>?"
     if spec.get("type") == "number":

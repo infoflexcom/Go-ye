@@ -11,6 +11,8 @@ Exit code 0 = clean, 1 = problems (printed).
 from __future__ import annotations
 
 import json
+import os
+import pathlib
 import re
 import sys
 from pathlib import Path
@@ -190,6 +192,94 @@ def check_app(ops: str, models: str) -> None:
                 problems.append(f"{name}: uses undeclared provider {prov}")
 
 
+def check_import_visibility() -> None:
+    """A name declared in `lib/` and used in a file must be imported there.
+
+    CI's `flutter analyze` is the real check, but it is also the slowest feedback
+    loop available here, so this reproduces the one error class that actually
+    happened: a screen using a provider or helper it never imported
+    (`stageColor`, `apiClientProvider`).
+    """
+    lib = APP_LIB.resolve()
+    if not lib.exists():
+        return
+
+    def strip(text: str) -> str:
+        text = re.sub(r"^\s*//[^\n]*$", "", text, flags=re.M)
+        text = re.sub(r"/\*.*?\*/", "", text, flags=re.S)
+        text = re.sub(r"//[^\n]*", "", text)
+        text = re.sub(r"'[^'\n]*'", "''", text)
+        return re.sub(r'"[^"\n]*"', '""', text)
+
+    declared: dict[str, set[Path]] = {}
+    sources = sorted(lib.rglob("*.dart"))
+    for path in sources:
+        path = path.resolve()
+        text = strip(path.read_text(encoding="utf-8"))
+        names: set[str] = set()
+        names |= set(re.findall(r"^(?:abstract\s+)?(?:final\s+)?class (\w+)", text, re.M))
+        names |= set(re.findall(r"^enum (\w+)", text, re.M))
+        names |= set(re.findall(r"^extension (\w+)", text, re.M))
+        names |= set(
+            re.findall(r"^(?:final|const|var) [\w<>?,\s]*?(\w+)\s*=", text, re.M)
+        )
+        # Top-level functions: `ReturnType name(` at column 0, where the return
+        # type can be any generic shape (`Future<List<UnitTotal>>`).
+        names |= set(
+            re.findall(r"^[A-Za-z_][\w<>,\[\]?\s]*?\s(\w+)\(", text, re.M)
+        )
+        for name in names:
+            declared.setdefault(name, set()).add(path.resolve())
+
+    def visible_from(path: Path) -> set[Path]:
+        text = path.read_text(encoding="utf-8")
+        seen = {path}
+        for line in re.findall(r"^import '([^']+)'", text, re.M):
+            if line.startswith("dart:") or line.startswith("package:flutter"):
+                continue
+            if line.startswith("package:goye_api"):
+                continue
+            if line.startswith("package:goye/"):
+                target = lib / line.split("package:goye/", 1)[1]
+            else:
+                target = pathlib.Path(os.path.normpath(path.parent / line))
+            if not target.suffix:
+                target = target.with_suffix(".dart")
+            if target.exists():
+                seen.add(target)
+        return seen
+
+    for path in sources:
+        path = path.resolve()
+        body = strip(path.read_text(encoding="utf-8"))
+        scope = visible_from(path)
+        for name, homes in declared.items():
+            if scope & homes or path in homes:
+                # Declared here, or imported here: nothing is missing.
+                continue
+            # Only names with exactly one home: a name declared twice is a
+            # duplicate this check should not guess about.
+            if len(homes) != 1 or name in {"Widget", "Ref", "Key"}:
+                continue
+            # A *bare value* use needs an import. `x.name(` is a method call on
+            # a receiver and `name(` is a local declaration, so both are
+            # skipped; only a value reference can be a missing import.
+            # Ignore the declaration itself (`Type name(` at the start of a
+            # line) and method calls on a receiver (`.name(`).
+            scan = re.sub(
+                r"^\s*(?:[\w<>,\[\]?]+\s+)?" + re.escape(name) + r"\s*\(",
+                "",
+                body,
+                flags=re.M,
+            )
+            bare = re.search(r"(?<![.\w])" + re.escape(name) + r"\b", scan)
+            if bare:
+                problems.append(
+                    f"{path.relative_to(lib)}: uses {name} without importing "
+                    f"{next(iter(homes)).relative_to(lib)}"
+                )
+
+
 def main() -> int:
     text_by_file: dict[str, str] = {}
     for f in FILES:
@@ -300,6 +390,7 @@ def main() -> int:
                 problems.append(f"{cls}: invalid JSON key {key!r}")
 
     check_app(ops, models)
+    check_import_visibility()
     check_test_payloads(models)
 
     if problems:

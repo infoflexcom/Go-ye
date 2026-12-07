@@ -3,8 +3,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:goye_api/goye_api.dart';
 
 import '../../common/ui_states.dart';
+import '../../data/session.dart' show apiClientProvider;
 import '../../theme/app_theme.dart';
 import 'converts_repository.dart';
+import 'converts_screen.dart' show stageColor;
 
 /// One convert: contact details, the stage pipeline with its history, and the
 /// promote-to-member action once they are Planted.
