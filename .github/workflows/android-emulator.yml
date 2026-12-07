@@ -46,10 +46,9 @@ jobs:
       FLUTTER_VERSION: '3.47.8'
       API_LEVEL: '34'
       # The API listens on PORT (default 3000). Every probe and the APK's
-      # GOYE_API_URL below agree on 3099, so the port is pinned here rather than
-      # assumed: the run that failed had a perfectly healthy API on :3000 while
-      # the job polled :3099 until it gave up.
-      PORT: '3099'
+      # GOYE_API_URL below agree on 3099, so the port is pinned here: the run
+      # that failed had a healthy API on :3000 while the job polled :3099.
+      GOYE_API_PORT: '3099'
       DATABASE_URL: postgresql://goye_app:goye_app@localhost:5432/goye
       DATABASE_ADMIN_URL: postgresql://postgres:postgres@localhost:5432/goye
       JWT_SECRET: ci-jwt-secret-for-the-shell-gate
@@ -90,7 +89,11 @@ jobs:
       - name: Start the API
         working-directory: apps/api
         run: |
-          nohup node dist/main.js > /tmp/api.log 2>&1 &
+          # `env PORT=... node` rather than a bare command: a workflow-level
+          # `PORT:` is parsed as a *mapping key* by some YAML readers (the
+          # string PORT is a YAML 1.1 boolean), which made GitHub reject the
+          # whole file with a startup failure and no job at all.
+          nohup env PORT="${GOYE_API_PORT:-3099}" node dist/main.js > /tmp/api.log 2>&1 &
           # Up to 80 s: npm ci + migrate just ran on a cold runner, and the API
           # fails closed when the database is not reachable yet.
           for i in $(seq 1 40); do

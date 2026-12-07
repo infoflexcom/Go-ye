@@ -28,9 +28,11 @@ jobs:
     # backend the Android emulator job starts, so "the same test account signs in
     # on both clients" is a real assertion.
     env:
-      # See the Android workflow: the API's port comes from PORT, and the health
-      # probe, the portable app and the sign-in gate all use 3099.
-      PORT: '3099'
+      # See the Android workflow: the API's port comes from PORT (default 3000),
+      # and the health probe, the portable app and the sign-in gate all use 3099.
+      # Passed inline below rather than as a workflow-level `PORT:` key, which
+      # YAML 1.1 readers turn into a boolean mapping key.
+      GOYE_API_PORT: '3099'
       FLUTTER_VERSION: '3.47.8'
       DATABASE_URL: postgresql://goye_app:goye_app@localhost:5432/goye
       DATABASE_ADMIN_URL: postgresql://postgres:postgres@localhost:5432/goye
@@ -161,6 +163,7 @@ jobs:
           npm run db:migrate
           npm run db:seed
           npm run build
+          $env:PORT = if ($env:GOYE_API_PORT) { $env:GOYE_API_PORT } else { '3099' }
           Start-Process -FilePath "node" -ArgumentList "dist/main.js" `
             -RedirectStandardOutput "$env:RUNNER_TEMP\api-out.log" `
             -RedirectStandardError "$env:RUNNER_TEMP\api-err.log"
