@@ -1,0 +1,57 @@
+name: Docker — compose smoke test
+
+on:
+  push:
+    branches: [main, 'arena/**']
+    paths:
+      - 'apps/api/**'
+      - 'docker-compose.yml'
+      - '.github/workflows/docker.yml'
+  pull_request:
+    paths:
+      - 'apps/api/**'
+      - 'docker-compose.yml'
+      - '.github/workflows/docker.yml'
+  workflow_dispatch:
+
+concurrency:
+  group: docker-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  compose-up:
+    name: Postgres + Redis + API with working /health
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: docker compose up --build
+        run: docker compose up -d --build
+
+      - name: Wait for API /health
+        run: |
+          for i in $(seq 1 60); do
+            if curl -fsS http://127.0.0.1:3000/health > /tmp/health.json; then
+              cat /tmp/health.json; exit 0
+            fi
+            sleep 2
+          done
+          echo "API did not become healthy; logs:" >&2
+          docker compose logs --no-color >&2
+          exit 1
+
+      - name: Check Postgres and Redis are reachable
+        run: |
+          docker compose exec -T postgres pg_isready -U goye
+          docker compose exec -T redis redis-cli ping
+
+      - name: Assert health payload
+        run: grep -q '"status":"ok"' /tmp/health.json
+
+      - name: Dump logs
+        if: always()
+        run: docker compose logs --no-color
+
+      - name: Down
+        if: always()
+        run: docker compose down -v

@@ -1,0 +1,12 @@
+{
+  "name": "@goye/shared",
+  "version": "0.1.0",
+  "description": "Shared constants for Go-Ye (API + Flutter codegen reference)",
+  "main": "src/index.ts",
+  "types": "src/index.ts",
+  "private": true,
+  "scripts": {
+    "lint": "echo \"shared: no lint (constants only)\"",
+    "test": "echo \"shared: no tests (constants only)\""
+  }
+}

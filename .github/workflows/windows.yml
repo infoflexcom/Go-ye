@@ -1,0 +1,79 @@
+name: Windows — release build
+
+on:
+  push:
+    branches: [main, 'arena/**']
+    paths:
+      - 'apps/mobile_desktop/**'
+      - '.github/workflows/windows.yml'
+  pull_request:
+    paths:
+      - 'apps/mobile_desktop/**'
+      - '.github/workflows/windows.yml'
+  workflow_dispatch:
+
+concurrency:
+  group: windows-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  FLUTTER_VERSION: '3.47.8'
+
+jobs:
+  build-exe:
+    name: flutter build windows --release
+    runs-on: windows-latest
+    defaults:
+      run:
+        working-directory: apps/mobile_desktop
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: stable
+          cache: true
+
+      - name: Enable Windows desktop
+        run: flutter config --enable-windows-desktop
+
+      - name: Pub get
+        run: flutter pub get
+
+      - name: Build Windows release
+        run: flutter build windows --release
+
+      - name: Verify executable and bundle layout
+        shell: pwsh
+        run: |
+          $exe = "build/windows/x64/runner/Release/goye.exe"
+          if (-not (Test-Path $exe)) { throw "missing $exe" }
+          $data = "build/windows/x64/runner/Release/data/flutter_assets/assets/images/app_logo.png"
+          if (-not (Test-Path $data)) { throw "app logo not bundled: $data" }
+          Get-Item $exe | Format-List Name, Length, VersionInfo
+          foreach ($f in 'flutter_windows.dll','data') {
+            if (-not (Test-Path "build/windows/x64/runner/Release/$f")) { throw "missing $f" }
+          }
+
+      - name: Package portable app
+        shell: pwsh
+        run: |
+          Compress-Archive -Path build/windows/x64/runner/Release/* `
+            -DestinationPath build/goye-windows-portable.zip -Force
+
+      - name: Upload Windows bundle
+        uses: actions/upload-artifact@v4
+        with:
+          name: goye-windows-portable
+          path: apps/mobile_desktop/build/goye-windows-portable.zip
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Upload standalone exe
+        uses: actions/upload-artifact@v4
+        with:
+          name: goye-windows-exe
+          path: apps/mobile_desktop/build/windows/x64/runner/Release/goye.exe
+          if-no-files-found: error
+          retention-days: 14

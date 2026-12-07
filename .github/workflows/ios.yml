@@ -1,0 +1,70 @@
+name: iOS — build (stub, macOS runner required)
+
+# Phase 1 status: STUBBED ON PURPOSE.
+#
+# Why: we have no macOS runner available yet (GitHub-hosted macOS minutes are
+# not enabled on this account, and Codemagic is not connected). iOS cannot be
+# compiled on Linux or Windows. This workflow documents exactly what the real
+# job must do and fails loudly instead of pretending iOS is verified.
+#
+# To activate in Phase 2/5:
+#   1. Enable a macOS runner (GitHub `macos-latest` or Codemagic) and re-enable
+#      the `build-ios` job below by removing its `if: false` guard.
+#   2. Add signing secrets: IOS_CERTIFICATE_P12, IOS_CERTIFICATE_PASSWORD,
+#      IOS_PROVISIONING_PROFILE, IOS_TEAM_ID, APPSTORE_ISSUER_ID,
+#      APPSTORE_KEY_ID, APPSTORE_PRIVATE_KEY.
+#   3. Set DEVELOPMENT_TEAM in apps/mobile_desktop/ios/Runner.xcodeproj.
+#
+# Nothing in Phase 1 depends on this workflow being green; see
+# docs/phase-1-demo.md for the gate record.
+
+on:
+  workflow_dispatch:
+    inputs:
+      confirm_stub:
+        description: 'Type "stub" to acknowledge this job is intentionally not building iOS'
+        required: true
+        default: 'stub'
+
+jobs:
+  ios-stub:
+    name: iOS build (stub — see workflow comments)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Explain stub
+        run: |
+          cat <<'EOF'
+          iOS is intentionally NOT built in Phase 1.
+
+          Needs: macOS runner + Apple signing (Team ID, certificate, provisioning
+          profile) + Codemagic or GitHub macOS minutes. None are available yet.
+
+          What the real job will run (unchanged project layout):
+            flutter pub get
+            cd ios && pod install
+            flutter build ipa --release --export-options-plist=ExportOptions.plist
+            xcrun altool --upload-app --type ios --file build/ios/ipa/*.ipa
+
+          See .github/workflows/ios.yml header for the required secrets.
+          EOF
+
+  build-ios:
+    name: flutter build ipa
+    # Phase 1: never runs. Remove this guard once a macOS runner is available.
+    if: false
+    runs-on: macos-latest
+    defaults:
+      run:
+        working-directory: apps/mobile_desktop
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.47.8'
+          channel: stable
+          cache: true
+      - run: flutter pub get
+      - run: cd ios && pod install
+      - run: flutter build ipa --release --no-codesign
