@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'app_strings.dart';
+import 'common/language.dart';
 import 'router/app_router.dart';
 import 'theme/app_theme.dart';
 
@@ -12,10 +14,18 @@ class GoYeApp extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final router = ref.watch(appRouterProvider);
+    final GoYeLanguage language = ref.watch(languageProvider);
     return MaterialApp.router(
       title: '${GoYeStrings.appName} — ${GoYeStrings.tagline}',
       debugShowCheckedModeBanner: false,
       theme: GoYeTheme.light(),
+      locale: Locale(language.materialLocaleTag),
+      localizationsDelegates: const <LocalizationsDelegate<dynamic>>[
+        GlobalMaterialLocalizations.delegate,
+        GlobalWidgetsLocalizations.delegate,
+        GlobalCupertinoLocalizations.delegate,
+      ],
+      supportedLocales: const <Locale>[Locale('en'), Locale('fr')],
       routerConfig: router,
       builder: (context, child) {
         // Keep text scaling sane for field workers on small cheap phones.

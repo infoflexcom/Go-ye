@@ -1,7 +1,7 @@
 name: goye
 description: "Go-Ye — RCCG Soul-Winning & Follow-Up Portal (Android, iOS, Windows). Built by Infoflex."
 publish_to: 'none'
-version: 0.1.0+1
+version: 0.3.0+3
 
 environment:
   sdk: ^3.11.0
@@ -14,6 +14,10 @@ dependencies:
   cupertino_icons: ^1.0.8
   flutter_riverpod: ^3.0.0
   go_router: ^16.0.0
+  # The one generated API client, shared by Android, iOS and Windows. Path
+  # dependency: the monorepo builds the client from apps/api/openapi.json.
+  goye_api:
+    path: ../../packages/shared
 
 dev_dependencies:
   flutter_test:

@@ -5,5 +5,5 @@ abstract final class GoYeStrings {
   static const String tagline = 'Soul-Winning & Follow-Up Portal';
   static const String organisation = 'RCCG Evangelism Directorate';
   static const String builtBy = 'Built by Infoflex';
-  static const String version = '0.1.0';
+  static const String version = '0.3.0';
 }

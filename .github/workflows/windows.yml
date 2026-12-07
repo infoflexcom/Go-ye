@@ -21,8 +21,29 @@ env:
 
 jobs:
   build-exe:
-    name: flutter build windows --release
+    name: flutter build windows --release + sign-in gate
     runs-on: windows-latest
+    services:
+      # Same backend the Android emulator job uses, so "the same test account
+      # logs in on both clients" is a real assertion, not a claim.
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: goye
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready --health-interval 10s
+          --health-timeout 5s --health-retries 5
+    env:
+      FLUTTER_VERSION: '3.47.8'
+      DATABASE_URL: postgresql://goye_app:goye_app@localhost:5432/goye
+      DATABASE_ADMIN_URL: postgresql://postgres:postgres@localhost:5432/goye
+      JWT_SECRET: ci-jwt-secret-for-the-shell-gate
+      SEED_ADMIN_PASSWORD: GoYeAdminPass2026
+      WRITE_OPENAPI: 'false'
     defaults:
       run:
         working-directory: apps/mobile_desktop
@@ -35,6 +56,38 @@ jobs:
           channel: stable
           cache: true
 
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Install, migrate, seed and start the API
+        working-directory: apps/api
+        shell: pwsh
+        run: |
+          npm ci
+          $env:PGPASSWORD = 'postgres'
+          psql -h localhost -U postgres -d goye -v ON_ERROR_STOP=1 `
+            -c "CREATE ROLE goye_app LOGIN PASSWORD 'goye_app' NOSUPERUSER NOBYPASSRLS;" `
+            -c "GRANT ALL ON SCHEMA public TO goye_app;"
+          npm run db:migrate
+          npm run db:seed
+          npm run build
+          Start-Process -FilePath "node" -ArgumentList "dist/main.js" `
+            -RedirectStandardOutput "$env:RUNNER_TEMP\api-out.log" `
+            -RedirectStandardError "$env:RUNNER_TEMP\api-err.log"
+          $ok = $false
+          for ($i = 0; $i -lt 40; $i++) {
+            try {
+              $r = Invoke-RestMethod -Uri http://localhost:3099/health -TimeoutSec 3
+              if ($r.database -eq 'up') { $ok = $true; break }
+            } catch { Start-Sleep -Seconds 2 }
+          }
+          if (-not $ok) {
+            Write-Host "::error title=API did not start::$(Get-Content "$env:RUNNER_TEMP\api-err.log" -Raw)"
+            exit 1
+          }
+          Write-Host "API healthy: $($r.status)"
+
       - name: Enable Windows desktop
         run: flutter config --enable-windows-desktop
 
@@ -42,7 +95,8 @@ jobs:
         run: flutter pub get
 
       - name: Build Windows release
-        run: flutter build windows --release
+        run: |
+          flutter build windows --release --dart-define=GOYE_API_URL=http://localhost:3099
 
       - name: Verify executable and bundle layout
         shell: pwsh
@@ -56,43 +110,33 @@ jobs:
             if (-not (Test-Path "build/windows/x64/runner/Release/$f")) { throw "missing $f" }
           }
 
-      # Proves the .exe actually launches (not just compiles): start it,
-      # assert a top-level "Go-Ye" window exists, and capture a screenshot.
-      - name: Launch smoke test + screenshot
+      # Proves the .exe launches AND that the shared test account can sign in
+      # against the same API/database the Android emulator used.
+      - name: Sign-in gate (same test account as the Android emulator)
+        shell: pwsh
+        env:
+          GOYE_EMAIL: admin@goye.test
+          GOYE_PASSWORD: GoYeAdminPass2026
+        run: pwsh -File ../../tools/windows_login_gate.ps1
+
+      - name: Report the Windows login trace
+        if: always()
         shell: pwsh
         run: |
-          $exe = Resolve-Path "build/windows/x64/runner/Release/goye.exe"
-          Write-Host "Launching $exe"
-          $proc = Start-Process -FilePath $exe -PassThru
-          $title = $null
-          for ($i = 0; $i -lt 40; $i++) {
-            Start-Sleep -Milliseconds 500
-            $proc.Refresh()
-            if ($proc.HasExited) { throw "GoYe.exe exited early with code $($proc.ExitCode)" }
-            if ($proc.MainWindowTitle) { $title = $proc.MainWindowTitle; break }
+          $trace = "build/screenshots/windows-login-trace.txt"
+          if (Test-Path $trace) {
+            Get-Content $trace | Write-Host
+            $body = (Get-Content $trace -Raw) -replace "`r?`n", " | "
+            Write-Host "::warning title=Windows login trace::$($body.Substring(0, [Math]::Min(5500, $body.Length)))"
+          } else {
+            Write-Host "::warning title=Windows login trace::trace was never written"
           }
-          if (-not $title) { throw "No main window appeared for GoYe.exe" }
-          Write-Host "Window title: '$title'"
-          if ($title -notlike "*Go-Ye*") { throw "Unexpected window title: $title" }
 
-          Add-Type -AssemblyName System.Windows.Forms, System.Drawing
-          $bounds = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
-          $bmp = New-Object System.Drawing.Bitmap $bounds.Width, $bounds.Height
-          $gfx = [System.Drawing.Graphics]::FromImage($bmp)
-          $gfx.CopyFromScreen($bounds.Location, [System.Drawing.Point]::Empty, $bounds.Size)
-          New-Item -ItemType Directory -Force -Path build/screenshots | Out-Null
-          $bmp.Save("$PWD/build/screenshots/windows-splash.png", [System.Drawing.Imaging.ImageFormat]::Png)
-          $gfx.Dispose(); $bmp.Dispose()
-          Write-Host "Screenshot saved"
-
-          Stop-Process -Id $proc.Id -Force
-          Write-Host "LAUNCH OK: Go-Ye.exe started and showed window '$title'"
-
-      - name: Upload launch screenshot
+      - name: Upload login-gate screenshots
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: goye-windows-launch-screenshot
+          name: goye-windows-login-gate
           path: apps/mobile_desktop/build/screenshots/
           if-no-files-found: warn
           retention-days: 14

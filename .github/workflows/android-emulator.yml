@@ -20,18 +20,37 @@ concurrency:
   group: android-emu-${{ github.ref }}
   cancel-in-progress: true
 
-env:
-  FLUTTER_VERSION: '3.47.8'
-  API_LEVEL: '34'
-
 jobs:
   emulator:
-    name: Run on emulator + screenshot
+    name: Sign in on emulator + screenshot
     runs-on: ubuntu-latest
     timeout-minutes: 45
     defaults:
       run:
         working-directory: apps/mobile_desktop
+    # A real backend, so the gate is "the same test account logs in", not just
+    # "the splash renders". The emulator reaches this host at 10.0.2.2.
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: goye
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready --health-interval 10s
+          --health-timeout 5s --health-retries 5
+    env:
+      FLUTTER_VERSION: '3.47.8'
+      API_LEVEL: '34'
+      DATABASE_URL: postgresql://goye_app:goye_app@localhost:5432/goye
+      DATABASE_ADMIN_URL: postgresql://postgres:postgres@localhost:5432/goye
+      JWT_SECRET: ci-jwt-secret-for-the-shell-gate
+      SEED_ADMIN_PASSWORD: GoYeAdminPass2026
+      WRITE_OPENAPI: 'false'
+      MIGRATE_ON_START: 'false'
     steps:
       - uses: actions/checkout@v4
 
@@ -46,6 +65,37 @@ jobs:
           channel: stable
           cache: true
 
+      # --- backend for the sign-in gate -------------------------------------
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Install, migrate and seed the API
+        working-directory: apps/api
+        run: |
+          npm ci
+          PGPASSWORD=postgres psql -h localhost -U postgres -d goye -v ON_ERROR_STOP=1 \
+            -c "CREATE ROLE goye_app LOGIN PASSWORD 'goye_app' NOSUPERUSER NOBYPASSRLS;" \
+            -c "GRANT ALL ON SCHEMA public TO goye_app;"
+          npm run db:migrate
+          npm run db:seed
+          npm run build
+
+      - name: Start the API
+        working-directory: apps/api
+        run: |
+          nohup node dist/main.js > /tmp/api.log 2>&1 &
+          for i in $(seq 1 40); do
+            if curl -fsS http://localhost:3099/health > /tmp/health.json; then break; fi
+            sleep 2
+          done
+          cat /tmp/health.json
+          if ! grep -q '"database":"up"' /tmp/health.json; then
+            echo "::error title=API did not start::$(tail -c 800 /tmp/api.log)"
+            exit 1
+          fi
+
       # KVM speeds the emulator up; GitHub's ubuntu runners expose /dev/kvm.
       - name: Enable KVM
         run: |
@@ -57,7 +107,8 @@ jobs:
       - name: Build debug APK
         run: |
           flutter pub get
-          flutter build apk --debug
+          # 10.0.2.2 is the emulator's alias for the runner's localhost.
+          flutter build apk --debug --dart-define=GOYE_API_URL=http://10.0.2.2:3099
           mkdir -p build/screenshots
 
       - name: Boot emulator, install, launch, screenshot
@@ -71,7 +122,8 @@ jobs:
           emulator-boot-timeout: 900
           working-directory: apps/mobile_desktop
           script: |
-            bash ../../tools/android_emu_smoke.sh
+            flutter pub get >/dev/null
+            bash ../../tools/android_emu_login.sh
 
       # The trace file survives even when adb dies; publish it as an annotation
       # so failures are readable without downloading artifacts.
@@ -95,7 +147,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: goye-android-emulator-screenshot
+          name: goye-android-login-gate
           path: apps/mobile_desktop/build/screenshots/
           if-no-files-found: warn
           retention-days: 14

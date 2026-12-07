@@ -73,11 +73,12 @@ class _BrandBlock extends StatelessWidget {
                   textAlign: TextAlign.center,
                 ),
                 const SizedBox(height: 28),
-                // Phase 1 placeholder for the sign-in entry point (Phase 2).
-                FilledButton.icon(
-                  onPressed: null,
-                  icon: const Icon(Icons.login),
-                  label: const Text('Sign in (Phase 2)'),
+                // The router moves on as soon as the saved session is read;
+                // this spinner is what the user sees during that moment.
+                const SizedBox(
+                  width: 26,
+                  height: 26,
+                  child: CircularProgressIndicator(strokeWidth: 2.6),
                 ),
               ],
             ),

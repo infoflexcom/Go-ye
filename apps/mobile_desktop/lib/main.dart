@@ -1,8 +1,68 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'app.dart';
+import 'data/file_local_store.dart';
+import 'data/local_store.dart';
+import 'data/session.dart';
+import 'data/sync_providers.dart';
+import 'data/sync_queue.dart';
 
-void main() {
-  runApp(const ProviderScope(child: GoYeApp()));
+/// Entry point for Android, iOS and Windows — one `main`, one app.
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+
+  // The offline store lives under the app's own support directory. Resolved
+  // without path_provider so the same code path also works in a plain test.
+  final Directory support = _supportDirectory();
+  final LocalStore store = FileLocalStore(support);
+  await store.open();
+
+  final ProviderContainer container = ProviderContainer(
+    overrides: <Override>[localStoreProvider.overrideWithValue(store)],
+  );
+
+  // Restore the saved session before the first frame, so a returning user never
+  // sees the login screen flash.
+  await container.read(sessionProvider.notifier).restore();
+  try {
+    await container.read(syncRunnerProvider.notifier).flush();
+  } catch (_) {
+    // Offline at launch is normal in the field: the queue keeps the writes and
+    // the badge tells the user how many are waiting.
+  }
+  await container.read(pendingSyncCountProvider.notifier).refresh(
+    container.read(syncQueueProvider).pending,
+  );
+
+  runApp(
+    UncontrolledProviderScope(
+      container: container,
+      child: const GoYeApp(),
+    ),
+  );
+}
+
+/// Per-platform writable location for the local database.
+///
+/// Windows: %LOCALAPPDATA%\GoYe; Android/iOS: the app sandbox. Using env vars
+/// keeps this dependency-free (D-18 moves it into SQLCipher + path_provider).
+Directory _supportDirectory() {
+  final Map<String, String> env = Platform.environment;
+  if (Platform.isWindows) {
+    final String base = env['LOCALAPPDATA'] ?? env['APPDATA'] ?? '.';
+    return Directory('$base\\GoYe');
+  }
+  if (Platform.isMacOS) {
+    final String home = env['HOME'] ?? '.';
+    return Directory('$home/Library/Application Support/GoYe');
+  }
+  if (Platform.isLinux) {
+    final String home = env['HOME'] ?? '.';
+    return Directory('$home/.local/share/goye');
+  }
+  // Android/iOS: the current directory is the app's private data dir.
+  return Directory('${env['HOME'] ?? '.'}/goye_data');
 }
