@@ -86,11 +86,11 @@ type_text() { adb shell input text "$1" >> "$TRACE" 2>&1; sleep 1; }
 
 step adb wait-for-device
 step adb install -r "$APK"
+# Clear the device log BEFORE launching: a debug APK that dies during start-up
+# leaves the launcher on screen and no trace of its own, and the dump after the
+# fact has already scrolled past it with system chatter.
+step adb logcat -c
 step adb shell am start -n "$PKG/.MainActivity"
-# A debug APK that dies during start-up leaves the launcher on screen and no
-# trace of its own; `adb logcat -d` after the fact has usually scrolled past it.
-# Clear the buffer first, so the dump below is only this launch.
-adb logcat -c >> "$TRACE" 2>&1
 
 # The authoritative signal is the line the app prints once the gate build has
 # signed in (see lib/main.dart). Accessibility labels are a nicer screenshot but
