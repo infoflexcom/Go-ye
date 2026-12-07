@@ -455,18 +455,17 @@ class ExportSheet extends ConsumerStatefulWidget {
 
   final String? unitId;
 
+  /// How a downloaded report is stored. Overridable so a widget test can prove
+  /// the whole download path without a filesystem: the test binding has no
+  /// `dart:io` platform channels, so the real writer never completes there.
+  static Future<SavedExport> Function(String name, String content) writer =
+      saveExport;
+
   @override
   ConsumerState<ExportSheet> createState() => _ExportSheetState();
 }
 
 class _ExportSheetState extends ConsumerState<ExportSheet> {
-  /// How a downloaded report is stored. Overridable so a widget test can prove
-  /// the download path without a filesystem: a test host has no `dart:io`
-  /// platform channels, and a real `Directory.create` there never completes,
-  /// which hangs the whole flow.
-  static Future<SavedExport> Function(String name, String content) writer =
-      saveExport;
-
   bool _busy = false;
   String? _saved;
   String? _error;
@@ -488,7 +487,7 @@ class _ExportSheetState extends ConsumerState<ExportSheet> {
       );
       final String ext = format == 'xlsx' ? 'xls' : 'csv';
       final String name = exportFileName('goye-units', extension: ext);
-      final SavedExport saved = await _ExportSheetState.writer(name, body);
+      final SavedExport saved = await ExportSheet.writer(name, body);
       if (mounted) {
         setState(() {
           _busy = false;
