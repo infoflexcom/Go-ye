@@ -122,10 +122,11 @@ Uri buildUri(ApiRequest request) {
       : request.baseUrl;
   final path = request.url.startsWith('/') ? request.url : '/${request.url}';
   final uri = Uri.parse('$base$path');
-  if (request.query == null || request.query!.isEmpty) return uri;
+  final query = request.query;
+  if (query == null || query.isEmpty) return uri;
   return uri.replace(queryParameters: {
     ...uri.queryParameters,
-    ...request.query!.map((k, v) => MapEntry(k, v)),
+    ...query.map((k, v) => MapEntry(k, v)),
   });
 }
 
@@ -200,6 +201,8 @@ class ApiClient {
       final decoded = await transport.send(request);
       final status = request.expectStatus ?? 200;
       if (decode == null) {
+        // A no-content route: `T` is `dynamic` and the body is empty, so there
+        // is nothing to cast (a blind `as T` would throw on null).
         return ApiResponse<T>(status, decoded as T);
       }
       return ApiResponse<T>(status, decode(decoded));

@@ -28,10 +28,10 @@ class AuthResultModel {
 
   Map<String, dynamic> toJson() {
     final map = <String, dynamic>{};
-    if (accessToken != null) map['accessToken'] = accessToken;
-    if (refreshToken != null) map['refreshToken'] = refreshToken;
-    if (expiresIn != null) map['expiresIn'] = expiresIn;
-    if (user != null) map['user'] = user!.toJson();
+    map['accessToken'] = accessToken;
+    map['refreshToken'] = refreshToken;
+    map['expiresIn'] = expiresIn;
+    map['user'] = user.toJson();
     return map;
   }
 
@@ -83,8 +83,8 @@ class CallerModel {
 
   Map<String, dynamic> toJson() {
     final map = <String, dynamic>{};
-    if (id != null) map['id'] = id;
-    if (role != null) map['role'] = role;
+    map['id'] = id;
+    map['role'] = role;
     if (orgUnitId != null) map['org_unit_id'] = orgUnitId;
     if (orgUnitPath != null) map['org_unit_path'] = orgUnitPath;
     if (language != null) map['language'] = language;
@@ -150,14 +150,14 @@ class ChurchSummaryModel {
 
   Map<String, dynamic> toJson() {
     final map = <String, dynamic>{};
-    if (countries != null) map['countries'] = countries!.map((e) => e.toJson()).toList();
-    if (regions != null) map['regions'] = regions!.map((e) => e.toJson()).toList();
-    if (byStage != null) map['byStage'] = byStage!.map((e) => e.toJson()).toList();
-    if (totalConverts != null) map['totalConverts'] = totalConverts;
-    if (totalMembers != null) map['totalMembers'] = totalMembers;
-    if (totalUnits != null) map['totalUnits'] = totalUnits;
-    if (totalUsers != null) map['totalUsers'] = totalUsers;
-    if (convertsThisWeek != null) map['convertsThisWeek'] = convertsThisWeek;
+    map['countries'] = countries.map((e) => e.toJson()).toList();
+    map['regions'] = regions.map((e) => e.toJson()).toList();
+    map['byStage'] = byStage.map((e) => e.toJson()).toList();
+    map['totalConverts'] = totalConverts;
+    map['totalMembers'] = totalMembers;
+    map['totalUnits'] = totalUnits;
+    map['totalUsers'] = totalUsers;
+    map['convertsThisWeek'] = convertsThisWeek;
     return map;
   }
 
@@ -256,23 +256,23 @@ class ConvertModel {
 
   Map<String, dynamic> toJson() {
     final map = <String, dynamic>{};
-    if (id != null) map['id'] = id;
-    if (fullName != null) map['full_name'] = fullName;
+    map['id'] = id;
+    map['full_name'] = fullName;
     if (phone != null) map['phone'] = phone;
     if (gender != null) map['gender'] = gender;
     if (ageRange != null) map['age_range'] = ageRange;
     if (address != null) map['address'] = address;
-    if (stage != null) map['stage'] = stage;
-    if (status != null) map['status'] = status;
-    if (ownerOrgUnitId != null) map['owner_org_unit_id'] = ownerOrgUnitId;
+    map['stage'] = stage;
+    map['status'] = status;
+    map['owner_org_unit_id'] = ownerOrgUnitId;
     if (assignedParishId != null) map['assigned_parish_id'] = assignedParishId;
     if (assignedFollowupUserId != null) map['assigned_followup_user_id'] = assignedFollowupUserId;
-    if (decisionDate != null) map['decision_date'] = decisionDate;
+    map['decision_date'] = decisionDate;
     if (language != null) map['language'] = language;
     if (notes != null) map['notes'] = notes;
-    if (consentGiven != null) map['consent_given'] = consentGiven;
-    if (createdAt != null) map['created_at'] = createdAt;
-    if (updatedAt != null) map['updated_at'] = updatedAt;
+    map['consent_given'] = consentGiven;
+    map['created_at'] = createdAt;
+    map['updated_at'] = updatedAt;
     if (ownerUnitName != null) map['owner_unit_name'] = ownerUnitName;
     return map;
   }
@@ -350,10 +350,10 @@ class ConvertPageModel {
 
   Map<String, dynamic> toJson() {
     final map = <String, dynamic>{};
-    if (page != null) map['page'] = page;
-    if (pageSize != null) map['pageSize'] = pageSize;
-    if (total != null) map['total'] = total;
-    if (data != null) map['data'] = data!.map((e) => e.toJson()).toList();
+    map['page'] = page;
+    map['pageSize'] = pageSize;
+    map['total'] = total;
+    map['data'] = data.map((e) => e.toJson()).toList();
     return map;
   }
 
@@ -399,9 +399,9 @@ class CountryDrilldownModel {
 
   Map<String, dynamic> toJson() {
     final map = <String, dynamic>{};
-    if (country != null) map['country'] = country!.toJson();
-    if (regions != null) map['regions'] = regions!.map((e) => e.toJson()).toList();
-    if (totals != null) map['totals'] = totals!.toJson();
+    map['country'] = country.toJson();
+    map['regions'] = regions.map((e) => e.toJson()).toList();
+    map['totals'] = totals.toJson();
     return map;
   }
 
@@ -457,13 +457,13 @@ class CountrySummaryModel {
 
   Map<String, dynamic> toJson() {
     final map = <String, dynamic>{};
-    if (countryId != null) map['countryId'] = countryId;
-    if (name != null) map['name'] = name;
-    if (regionCount != null) map['regionCount'] = regionCount;
-    if (directConverts != null) map['directConverts'] = directConverts;
-    if (totalConverts != null) map['totalConverts'] = totalConverts;
-    if (directMembers != null) map['directMembers'] = directMembers;
-    if (totalMembers != null) map['totalMembers'] = totalMembers;
+    map['countryId'] = countryId;
+    map['name'] = name;
+    map['regionCount'] = regionCount;
+    map['directConverts'] = directConverts;
+    map['totalConverts'] = totalConverts;
+    map['directMembers'] = directMembers;
+    map['totalMembers'] = totalMembers;
     return map;
   }
 
@@ -521,11 +521,11 @@ class CountryTotalsModel {
 
   Map<String, dynamic> toJson() {
     final map = <String, dynamic>{};
-    if (id != null) map['id'] = id;
-    if (name != null) map['name'] = name;
-    if (directConverts != null) map['directConverts'] = directConverts;
-    if (totalConverts != null) map['totalConverts'] = totalConverts;
-    if (totalMembers != null) map['totalMembers'] = totalMembers;
+    map['id'] = id;
+    map['name'] = name;
+    map['directConverts'] = directConverts;
+    map['totalConverts'] = totalConverts;
+    map['totalMembers'] = totalMembers;
     return map;
   }
 
@@ -603,7 +603,7 @@ class CreateConvertDto {
 
   Map<String, dynamic> toJson() {
     final map = <String, dynamic>{};
-    if (fullName != null) map['fullName'] = fullName;
+    map['fullName'] = fullName;
     if (phone != null) map['phone'] = phone;
     if (gender != null) map['gender'] = gender;
     if (ageRange != null) map['ageRange'] = ageRange;
@@ -611,8 +611,8 @@ class CreateConvertDto {
     if (decisionDate != null) map['decisionDate'] = decisionDate;
     if (language != null) map['language'] = language;
     if (notes != null) map['notes'] = notes;
-    if (consentGiven != null) map['consentGiven'] = consentGiven;
-    if (ownerOrgUnitId != null) map['ownerOrgUnitId'] = ownerOrgUnitId;
+    map['consentGiven'] = consentGiven;
+    map['ownerOrgUnitId'] = ownerOrgUnitId;
     if (assignedParishId != null) map['assignedParishId'] = assignedParishId;
     if (assignedFollowupUserId != null) map['assignedFollowupUserId'] = assignedFollowupUserId;
     if (clientUuid != null) map['clientUuid'] = clientUuid;
@@ -703,7 +703,7 @@ class CreateMemberDto {
 
   Map<String, dynamic> toJson() {
     final map = <String, dynamic>{};
-    if (fullName != null) map['fullName'] = fullName;
+    map['fullName'] = fullName;
     if (phone != null) map['phone'] = phone;
     if (email != null) map['email'] = email;
     if (gender != null) map['gender'] = gender;
@@ -712,7 +712,7 @@ class CreateMemberDto {
     if (maritalStatus != null) map['maritalStatus'] = maritalStatus;
     if (department != null) map['department'] = department;
     if (dateJoined != null) map['dateJoined'] = dateJoined;
-    if (orgUnitId != null) map['orgUnitId'] = orgUnitId;
+    map['orgUnitId'] = orgUnitId;
     if (clientUuid != null) map['clientUuid'] = clientUuid;
     return map;
   }
@@ -791,8 +791,8 @@ class CreateOrgUnitDto {
 
   Map<String, dynamic> toJson() {
     final map = <String, dynamic>{};
-    if (level != null) map['level'] = level;
-    if (name != null) map['name'] = name;
+    map['level'] = level;
+    map['name'] = name;
     if (code != null) map['code'] = code;
     if (parentId != null) map['parentId'] = parentId;
     if (address != null) map['address'] = address;
@@ -867,10 +867,10 @@ class CreateUserDto {
 
   Map<String, dynamic> toJson() {
     final map = <String, dynamic>{};
-    if (name != null) map['name'] = name;
+    map['name'] = name;
     if (phone != null) map['phone'] = phone;
     if (email != null) map['email'] = email;
-    if (role != null) map['role'] = role;
+    map['role'] = role;
     if (orgUnitId != null) map['orgUnitId'] = orgUnitId;
     if (language != null) map['language'] = language;
     if (password != null) map['password'] = password;
@@ -934,12 +934,12 @@ class HealthModel {
 
   Map<String, dynamic> toJson() {
     final map = <String, dynamic>{};
-    if (status != null) map['status'] = status;
-    if (service != null) map['service'] = service;
-    if (version != null) map['version'] = version;
-    if (database != null) map['database'] = database;
-    if (schema != null) map['schema'] = schema;
-    if (timestamp != null) map['timestamp'] = timestamp;
+    map['status'] = status;
+    map['service'] = service;
+    map['version'] = version;
+    map['database'] = database;
+    map['schema'] = schema;
+    map['timestamp'] = timestamp;
     return map;
   }
 
@@ -1022,8 +1022,8 @@ class MemberModel {
 
   Map<String, dynamic> toJson() {
     final map = <String, dynamic>{};
-    if (id != null) map['id'] = id;
-    if (fullName != null) map['full_name'] = fullName;
+    map['id'] = id;
+    map['full_name'] = fullName;
     if (phone != null) map['phone'] = phone;
     if (email != null) map['email'] = email;
     if (gender != null) map['gender'] = gender;
@@ -1032,10 +1032,10 @@ class MemberModel {
     if (maritalStatus != null) map['marital_status'] = maritalStatus;
     if (department != null) map['department'] = department;
     if (dateJoined != null) map['date_joined'] = dateJoined;
-    if (orgUnitId != null) map['org_unit_id'] = orgUnitId;
+    map['org_unit_id'] = orgUnitId;
     if (ownerUnitName != null) map['owner_unit_name'] = ownerUnitName;
-    if (isActive != null) map['is_active'] = isActive;
-    if (createdAt != null) map['created_at'] = createdAt;
+    map['is_active'] = isActive;
+    map['created_at'] = createdAt;
     return map;
   }
 
@@ -1104,10 +1104,10 @@ class MemberPageModel {
 
   Map<String, dynamic> toJson() {
     final map = <String, dynamic>{};
-    if (page != null) map['page'] = page;
-    if (pageSize != null) map['pageSize'] = pageSize;
-    if (total != null) map['total'] = total;
-    if (data != null) map['data'] = data!.map((e) => e.toJson()).toList();
+    map['page'] = page;
+    map['pageSize'] = pageSize;
+    map['total'] = total;
+    map['data'] = data.map((e) => e.toJson()).toList();
     return map;
   }
 
@@ -1147,7 +1147,7 @@ class MoveOrgUnitDto {
 
   Map<String, dynamic> toJson() {
     final map = <String, dynamic>{};
-    if (parentId != null) map['parentId'] = parentId;
+    map['parentId'] = parentId;
     return map;
   }
 
@@ -1184,8 +1184,8 @@ class OTPRequestedModel {
 
   Map<String, dynamic> toJson() {
     final map = <String, dynamic>{};
-    if (sent != null) map['sent'] = sent;
-    if (expiresInSeconds != null) map['expiresInSeconds'] = expiresInSeconds;
+    map['sent'] = sent;
+    map['expiresInSeconds'] = expiresInSeconds;
     return map;
   }
 
@@ -1254,18 +1254,18 @@ class OrgUnitModel {
 
   Map<String, dynamic> toJson() {
     final map = <String, dynamic>{};
-    if (id != null) map['id'] = id;
+    map['id'] = id;
     if (parentId != null) map['parent_id'] = parentId;
-    if (level != null) map['level'] = level;
-    if (name != null) map['name'] = name;
+    map['level'] = level;
+    map['name'] = name;
     if (code != null) map['code'] = code;
-    if (path != null) map['path'] = path;
+    map['path'] = path;
     if (address != null) map['address'] = address;
     if (lat != null) map['lat'] = lat;
     if (lng != null) map['lng'] = lng;
     if (leaderName != null) map['leader_name'] = leaderName;
     if (leaderPhone != null) map['leader_phone'] = leaderPhone;
-    if (isActive != null) map['is_active'] = isActive;
+    map['is_active'] = isActive;
     return map;
   }
 
@@ -1324,8 +1324,8 @@ class PasswordLoginDto {
 
   Map<String, dynamic> toJson() {
     final map = <String, dynamic>{};
-    if (email != null) map['email'] = email;
-    if (password != null) map['password'] = password;
+    map['email'] = email;
+    map['password'] = password;
     return map;
   }
 
@@ -1410,9 +1410,9 @@ class PromotionResultModel {
 
   Map<String, dynamic> toJson() {
     final map = <String, dynamic>{};
-    if (id != null) map['id'] = id;
-    if (fullName != null) map['full_name'] = fullName;
-    if (orgUnitId != null) map['org_unit_id'] = orgUnitId;
+    map['id'] = id;
+    map['full_name'] = fullName;
+    map['org_unit_id'] = orgUnitId;
     if (promotedFromConvertId != null) map['promoted_from_convert_id'] = promotedFromConvertId;
     return map;
   }
@@ -1453,7 +1453,7 @@ class RefreshDto {
 
   Map<String, dynamic> toJson() {
     final map = <String, dynamic>{};
-    if (refreshToken != null) map['refreshToken'] = refreshToken;
+    map['refreshToken'] = refreshToken;
     return map;
   }
 
@@ -1496,10 +1496,10 @@ class RegionChartModel {
 
   Map<String, dynamic> toJson() {
     final map = <String, dynamic>{};
-    if (regionId != null) map['regionId'] = regionId;
-    if (name != null) map['name'] = name;
-    if (countryName != null) map['countryName'] = countryName;
-    if (totalConverts != null) map['totalConverts'] = totalConverts;
+    map['regionId'] = regionId;
+    map['name'] = name;
+    map['countryName'] = countryName;
+    map['totalConverts'] = totalConverts;
     return map;
   }
 
@@ -1554,12 +1554,12 @@ class RegionRollupModel {
 
   Map<String, dynamic> toJson() {
     final map = <String, dynamic>{};
-    if (regionId != null) map['regionId'] = regionId;
-    if (name != null) map['name'] = name;
-    if (provinceCount != null) map['provinceCount'] = provinceCount;
-    if (directConverts != null) map['directConverts'] = directConverts;
-    if (totalConverts != null) map['totalConverts'] = totalConverts;
-    if (totalMembers != null) map['totalMembers'] = totalMembers;
+    map['regionId'] = regionId;
+    map['name'] = name;
+    map['provinceCount'] = provinceCount;
+    map['directConverts'] = directConverts;
+    map['totalConverts'] = totalConverts;
+    map['totalMembers'] = totalMembers;
     return map;
   }
 
@@ -1603,7 +1603,7 @@ class RequestOtpDto {
 
   Map<String, dynamic> toJson() {
     final map = <String, dynamic>{};
-    if (phone != null) map['phone'] = phone;
+    map['phone'] = phone;
     return map;
   }
 
@@ -1652,11 +1652,11 @@ class SessionUserModel {
 
   Map<String, dynamic> toJson() {
     final map = <String, dynamic>{};
-    if (id != null) map['id'] = id;
-    if (name != null) map['name'] = name;
+    map['id'] = id;
+    map['name'] = name;
     if (phone != null) map['phone'] = phone;
     if (email != null) map['email'] = email;
-    if (role != null) map['role'] = role;
+    map['role'] = role;
     if (orgUnitId != null) map['orgUnitId'] = orgUnitId;
     return map;
   }
@@ -1713,11 +1713,11 @@ class StageHistoryModel {
 
   Map<String, dynamic> toJson() {
     final map = <String, dynamic>{};
-    if (id != null) map['id'] = id;
-    if (fromStage != null) map['from_stage'] = fromStage;
-    if (toStage != null) map['to_stage'] = toStage;
+    map['id'] = id;
+    map['from_stage'] = fromStage;
+    map['to_stage'] = toStage;
     if (note != null) map['note'] = note;
-    if (changedAt != null) map['changed_at'] = changedAt;
+    map['changed_at'] = changedAt;
     return map;
   }
 
@@ -1762,8 +1762,8 @@ class StageTotal {
 
   Map<String, dynamic> toJson() {
     final map = <String, dynamic>{};
-    if (stage != null) map['stage'] = stage;
-    if (count != null) map['count'] = count;
+    map['stage'] = stage;
+    map['count'] = count;
     return map;
   }
 
@@ -1805,9 +1805,9 @@ class TokenPairModel {
 
   Map<String, dynamic> toJson() {
     final map = <String, dynamic>{};
-    if (accessToken != null) map['accessToken'] = accessToken;
-    if (refreshToken != null) map['refreshToken'] = refreshToken;
-    if (expiresIn != null) map['expiresIn'] = expiresIn;
+    map['accessToken'] = accessToken;
+    map['refreshToken'] = refreshToken;
+    map['expiresIn'] = expiresIn;
     return map;
   }
 
@@ -1869,14 +1869,14 @@ class UnitStatsModel {
 
   Map<String, dynamic> toJson() {
     final map = <String, dynamic>{};
-    if (unitId != null) map['unitId'] = unitId;
-    if (level != null) map['level'] = level;
-    if (name != null) map['name'] = name;
-    if (path != null) map['path'] = path;
-    if (directConverts != null) map['directConverts'] = directConverts;
-    if (totalConverts != null) map['totalConverts'] = totalConverts;
-    if (directMembers != null) map['directMembers'] = directMembers;
-    if (totalMembers != null) map['totalMembers'] = totalMembers;
+    map['unitId'] = unitId;
+    map['level'] = level;
+    map['name'] = name;
+    map['path'] = path;
+    map['directConverts'] = directConverts;
+    map['totalConverts'] = totalConverts;
+    map['directMembers'] = directMembers;
+    map['totalMembers'] = totalMembers;
     if (byStage != null) map['byStage'] = byStage;
     return map;
   }
@@ -2327,16 +2327,16 @@ class UserModel {
 
   Map<String, dynamic> toJson() {
     final map = <String, dynamic>{};
-    if (id != null) map['id'] = id;
-    if (name != null) map['name'] = name;
+    map['id'] = id;
+    map['name'] = name;
     if (phone != null) map['phone'] = phone;
     if (email != null) map['email'] = email;
-    if (role != null) map['role'] = role;
+    map['role'] = role;
     if (orgUnitId != null) map['org_unit_id'] = orgUnitId;
     if (language != null) map['language'] = language;
-    if (isActive != null) map['is_active'] = isActive;
+    map['is_active'] = isActive;
     if (lastLoginAt != null) map['last_login_at'] = lastLoginAt;
-    if (createdAt != null) map['created_at'] = createdAt;
+    map['created_at'] = createdAt;
     return map;
   }
 
@@ -2391,7 +2391,7 @@ class VerifyCacheModel {
 
   Map<String, dynamic> toJson() {
     final map = <String, dynamic>{};
-    if (live != null) map['live'] = live!.toJson();
+    map['live'] = live.toJson();
     if (cached != null) map['cached'] = cached;
     return map;
   }
@@ -2431,8 +2431,8 @@ class VerifyOtpDto {
 
   Map<String, dynamic> toJson() {
     final map = <String, dynamic>{};
-    if (phone != null) map['phone'] = phone;
-    if (code != null) map['code'] = code;
+    map['phone'] = phone;
+    map['code'] = code;
     return map;
   }
 

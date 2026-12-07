@@ -206,11 +206,18 @@ def from_json_opt_expr(spec: dict, src: str) -> str:
     return f"{src} as Map<String, dynamic>?"
 
 
-def to_json_expr(spec: dict, value: str) -> str:
+def to_json_expr(spec: dict, value: str, required: bool = False) -> str:
+    """Encode a field for the wire.
+
+    Required fields are non-nullable, so they are written unconditionally and
+    need no `!` — `dart analyze` rejects both `if (x != null)` on a non-nullable
+    and a needless `!`, and CI treats warnings as errors.
+    """
+    bang = "" if required else "!"
     if "$ref" in spec:
-        return f"{value}!.toJson()"
+        return f"{value}{bang}.toJson()"
     if spec.get("type") == "array" and "$ref" in (spec.get("items") or {}):
-        return f"{value}!.map((e) => e.toJson()).toList()"
+        return f"{value}{bang}.map((e) => e.toJson()).toList()"
     return value
 
 
@@ -275,10 +282,15 @@ def render_model(name: str, schema: dict) -> str:
             if keys and prop not in keys["keys"]:
                 continue
             v = camel(prop)
-            out.append(
-                "    if (" + v + " != null) map['" + prop + "'] = "
-                + to_json_expr(spec, v) + ";"
-            )
+            if prop in required:
+                out.append(
+                    "    map['" + prop + "'] = " + to_json_expr(spec, v, True) + ";"
+                )
+            else:
+                out.append(
+                    "    if (" + v + " != null) map['" + prop + "'] = "
+                    + to_json_expr(spec, v) + ";"
+                )
         out.append("    return map;")
     out.append("  }")
     out.append("")
