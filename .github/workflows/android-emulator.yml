@@ -2,7 +2,11 @@ name: Android — emulator smoke run
 
 # Phase 1 task 1.7: prove the app actually runs on an Android emulator
 # (not just compiles). Boots a headless emulator, installs the debug APK,
-# launches Go-Ye, asserts the window is focused and captures a screenshot.
+# launches Go-Ye, waits for it to be the focused window, and screenshots it.
+#
+# NOTE: all adb/emulator commands must run INSIDE the android-emulator-runner
+# `script:` block — the emulator and adb are only on PATH there. A separate
+# step that calls adb afterwards hangs until the job timeout.
 
 on:
   push:
@@ -24,7 +28,7 @@ jobs:
   emulator:
     name: Run on emulator + screenshot
     runs-on: ubuntu-latest
-    timeout-minutes: 40
+    timeout-minutes: 45
     defaults:
       run:
         working-directory: apps/mobile_desktop
@@ -54,6 +58,7 @@ jobs:
         run: |
           flutter pub get
           flutter build apk --debug
+          mkdir -p build/screenshots
 
       - name: Boot emulator, install, launch, screenshot
         uses: reactivecircus/android-emulator-runner@v2
@@ -63,29 +68,44 @@ jobs:
           arch: x86_64
           profile: pixel_5
           disable-animations: true
+          emulator-boot-timeout: 900
           working-directory: apps/mobile_desktop
           script: |
-            set -e
             adb wait-for-device
             adb install -r build/app/outputs/flutter-apk/app-debug.apk
+
             adb shell am start -n com.infoflex.goye/.MainActivity
-            # Give Flutter time to render the splash.
-            sleep 25
-            echo "=== focused window ==="
+
+            focused=0
+            for i in $(seq 1 24); do
+              sleep 5
+              if adb shell dumpsys window 2>/dev/null | grep -q 'mCurrentFocus.*com.infoflex.goye'; then
+                focused=1
+                echo "Go-Ye became the focused window after $((i*5))s"
+                break
+              fi
+            done
+
+            echo "=== diagnostics ==="
             adb shell dumpsys window | grep -E 'mCurrentFocus|mFocusedApp' || true
-            echo "=== process ==="
             adb shell ps -A | grep infoflex || true
-            echo "=== crash buffer ==="
-            adb logcat -d -b crash -t 80 || true
-            echo "=== flutter/app log ==="
-            adb logcat -d -t 300 | grep -iE "flutter|infoflex|AndroidRuntime" | tail -n 60 || true
-            mkdir -p build/screenshots
+            adb logcat -d -b crash -t 60 || true
+            adb logcat -d -t 400 | grep -iE "flutter|infoflex|AndroidRuntime" | tail -n 50 || true
+
             adb exec-out screencap -p > build/screenshots/android-splash.png || true
-            ls -la build/screenshots/ || true
             size=$(stat -c%s build/screenshots/android-splash.png 2>/dev/null || echo 0)
             echo "screenshot bytes: $size"
-            adb shell dumpsys window | grep -q 'com.infoflex.goye'
-            test "$size" -gt 20000
+            ls -la build/screenshots/
+
+            if [ "$focused" -ne 1 ]; then
+              echo "::error title=Emulator::Go-Ye never became the focused window"
+              exit 1
+            fi
+            if [ "$size" -lt 20000 ]; then
+              echo "::error title=Emulator::Screenshot looks blank ($size bytes)"
+              exit 1
+            fi
+            echo "EMULATOR OK: Go-Ye launched, focused and rendered."
 
       - name: Upload emulator screenshot
         if: always()
@@ -95,12 +115,3 @@ jobs:
           path: apps/mobile_desktop/build/screenshots/
           if-no-files-found: warn
           retention-days: 14
-
-      # Log downloads are not always reachable, so surface diagnostics as a
-      # check-run annotation, which the API always returns.
-      - name: Emulator logcat on failure
-        if: failure()
-        run: |
-          log=$(adb logcat -d -t 400 2>&1 | grep -iE "flutter|infoflex|AndroidRuntime|E/" | tail -n 40 || true)
-          echo "$log"
-          echo "::error title=Emulator diagnostics::$(echo "$log" | tr '\n' '|' | cut -c1-4000)"
