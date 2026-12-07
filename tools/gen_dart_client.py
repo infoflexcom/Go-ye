@@ -421,7 +421,14 @@ def main() -> int:
     ap.add_argument("--out", default="packages/shared/lib")
     args = ap.parse_args()
 
-    spec = json.loads(Path(args.spec).read_text())
+    spec_path = Path(args.spec)
+    if not spec_path.exists():
+        raise SystemExit(
+            f"{spec_path} not found. Generate it first:\n"
+            "  cd apps/api && npm run openapi   "
+            "(boots the compiled app and writes the document)"
+        )
+    spec = json.loads(spec_path.read_text())
     out = Path(args.out)
     src = out / "src"
     src.mkdir(parents=True, exist_ok=True)

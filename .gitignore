@@ -18,6 +18,7 @@ build/
 android/local.properties
 apps/mobile_desktop/build/
 
-# generated API artifacts
-apps/api/openapi.json
+# generated build output (openapi.json IS committed: it is the published
+# contract that the Dart client is generated from, and CI drift-checks it)
 apps/api/coverage/
+apps/api/dist/
