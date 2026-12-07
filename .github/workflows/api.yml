@@ -94,12 +94,26 @@ jobs:
           GRANT ALL ON SCHEMA public TO goye_app;
           SQL
 
-      - name: Diagnose service networking (printed only if a step fails)
+      # Reads two ephemeral ports and reports them as one failure annotation, so
+      # a connection problem is diagnosable without downloading the job log.
+      - name: Service networking probe
         run: |
-          echo "DATABASE_ADMIN_URL=$DATABASE_ADMIN_URL" | sed 's/:[^:@]*@/:***@/'
-          getent hosts localhost || true
-          (command -v nc && nc -vz localhost 5432) 2>&1 || true
-          PGPASSWORD=postgres psql "host=localhost port=5432 user=postgres dbname=goye" -c 'select version();' 2>&1 | head -n 5 || true
+          node -e '
+          const net = require("net");
+          const probe = (port) => new Promise((resolve) => {
+            const sock = net.connect({ host: "127.0.0.1", port });
+            const done = (m) => { sock.destroy(); resolve(`${port}:${m}`); };
+            sock.on("connect", () => done("open"));
+            sock.on("error", (e) => done("error " + e.code));
+            sock.setTimeout(4000, () => done("timeout"));
+          });
+          (async () => {
+            const r = [];
+            r.push("ephemeral=" + (await probe(9099)));
+            r.push("postgres=" + (await probe(5432)));
+            console.log("::error title=service probe::" + r.join(" "));
+          })();
+          '
 
       - name: Migrate
         run: npm run db:migrate
