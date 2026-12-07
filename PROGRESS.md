@@ -168,7 +168,9 @@ Phase 2 is complete and tagged `v0.2`. Await instruction to start **Phase 3 — 
 
 ### Phase 3.0 client gates — what they actually proved (and cost)
 
-All seven workflows are green on this branch. Getting there surfaced defects that
+All seven workflows are green on `b4b2179` (runs 47939750887 API, 47939756026
+OpenAPI, 47939760309 Docker, 47939765132 Flutter, 47939769648 Android debug,
+47939773376 Android emulator, 47939777661 Windows). Getting there surfaced defects that
 only a real device or a real PowerShell differ from a jest suite:
 
 | Defect | Why it had never been seen | Fix |
