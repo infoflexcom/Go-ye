@@ -114,10 +114,27 @@ wait_gate_line() {
   return 2
 }
 
+# Fallback for the same status file the Windows gate reads: a debug APK can be
+# read with `run-as`, which needs no root on the emulator image.
+gate_file_line() {
+  adb shell run-as "$PKG" cat files/gate-status.txt 2>/dev/null | tr -d '\r'
+}
+
 wait_gate_line "${GATE_TIMEOUT:-240}"
 gate_rc=$?
+if [ "$gate_rc" -eq 2 ]; then
+  file_line=$(gate_file_line)
+  if [ -n "$file_line" ]; then
+    printf '%s\n' "$file_line" >> "$TRACE"
+    case "$file_line" in
+      *'login ok=true'*) gate_rc=0 ;;
+      *) gate_rc=1 ;;
+    esac
+  fi
+fi
 
 if [ "$gate_rc" -ne 0 ]; then
+  adb logcat -d -s flutter:V >> "$TRACE" 2>&1
   adb shell uiautomator dump /sdcard/ui.xml >> "$TRACE" 2>&1
   adb pull /sdcard/ui.xml build/screenshots/ui-after-login.xml >> "$TRACE" 2>&1
   adb logcat -d >> "build/screenshots/logcat.txt" 2>&1

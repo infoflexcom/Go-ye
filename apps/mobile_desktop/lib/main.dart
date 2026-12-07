@@ -116,8 +116,19 @@ Future<void> _gateSignIn(
     signed = SessionState.signedOut(error: e.toString());
   }
   if (failure == 'none' && signed.error != null) failure = signed.error!;
-  debugPrint(
-    'GOYE_GATE login ok=$ok status=${signed.status.name} '
-    'unit=${signed.user?.orgUnitId ?? 'none'} error=$failure',
-  );
+  final String line =
+      'GOYE_GATE login ok=$ok status=${signed.status.name} '
+      'unit=${signed.user?.orgUnitId ?? 'none'} error=$failure';
+  debugPrint(line);
+
+  // The same result on disk, because a Windows GUI binary has no stdout the
+  // gate can read. Written next to the local database, which the gate knows the
+  // location of on every platform.
+  try {
+    final File status = File('${_supportDirectory().path}/gate-status.txt');
+    await status.parent.create(recursive: true);
+    await status.writeAsString(line, flush: true);
+  } catch (_) {
+    // Read-only storage: the log line above is still the record.
+  }
 }
