@@ -127,6 +127,17 @@ jobs:
 
       # The trace file survives even when adb dies; publish it as an annotation
       # so failures are readable without downloading artifacts.
+      - name: Report login trace
+        if: always()
+        run: |
+          T=build/screenshots/login-trace.txt
+          if [ -f "$T" ]; then
+            tail -n 60 "$T" | tr '\n' '~' | cut -c1-5500 > /tmp/trace.txt
+            echo "::warning title=Android login trace::$(cat /tmp/trace.txt)"
+          else
+            echo "::warning title=Android login trace::no trace written"
+          fi
+
       - name: Report emulator trace
         if: always()
         run: |

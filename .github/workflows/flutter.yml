@@ -41,8 +41,36 @@ jobs:
       - name: Pub get
         run: flutter pub get
 
+      # `flutter analyze` writes its diagnostics to stdout, which is not
+      # readable in this environment, so failures are re-published as
+      # annotations: one per diagnostic plus a catch-all with the head of the
+      # output.
       - name: Analyze
-        run: flutter analyze --fatal-infos
+        run: |
+          if ! flutter analyze --fatal-infos > /tmp/analyze.log 2>&1; then
+            cat /tmp/analyze.log
+            n=0
+            while IFS= read -r line; do
+              case "$line" in
+                *" • "*)
+                  n=$((n + 1))
+                  echo "::error title=flutter analyze::$(echo "$line" | sed 's/^ *//' | cut -c1-900)" ;;
+              esac
+            done < /tmp/analyze.log
+            if [ "$n" -eq 0 ]; then
+              msg=$(head -c 900 /tmp/analyze.log | tr '\n' ' ')
+              echo "::error title=flutter analyze::$msg"
+            fi
+            exit 1
+          fi
+          cat /tmp/analyze.log
 
       - name: Test
-        run: flutter test --reporter expanded
+        run: |
+          if ! flutter test --reporter expanded > /tmp/test.log 2>&1; then
+            tail -n 60 /tmp/test.log
+            msg=$(grep -E "^(══╡|.*\[E\]|.*Expected:|.*Actual:)" /tmp/test.log | head -n 12 | tr '\n' '~' | cut -c1-5500)
+            echo "::error title=flutter test::$msg"
+            exit 1
+          fi
+          tail -n 25 /tmp/test.log
