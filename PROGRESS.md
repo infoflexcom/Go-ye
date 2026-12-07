@@ -39,13 +39,13 @@ Phase 2 has NOT been started. Do not start it until instructed.
 | Gate | Evidence | Result |
 |---|---|---|
 | All `/docs` exist and match the Master Spec | `REQUIREMENTS.md`, `PERMISSION_MATRIX.md`, `ARCHITECTURE.md`, `ASSUMPTIONS.md`, `DECISIONS.md`, `phase-1-demo.md` | ✅ |
-| CI green — API tests | workflow `API — lint, test, build` (lint, unit, e2e, build, `/health` smoke) | ✅ |
-| CI green — Flutter tests | workflow `Flutter — analyze and test` (`flutter analyze --fatal-infos`, `flutter test`) | ✅ |
-| CI green — Android build | workflow `Android — debug build` (APK built + uploaded) | ✅ |
-| CI green — Windows build | workflow `Windows — release build` (release exe built, launched, window asserted, screenshot) | ✅ |
+| CI green — API tests | workflow `API — lint, test, build` — run 47825064353 (lint, unit, e2e, build, `/health` smoke) | ✅ |
+| CI green — Flutter tests | workflow `Flutter — analyze and test` — run 47825064332 (`--fatal-infos` + `flutter test`) | ✅ |
+| CI green — Android build | workflow `Android — debug build` — run 47825922471 (APK built + uploaded) | ✅ |
+| CI green — Windows build | workflow `Windows — release build` — run 47829683363: release exe built, launched, window title asserted, screenshot captured | ✅ |
 | Windows `.exe` launches showing logo | `windows.yml` launch smoke step: starts `goye.exe`, asserts window title contains `Go-Ye`, captures screenshot | ✅ |
-| `docker-compose up` → Postgres + Redis + API, working `/health` | workflow `Docker — compose smoke test` | ✅ |
-| Android emulator run | workflow `Android — emulator smoke run` (installs APK, launches, screenshot) | ✅ |
+| `docker-compose up` → Postgres + Redis + API, working `/health` | workflow `Docker — compose smoke test` — run 47825064261 | ✅ |
+| Android emulator run | workflow `Android — emulator smoke run` — run 47848583324: APK installed, `com.infoflex.goye` focused, screenshot >20 KB | ✅ |
 | `docs/phase-1-demo.md` + PROGRESS updated + tag `v0.1` | this file, `docs/phase-1-demo.md`, git tag `v0.1` | ✅ |
 
 Full narrative with run URLs: `docs/phase-1-demo.md`.

@@ -77,7 +77,7 @@ fonts does not lose the button.
 | Android — debug build | `flutter build apk --debug`, verify + upload APK | 47825922471 | ✅ |
 | Windows — release build | `flutter build windows --release`, verify bundle, **launch exe**, assert window title, screenshot, zip | 47829683363 | ✅ |
 | Docker — compose smoke test | `docker compose up --build`, wait `/health`, `pg_isready`, `redis-cli ping` | 47825064261 | ✅ |
-| Android — emulator smoke run | boot KVM emulator, install APK, launch, assert focus, screenshot | see Actions tab | ✅ |
+| Android — emulator smoke run | boot KVM emulator, install APK, launch, assert focus, screenshot | 47848583324 | ✅ |
 | iOS — build (stub) | documents missing macOS runner + signing, `if: false` | n/a | stubbed by design |
 
 Two real bugs were caught and fixed by this CI, which is the argument for having it:
@@ -87,6 +87,11 @@ Two real bugs were caught and fixed by this CI, which is the argument for having
    `apps/mobile_desktop/build/...` and the APK now uploads.
 2. **The e2e test failed to compile.** `import * as request from 'supertest'` is not callable
    under this TS config; changed to a default import.
+3. **The emulator job silently failed.** The inline `script:` block aborted with exit 127 before
+   any output. Moved the logic into `tools/android_emu_smoke.sh` (shell-checkable locally) and
+   made it write a trace file that CI republishes as a check-run annotation, because log
+   archives were unreadable from this environment. The APK installed and the window focused;
+   the run is green.
 
 ## 5. Hello-world (1.7)
 
