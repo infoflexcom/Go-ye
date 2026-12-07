@@ -323,6 +323,182 @@ extension GoYeApi on ApiClient {
     );
   }
 
+  /// Export the unit table (own + below) as CSV or Excel-compatible spreadsheet
+  Future<ApiResponse<dynamic>> dashboardsControllerExport({
+    String? bearerToken,
+  }) {
+    return call<dynamic>((
+      String baseUrl,
+      Map<String, String> headers,
+    ) => ApiRequest(
+      method: 'GET',
+      url: '/dashboards/export',
+      baseUrl: baseUrl,
+      headers: headers,
+      query: null,
+      body: null,
+      expectStatus: 200,
+    ),
+      bearerToken: bearerToken,
+    );
+  }
+
+  /// Every KPI for my unit (own AND including-everything-below), computed from the same rows the lists return
+  Future<ApiResponse<DashboardModel>> dashboardsControllerMe({
+    String? bearerToken,
+  }) {
+    return call<DashboardModel>((
+      String baseUrl,
+      Map<String, String> headers,
+    ) => ApiRequest(
+      method: 'GET',
+      url: '/dashboards/me',
+      baseUrl: baseUrl,
+      headers: headers,
+      query: null,
+      body: null,
+      expectStatus: 200,
+    ),
+      bearerToken: bearerToken,
+      decode: (json) => DashboardModel.fromJson(json as Map<String, dynamic>),
+    );
+  }
+
+  /// KPIs for any unit in my scope (tap-to-drill-down)
+  Future<ApiResponse<DashboardModel>> dashboardsControllerUnit({
+    required String id, // path
+    String? bearerToken,
+  }) {
+    return call<DashboardModel>((
+      String baseUrl,
+      Map<String, String> headers,
+    ) => ApiRequest(
+      method: 'GET',
+      url: '/dashboards/unit/$id',
+      baseUrl: baseUrl,
+      headers: headers,
+      query: null,
+      body: null,
+      expectStatus: 200,
+    ),
+      bearerToken: bearerToken,
+      decode: (json) => DashboardModel.fromJson(json as Map<String, dynamic>),
+    );
+  }
+
+  /// One row per child unit, with totals — what a drill-down table shows
+  Future<ApiResponse<List<UnitRollupModel>>> dashboardsControllerChildren({
+    required String id, // path
+    String? bearerToken,
+  }) {
+    return call<List<UnitRollupModel>>((
+      String baseUrl,
+      Map<String, String> headers,
+    ) => ApiRequest(
+      method: 'GET',
+      url: '/dashboards/unit/$id/children',
+      baseUrl: baseUrl,
+      headers: headers,
+      query: null,
+      body: null,
+      expectStatus: 200,
+    ),
+      bearerToken: bearerToken,
+      decode: (json) => UnitRollupModel.listFromJson(json),
+    );
+  }
+
+  /// Escalate overdue tasks one step (worker > pastor > area leader). Idempotent; accepts a simulated clock.
+  Future<ApiResponse<Map<String, dynamic>>> followupControllerEscalate({
+    required EscalateDto body,
+    String? bearerToken,
+  }) {
+    return call<Map<String, dynamic>>((
+      String baseUrl,
+      Map<String, String> headers,
+    ) => ApiRequest(
+      method: 'POST',
+      url: '/followup/escalate',
+      baseUrl: baseUrl,
+      headers: headers,
+      query: null,
+      body: body.toJson(),
+      expectStatus: 200,
+    ),
+      bearerToken: bearerToken,
+    );
+  }
+
+  /// Due today, overdue, done this week, completion rate
+  Future<ApiResponse<FollowupSummaryModel>> followupControllerSummary({
+    String? bearerToken,
+  }) {
+    return call<FollowupSummaryModel>((
+      String baseUrl,
+      Map<String, String> headers,
+    ) => ApiRequest(
+      method: 'GET',
+      url: '/followup/summary',
+      baseUrl: baseUrl,
+      headers: headers,
+      query: null,
+      body: null,
+      expectStatus: 200,
+    ),
+      bearerToken: bearerToken,
+      decode: (json) => FollowupSummaryModel.fromJson(json as Map<String, dynamic>),
+    );
+  }
+
+  /// Today's tasks (or overdue / all) in my scope
+  Future<ApiResponse<List<FollowupTaskModel>>> followupControllerTasks({
+    String? scope, // query
+    String? assignee, // query
+    String? bearerToken,
+  }) {
+    return call<List<FollowupTaskModel>>((
+      String baseUrl,
+      Map<String, String> headers,
+    ) => ApiRequest(
+      method: 'GET',
+      url: '/followup/tasks',
+      baseUrl: baseUrl,
+      headers: headers,
+      query: buildQuery(<String, String?>{
+        'scope': scope?.toString(),
+        'assignee': assignee?.toString(),
+      }),
+      body: null,
+      expectStatus: 200,
+    ),
+      bearerToken: bearerToken,
+      decode: (json) => FollowupTaskModel.listFromJson(json),
+    );
+  }
+
+  /// Mark a reminder DONE with an outcome note
+  Future<ApiResponse<FollowupTaskModel>> followupControllerComplete({
+    required String id, // path
+    required CompleteTaskDto body,
+    String? bearerToken,
+  }) {
+    return call<FollowupTaskModel>((
+      String baseUrl,
+      Map<String, String> headers,
+    ) => ApiRequest(
+      method: 'POST',
+      url: '/followup/tasks/$id/complete',
+      baseUrl: baseUrl,
+      headers: headers,
+      query: null,
+      body: body.toJson(),
+      expectStatus: 200,
+    ),
+      bearerToken: bearerToken,
+      decode: (json) => FollowupTaskModel.fromJson(json as Map<String, dynamic>),
+    );
+  }
+
   /// Liveness + database reachability. No PII, no secrets.
   Future<ApiResponse<HealthModel>> healthControllerHealth({
     String? bearerToken,
@@ -396,6 +572,50 @@ extension GoYeApi on ApiClient {
     );
   }
 
+  /// Export my visible member register as CSV
+  Future<ApiResponse<dynamic>> membersControllerExportCsv({
+    String? unitId, // query
+    String? bearerToken,
+  }) {
+    return call<dynamic>((
+      String baseUrl,
+      Map<String, String> headers,
+    ) => ApiRequest(
+      method: 'GET',
+      url: '/members/export/csv',
+      baseUrl: baseUrl,
+      headers: headers,
+      query: buildQuery(<String, String?>{
+        'unitId': unitId?.toString(),
+      }),
+      body: null,
+      expectStatus: 200,
+    ),
+      bearerToken: bearerToken,
+    );
+  }
+
+  /// Import members from a CSV (Excel: "Save as CSV"). Rows are validated individually; duplicate phones are warnings.
+  Future<ApiResponse<ImportMembersResultModel>> membersControllerImportMembers({
+    String? bearerToken,
+  }) {
+    return call<ImportMembersResultModel>((
+      String baseUrl,
+      Map<String, String> headers,
+    ) => ApiRequest(
+      method: 'POST',
+      url: '/members/import',
+      baseUrl: baseUrl,
+      headers: headers,
+      query: null,
+      body: null,
+      expectStatus: 200,
+    ),
+      bearerToken: bearerToken,
+      decode: (json) => ImportMembersResultModel.fromJson(json as Map<String, dynamic>),
+    );
+  }
+
   /// One member
   Future<ApiResponse<MemberModel>> membersControllerGet({
     required String id, // path
@@ -462,7 +682,7 @@ extension GoYeApi on ApiClient {
     );
   }
 
-  /// Create a unit (Admin). Parent must be exactly one level above.
+  /// Create a unit: Admin anywhere, or a leader directly beneath the unit they lead. The parent must be exactly one level above.
   Future<ApiResponse<OrgUnitModel>> orgUnitsControllerCreate({
     required CreateOrgUnitDto body,
     String? bearerToken,
@@ -506,7 +726,7 @@ extension GoYeApi on ApiClient {
     );
   }
 
-  /// Rename / re-detail a unit (Admin)
+  /// Rename / re-detail a unit (Admin, or the leader of that unit)
   Future<ApiResponse<OrgUnitModel>> orgUnitsControllerUpdate({
     required String id, // path
     required UpdateOrgUnitDto body,
@@ -658,6 +878,204 @@ extension GoYeApi on ApiClient {
     ),
       bearerToken: bearerToken,
       decode: (json) => VerifyCacheModel.fromJson(json as Map<String, dynamic>),
+    );
+  }
+
+  /// Open a shared tract (public) — records the open for analytics
+  Future<ApiResponse<TractModel>> publicTractsControllerOpen({
+    required String token, // path
+    String? bearerToken,
+  }) {
+    return call<TractModel>((
+      String baseUrl,
+      Map<String, String> headers,
+    ) => ApiRequest(
+      method: 'GET',
+      url: '/t/$token',
+      baseUrl: baseUrl,
+      headers: headers,
+      query: null,
+      body: null,
+      expectStatus: 200,
+    ),
+      bearerToken: bearerToken,
+      decode: (json) => TractModel.fromJson(json as Map<String, dynamic>),
+    );
+  }
+
+  /// Published tract library, optionally by language
+  Future<ApiResponse<List<TractModel>>> tractsControllerList({
+    String? language, // query
+    String? bearerToken,
+  }) {
+    return call<List<TractModel>>((
+      String baseUrl,
+      Map<String, String> headers,
+    ) => ApiRequest(
+      method: 'GET',
+      url: '/tracts',
+      baseUrl: baseUrl,
+      headers: headers,
+      query: buildQuery(<String, String?>{
+        'language': language?.toString(),
+      }),
+      body: null,
+      expectStatus: 200,
+    ),
+      bearerToken: bearerToken,
+      decode: (json) => TractModel.listFromJson(json),
+    );
+  }
+
+  /// Upload a tract (Admin CMS)
+  Future<ApiResponse<TractModel>> tractsControllerCreate({
+    required CreateTractDto body,
+    String? bearerToken,
+  }) {
+    return call<TractModel>((
+      String baseUrl,
+      Map<String, String> headers,
+    ) => ApiRequest(
+      method: 'POST',
+      url: '/tracts',
+      baseUrl: baseUrl,
+      headers: headers,
+      query: null,
+      body: body.toJson(),
+      expectStatus: 201,
+    ),
+      bearerToken: bearerToken,
+      decode: (json) => TractModel.fromJson(json as Map<String, dynamic>),
+    );
+  }
+
+  /// CMS view: every tract, drafts included (Admin)
+  Future<ApiResponse<List<TractModel>>> tractsControllerListAll({
+    String? bearerToken,
+  }) {
+    return call<List<TractModel>>((
+      String baseUrl,
+      Map<String, String> headers,
+    ) => ApiRequest(
+      method: 'GET',
+      url: '/tracts/admin',
+      baseUrl: baseUrl,
+      headers: headers,
+      query: null,
+      body: null,
+      expectStatus: 200,
+    ),
+      bearerToken: bearerToken,
+      decode: (json) => TractModel.listFromJson(json),
+    );
+  }
+
+  /// Shares vs opens, per channel and per tract
+  Future<ApiResponse<TractAnalyticsModel>> tractsControllerAnalytics({
+    String? bearerToken,
+  }) {
+    return call<TractAnalyticsModel>((
+      String baseUrl,
+      Map<String, String> headers,
+    ) => ApiRequest(
+      method: 'GET',
+      url: '/tracts/analytics',
+      baseUrl: baseUrl,
+      headers: headers,
+      query: null,
+      body: null,
+      expectStatus: 200,
+    ),
+      bearerToken: bearerToken,
+      decode: (json) => TractAnalyticsModel.fromJson(json as Map<String, dynamic>),
+    );
+  }
+
+  /// Shares made in my subtree, with open counts
+  Future<ApiResponse<List<TractShareModel>>> tractsControllerShares({
+    String? bearerToken,
+  }) {
+    return call<List<TractShareModel>>((
+      String baseUrl,
+      Map<String, String> headers,
+    ) => ApiRequest(
+      method: 'GET',
+      url: '/tracts/shares',
+      baseUrl: baseUrl,
+      headers: headers,
+      query: null,
+      body: null,
+      expectStatus: 200,
+    ),
+      bearerToken: bearerToken,
+      decode: (json) => TractShareModel.listFromJson(json),
+    );
+  }
+
+  /// One tract
+  Future<ApiResponse<TractModel>> tractsControllerGet({
+    required String id, // path
+    String? bearerToken,
+  }) {
+    return call<TractModel>((
+      String baseUrl,
+      Map<String, String> headers,
+    ) => ApiRequest(
+      method: 'GET',
+      url: '/tracts/$id',
+      baseUrl: baseUrl,
+      headers: headers,
+      query: null,
+      body: null,
+      expectStatus: 200,
+    ),
+      bearerToken: bearerToken,
+      decode: (json) => TractModel.fromJson(json as Map<String, dynamic>),
+    );
+  }
+
+  /// Publish or unpublish a tract (Admin)
+  Future<ApiResponse<TractModel>> tractsControllerPublish({
+    required String id, // path
+    String? bearerToken,
+  }) {
+    return call<TractModel>((
+      String baseUrl,
+      Map<String, String> headers,
+    ) => ApiRequest(
+      method: 'POST',
+      url: '/tracts/$id/publish',
+      baseUrl: baseUrl,
+      headers: headers,
+      query: null,
+      body: null,
+      expectStatus: 200,
+    ),
+      bearerToken: bearerToken,
+      decode: (json) => TractModel.fromJson(json as Map<String, dynamic>),
+    );
+  }
+
+  /// Create a trackable WhatsApp/SMS link
+  Future<ApiResponse<TractShareModel>> tractsControllerShare({
+    required String id, // path
+    required ShareTractDto body,
+    String? bearerToken,
+  }) {
+    return call<TractShareModel>((
+      String baseUrl,
+      Map<String, String> headers,
+    ) => ApiRequest(
+      method: 'POST',
+      url: '/tracts/$id/share',
+      baseUrl: baseUrl,
+      headers: headers,
+      query: null,
+      body: body.toJson(),
+      expectStatus: 201,
+    ),
+      bearerToken: bearerToken,
+      decode: (json) => TractShareModel.fromJson(json as Map<String, dynamic>),
     );
   }
 

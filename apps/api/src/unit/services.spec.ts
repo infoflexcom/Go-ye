@@ -194,8 +194,9 @@ describe('MembersService', () => {
       orgUnitId: USER.orgUnitId,
     } as any);
 
-    // The warning travels with the created row: the clerk sees it, the write stands.
-    expect(JSON.stringify(created)).toMatch(/already has this phone/i);
+    // The warning travels with the created row as the id of the member who
+    // already has that number: the clerk sees it, the write stands.
+    expect(created.duplicate_phone_of).toBe('existing');
   });
 
   it('does not query for duplicates when no phone was given', async () => {

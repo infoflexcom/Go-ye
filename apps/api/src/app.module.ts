@@ -4,11 +4,14 @@ import { ThrottlerModule } from '@nestjs/throttler';
 import { AdminModule } from './admin/admin.module';
 import { AuthModule } from './auth/auth.module';
 import { ConvertsModule } from './converts/converts.module';
+import { DashboardsModule } from './dashboards/dashboards.module';
+import { FollowupModule } from './followup/followup.module';
 import { DbModule } from './db/db.module';
 import { HealthController } from './health/health.controller';
 import { MembersModule } from './members/members.module';
 import { OrgUnitsModule } from './org-units/org-units.module';
 import { StatsModule } from './stats/stats.module';
+import { TractsModule } from './tracts/tracts.module';
 import { UsersModule } from './users/users.module';
 
 @Module({
@@ -24,6 +27,9 @@ import { UsersModule } from './users/users.module';
     MembersModule,
     StatsModule,
     AdminModule,
+    DashboardsModule,
+    FollowupModule,
+    TractsModule,
   ],
   controllers: [HealthController],
 })

@@ -72,6 +72,15 @@ export class CreateOrgUnitDto {
   @IsOptional()
   @IsString()
   leaderPhone?: string;
+
+  @ApiPropertyOptional({
+    format: 'uuid',
+    description:
+      'The user who leads this unit. Lets the creator hand the new unit to its leader in one step (3.1).',
+  })
+  @IsOptional()
+  @IsUUID()
+  leaderUserId?: string;
 }
 
 export class UpdateOrgUnitDto extends PartialType(CreateOrgUnitDto) {

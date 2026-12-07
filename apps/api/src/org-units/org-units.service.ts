@@ -4,6 +4,7 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { DbService, RequestUser } from '../db/db.service';
+import { forbidden } from '../common/errors';
 import { CreateOrgUnitDto, OrgLevel, UpdateOrgUnitDto } from './org-units.dto';
 
 export interface OrgUnitRow {
@@ -18,6 +19,7 @@ export interface OrgUnitRow {
   lng: number | null;
   leader_name: string | null;
   leader_phone: string | null;
+  leader_user_id: string | null;
   is_active: boolean;
 }
 
@@ -38,6 +40,8 @@ const levelIndex = (level: string): number => LEVELS.indexOf(level as OrgLevel);
  * turns a 400 from Postgres into a message a parish clerk can act on, and stops
  * the write before it touches the transaction.
  */
+const userIsAdmin = (user: RequestUser): boolean => user.role === 'ADMIN';
+
 function assertChildLevel(childLevel: OrgLevel, parentLevel: string): void {
   if (levelIndex(childLevel) !== levelIndex(parentLevel) + 1) {
     throw new BadRequestException(
@@ -49,7 +53,7 @@ function assertChildLevel(childLevel: OrgLevel, parentLevel: string): void {
 
 const SELECT_COLUMNS = `
   id, parent_id, level, name, code, path::text AS path, address, lat, lng,
-  leader_name, leader_phone, is_active
+  leader_name, leader_phone, leader_user_id, is_active
 `;
 
 @Injectable()
@@ -116,7 +120,9 @@ export class OrgUnitsService {
   }
 
   async create(user: RequestUser, dto: CreateOrgUnitDto): Promise<OrgUnitRow> {
-    // Only Admin may create units (spec: hierarchy management is Admin).
+    // Admin anywhere; a leader only directly beneath a unit they lead. Both
+    // checks exist so the failure is a clean 403 rather than a raw RLS error,
+    // and the policy in 008_unit_leaders.sql enforces the same rule underneath.
     return this.db.asUser(user.id, async (c) => {
       if (!dto.parentId && dto.level !== 'country') {
         throw new BadRequestException(
@@ -132,10 +138,23 @@ export class OrgUnitsService {
           throw new BadRequestException('Parent unit not found.');
         assertChildLevel(dto.level, parent.rows[0].level);
       }
+      if (!userIsAdmin(user)) {
+        const ledId = await this.ledUnitId(user.id);
+        if (!ledId) {
+          forbidden('Only Admin, or the leader of a unit, may create a unit.');
+        }
+        if (dto.parentId !== ledId) {
+          forbidden(
+            'You may only create the level directly beneath your own unit.',
+          );
+        }
+      }
+
       const res = await c.query(
         `INSERT INTO org_units
-           (parent_id, level, name, code, address, lat, lng, leader_name, leader_phone)
-         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9)
+           (parent_id, level, name, code, address, lat, lng, leader_name, leader_phone,
+            leader_user_id)
+         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)
          RETURNING ${SELECT_COLUMNS}`,
         [
           dto.parentId ?? null,
@@ -147,6 +166,7 @@ export class OrgUnitsService {
           dto.lng ?? null,
           dto.leaderName ?? null,
           dto.leaderPhone ?? null,
+          dto.leaderUserId ?? null,
         ],
       );
       return res.rows[0] as OrgUnitRow;
@@ -168,7 +188,8 @@ export class OrgUnitsService {
            lng = COALESCE($6, lng),
            leader_name = COALESCE($7, leader_name),
            leader_phone = COALESCE($8, leader_phone),
-           is_active = COALESCE($9, is_active)
+           is_active = COALESCE($9, is_active),
+           leader_user_id = COALESCE($10, leader_user_id)
          WHERE id = $1
          RETURNING ${SELECT_COLUMNS}`,
         [
@@ -181,6 +202,7 @@ export class OrgUnitsService {
           dto.leaderName ?? null,
           dto.leaderPhone ?? null,
           dto.isActive ?? null,
+          dto.leaderUserId ?? null,
         ],
       );
       if (!res.rows[0]) throw new NotFoundException('Org unit not found.');
@@ -238,6 +260,17 @@ export class OrgUnitsService {
         [id, parentId],
       );
       return res.rows[0] as OrgUnitRow;
+    });
+  }
+
+  /** The unit this user leads, if any (see LeaderLookup). */
+  private async ledUnitId(userId: string): Promise<string | null> {
+    return this.db.asSystem(async (c) => {
+      const res = await c.query<{ id: string }>(
+        'SELECT id FROM org_units WHERE leader_user_id = $1 LIMIT 1',
+        [userId],
+      );
+      return res.rows[0]?.id ?? null;
     });
   }
 

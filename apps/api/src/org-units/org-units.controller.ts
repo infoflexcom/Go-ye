@@ -92,9 +92,10 @@ export class OrgUnitsController {
   }
 
   @Post()
-  @Roles('ADMIN')
   @ApiOperation({
-    summary: 'Create a unit (Admin). Parent must be exactly one level above.',
+    summary:
+      'Create a unit: Admin anywhere, or a leader directly beneath the unit they lead. ' +
+      'The parent must be exactly one level above.',
   })
   @ApiCreatedResponse({ type: OrgUnitModel })
   create(
@@ -105,8 +106,9 @@ export class OrgUnitsController {
   }
 
   @Patch(':id')
-  @Roles('ADMIN')
-  @ApiOperation({ summary: 'Rename / re-detail a unit (Admin)' })
+  @ApiOperation({
+    summary: 'Rename / re-detail a unit (Admin, or the leader of that unit)',
+  })
   @ApiOkResponse({ type: OrgUnitModel })
   update(
     @Req() req: AuthedRequest,

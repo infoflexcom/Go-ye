@@ -612,16 +612,19 @@ describe('Hierarchy & access control (real Postgres)', () => {
 
     // only Admin may use the admin drill-down
     await http().get('/admin/summary').set(auth(tokens.countryA)).expect(403);
-    // …and only Admin may create units or users
-    await http()
+    // …and a leader may create only the level directly beneath their own unit
+    // (3.1); a parish has no child level, so this is a level error, not a role
+    // error.
+    const rogue = await http()
       .post('/org-units')
       .set(auth(tokens.countryA))
-      .send({ level: 'parish', name: 'Rogue parish' })
-      .expect(403);
+      .send({ level: 'parish', name: 'Rogue parish' });
+    expect([400, 403]).toContain(rogue.status);
+    // minting an Admin requires being one
     await http()
       .post('/users')
       .set(auth(tokens.countryA))
-      .send({ name: 'Rogue', role: 'ADMIN' })
+      .send({ name: 'Rogue', role: 'ADMIN', phone: '+2340000000999' })
       .expect(403);
   });
 

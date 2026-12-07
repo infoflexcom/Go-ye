@@ -189,6 +189,40 @@ class ChurchSummaryModel {
           .toList();
 }
 
+/// `CompleteTaskDto` from the OpenAPI schema.
+class CompleteTaskDto {
+  final String outcome;
+
+  const CompleteTaskDto({
+    required this.outcome,
+  });
+
+  factory CompleteTaskDto.fromJson(Map<String, dynamic> json) {
+    return CompleteTaskDto(
+      outcome: json['outcome'] as String,
+    );
+  }
+
+  Map<String, dynamic> toJson() {
+    final map = <String, dynamic>{};
+    map['outcome'] = outcome;
+    return map;
+  }
+
+  CompleteTaskDto copyWith({
+    String? outcome,
+  }) {
+    return CompleteTaskDto(
+      outcome: outcome ?? this.outcome,
+    );
+  }
+
+  static List<CompleteTaskDto> listFromJson(dynamic json) =>
+      (json as List<dynamic>? ?? const <dynamic>[])
+          .map((e) => CompleteTaskDto.fromJson(e as Map<String, dynamic>))
+          .toList();
+}
+
 /// `ConvertModel` from the OpenAPI schema.
 class ConvertModel {
   final String id;
@@ -762,6 +796,7 @@ class CreateOrgUnitDto {
   final double? lng;
   final String? leaderName;
   final String? leaderPhone;
+  final String? leaderUserId;
 
   const CreateOrgUnitDto({
     required this.level,
@@ -773,6 +808,7 @@ class CreateOrgUnitDto {
     this.lng,
     this.leaderName,
     this.leaderPhone,
+    this.leaderUserId,
   });
 
   factory CreateOrgUnitDto.fromJson(Map<String, dynamic> json) {
@@ -786,6 +822,7 @@ class CreateOrgUnitDto {
       lng: (json['lng'] as num?)?.toDouble(),
       leaderName: (json['leaderName'] ?? json['leader_name']) as String?,
       leaderPhone: (json['leaderPhone'] ?? json['leader_phone']) as String?,
+      leaderUserId: (json['leaderUserId'] ?? json['leader_user_id']) as String?,
     );
   }
 
@@ -813,6 +850,7 @@ class CreateOrgUnitDto {
     double? lng,
     String? leaderName,
     String? leaderPhone,
+    String? leaderUserId,
   }) {
     return CreateOrgUnitDto(
       level: level ?? this.level,
@@ -824,12 +862,83 @@ class CreateOrgUnitDto {
       lng: lng ?? this.lng,
       leaderName: leaderName ?? this.leaderName,
       leaderPhone: leaderPhone ?? this.leaderPhone,
+      leaderUserId: leaderUserId ?? this.leaderUserId,
     );
   }
 
   static List<CreateOrgUnitDto> listFromJson(dynamic json) =>
       (json as List<dynamic>? ?? const <dynamic>[])
           .map((e) => CreateOrgUnitDto.fromJson(e as Map<String, dynamic>))
+          .toList();
+}
+
+/// `CreateTractDto` from the OpenAPI schema.
+class CreateTractDto {
+  final String title;
+  final String language;
+  final String kind;
+  final String? body;
+  final String? mediaUrl;
+  final String? thumbnailUrl;
+  final bool? isPublished;
+
+  const CreateTractDto({
+    required this.title,
+    required this.language,
+    required this.kind,
+    this.body,
+    this.mediaUrl,
+    this.thumbnailUrl,
+    this.isPublished,
+  });
+
+  factory CreateTractDto.fromJson(Map<String, dynamic> json) {
+    return CreateTractDto(
+      title: json['title'] as String,
+      language: json['language'] as String,
+      kind: json['kind'] as String,
+      body: json['body'] as String?,
+      mediaUrl: json['mediaUrl'] as String?,
+      thumbnailUrl: json['thumbnailUrl'] as String?,
+      isPublished: json['isPublished'] as bool?,
+    );
+  }
+
+  Map<String, dynamic> toJson() {
+    final map = <String, dynamic>{};
+    map['title'] = title;
+    map['language'] = language;
+    map['kind'] = kind;
+    if (body != null) map['body'] = body;
+    if (mediaUrl != null) map['mediaUrl'] = mediaUrl;
+    if (thumbnailUrl != null) map['thumbnailUrl'] = thumbnailUrl;
+    if (isPublished != null) map['isPublished'] = isPublished;
+    return map;
+  }
+
+  CreateTractDto copyWith({
+    String? title,
+    String? language,
+    String? kind,
+    String? body,
+    String? mediaUrl,
+    String? thumbnailUrl,
+    bool? isPublished,
+  }) {
+    return CreateTractDto(
+      title: title ?? this.title,
+      language: language ?? this.language,
+      kind: kind ?? this.kind,
+      body: body ?? this.body,
+      mediaUrl: mediaUrl ?? this.mediaUrl,
+      thumbnailUrl: thumbnailUrl ?? this.thumbnailUrl,
+      isPublished: isPublished ?? this.isPublished,
+    );
+  }
+
+  static List<CreateTractDto> listFromJson(dynamic json) =>
+      (json as List<dynamic>? ?? const <dynamic>[])
+          .map((e) => CreateTractDto.fromJson(e as Map<String, dynamic>))
           .toList();
 }
 
@@ -903,6 +1012,340 @@ class CreateUserDto {
           .toList();
 }
 
+/// `DashboardModel` from the OpenAPI schema.
+class DashboardModel {
+  final String unitId;
+  final String level;
+  final String name;
+  final String path;
+  final int directConverts;
+  final int totalConverts;
+  final int directMembers;
+  final int totalMembers;
+  final List<StageCountModel> byStage;
+  final int contactedWithin24h;
+  final int followupCompletionRate;
+  final int neglectedConverts;
+  final int baptisedPct;
+  final int plantedPct;
+  final int newThisWeek;
+  final int newThisMonth;
+  final int tractsShared;
+
+  const DashboardModel({
+    required this.unitId,
+    required this.level,
+    required this.name,
+    required this.path,
+    required this.directConverts,
+    required this.totalConverts,
+    required this.directMembers,
+    required this.totalMembers,
+    required this.byStage,
+    required this.contactedWithin24h,
+    required this.followupCompletionRate,
+    required this.neglectedConverts,
+    required this.baptisedPct,
+    required this.plantedPct,
+    required this.newThisWeek,
+    required this.newThisMonth,
+    required this.tractsShared,
+  });
+
+  factory DashboardModel.fromJson(Map<String, dynamic> json) {
+    return DashboardModel(
+      unitId: json['unitId'] as String,
+      level: json['level'] as String,
+      name: json['name'] as String,
+      path: json['path'] as String,
+      directConverts: (json['directConverts'] as num).toInt(),
+      totalConverts: (json['totalConverts'] as num).toInt(),
+      directMembers: (json['directMembers'] as num).toInt(),
+      totalMembers: (json['totalMembers'] as num).toInt(),
+      byStage: (json['byStage'] as List<dynamic>).map((e) => StageCountModel.fromJson(e as Map<String, dynamic>)).toList(),
+      contactedWithin24h: (json['contactedWithin24h'] as num).toInt(),
+      followupCompletionRate: (json['followupCompletionRate'] as num).toInt(),
+      neglectedConverts: (json['neglectedConverts'] as num).toInt(),
+      baptisedPct: (json['baptisedPct'] as num).toInt(),
+      plantedPct: (json['plantedPct'] as num).toInt(),
+      newThisWeek: (json['newThisWeek'] as num).toInt(),
+      newThisMonth: (json['newThisMonth'] as num).toInt(),
+      tractsShared: (json['tractsShared'] as num).toInt(),
+    );
+  }
+
+  Map<String, dynamic> toJson() {
+    final map = <String, dynamic>{};
+    map['unitId'] = unitId;
+    map['level'] = level;
+    map['name'] = name;
+    map['path'] = path;
+    map['directConverts'] = directConverts;
+    map['totalConverts'] = totalConverts;
+    map['directMembers'] = directMembers;
+    map['totalMembers'] = totalMembers;
+    map['byStage'] = byStage.map((e) => e.toJson()).toList();
+    map['contactedWithin24h'] = contactedWithin24h;
+    map['followupCompletionRate'] = followupCompletionRate;
+    map['neglectedConverts'] = neglectedConverts;
+    map['baptisedPct'] = baptisedPct;
+    map['plantedPct'] = plantedPct;
+    map['newThisWeek'] = newThisWeek;
+    map['newThisMonth'] = newThisMonth;
+    map['tractsShared'] = tractsShared;
+    return map;
+  }
+
+  DashboardModel copyWith({
+    String? unitId,
+    String? level,
+    String? name,
+    String? path,
+    int? directConverts,
+    int? totalConverts,
+    int? directMembers,
+    int? totalMembers,
+    List<StageCountModel>? byStage,
+    int? contactedWithin24h,
+    int? followupCompletionRate,
+    int? neglectedConverts,
+    int? baptisedPct,
+    int? plantedPct,
+    int? newThisWeek,
+    int? newThisMonth,
+    int? tractsShared,
+  }) {
+    return DashboardModel(
+      unitId: unitId ?? this.unitId,
+      level: level ?? this.level,
+      name: name ?? this.name,
+      path: path ?? this.path,
+      directConverts: directConverts ?? this.directConverts,
+      totalConverts: totalConverts ?? this.totalConverts,
+      directMembers: directMembers ?? this.directMembers,
+      totalMembers: totalMembers ?? this.totalMembers,
+      byStage: byStage ?? this.byStage,
+      contactedWithin24h: contactedWithin24h ?? this.contactedWithin24h,
+      followupCompletionRate: followupCompletionRate ?? this.followupCompletionRate,
+      neglectedConverts: neglectedConverts ?? this.neglectedConverts,
+      baptisedPct: baptisedPct ?? this.baptisedPct,
+      plantedPct: plantedPct ?? this.plantedPct,
+      newThisWeek: newThisWeek ?? this.newThisWeek,
+      newThisMonth: newThisMonth ?? this.newThisMonth,
+      tractsShared: tractsShared ?? this.tractsShared,
+    );
+  }
+
+  static List<DashboardModel> listFromJson(dynamic json) =>
+      (json as List<dynamic>? ?? const <dynamic>[])
+          .map((e) => DashboardModel.fromJson(e as Map<String, dynamic>))
+          .toList();
+}
+
+/// `EscalateDto` from the OpenAPI schema.
+class EscalateDto {
+  final String? asOf;
+
+  const EscalateDto({
+    this.asOf,
+  });
+
+  factory EscalateDto.fromJson(Map<String, dynamic> json) {
+    return EscalateDto(
+      asOf: json['asOf'] as String?,
+    );
+  }
+
+  Map<String, dynamic> toJson() {
+    final map = <String, dynamic>{};
+    if (asOf != null) map['asOf'] = asOf;
+    return map;
+  }
+
+  EscalateDto copyWith({
+    String? asOf,
+  }) {
+    return EscalateDto(
+      asOf: asOf ?? this.asOf,
+    );
+  }
+
+  static List<EscalateDto> listFromJson(dynamic json) =>
+      (json as List<dynamic>? ?? const <dynamic>[])
+          .map((e) => EscalateDto.fromJson(e as Map<String, dynamic>))
+          .toList();
+}
+
+/// `FollowupSummaryModel` from the OpenAPI schema.
+class FollowupSummaryModel {
+  final int dueToday;
+  final int overdue;
+  final int doneThisWeek;
+  final int completionRate;
+
+  const FollowupSummaryModel({
+    required this.dueToday,
+    required this.overdue,
+    required this.doneThisWeek,
+    required this.completionRate,
+  });
+
+  factory FollowupSummaryModel.fromJson(Map<String, dynamic> json) {
+    return FollowupSummaryModel(
+      dueToday: (json['dueToday'] as num).toInt(),
+      overdue: (json['overdue'] as num).toInt(),
+      doneThisWeek: (json['doneThisWeek'] as num).toInt(),
+      completionRate: (json['completionRate'] as num).toInt(),
+    );
+  }
+
+  Map<String, dynamic> toJson() {
+    final map = <String, dynamic>{};
+    map['dueToday'] = dueToday;
+    map['overdue'] = overdue;
+    map['doneThisWeek'] = doneThisWeek;
+    map['completionRate'] = completionRate;
+    return map;
+  }
+
+  FollowupSummaryModel copyWith({
+    int? dueToday,
+    int? overdue,
+    int? doneThisWeek,
+    int? completionRate,
+  }) {
+    return FollowupSummaryModel(
+      dueToday: dueToday ?? this.dueToday,
+      overdue: overdue ?? this.overdue,
+      doneThisWeek: doneThisWeek ?? this.doneThisWeek,
+      completionRate: completionRate ?? this.completionRate,
+    );
+  }
+
+  static List<FollowupSummaryModel> listFromJson(dynamic json) =>
+      (json as List<dynamic>? ?? const <dynamic>[])
+          .map((e) => FollowupSummaryModel.fromJson(e as Map<String, dynamic>))
+          .toList();
+}
+
+/// `FollowupTaskModel` from the OpenAPI schema.
+class FollowupTaskModel {
+  final String id;
+  final String convertId;
+  final String convertName;
+  final String? convertPhone;
+  final String? assignedUserId;
+  final String? assignedUserName;
+  final String kind;
+  final String dueAt;
+  final String status;
+  final String? outcome;
+  final String? completedAt;
+  final int escalationLevel;
+  final String? escalatedToUserId;
+  final String? orgUnitId;
+  final bool overdue;
+
+  const FollowupTaskModel({
+    required this.id,
+    required this.convertId,
+    required this.convertName,
+    this.convertPhone,
+    this.assignedUserId,
+    this.assignedUserName,
+    required this.kind,
+    required this.dueAt,
+    required this.status,
+    this.outcome,
+    this.completedAt,
+    required this.escalationLevel,
+    this.escalatedToUserId,
+    this.orgUnitId,
+    required this.overdue,
+  });
+
+  factory FollowupTaskModel.fromJson(Map<String, dynamic> json) {
+    return FollowupTaskModel(
+      id: json['id'] as String,
+      convertId: json['convert_id'] as String,
+      convertName: json['convert_name'] as String,
+      convertPhone: json['convert_phone'] as String?,
+      assignedUserId: json['assigned_user_id'] as String?,
+      assignedUserName: json['assigned_user_name'] as String?,
+      kind: json['kind'] as String,
+      dueAt: json['due_at'] as String,
+      status: json['status'] as String,
+      outcome: json['outcome'] as String?,
+      completedAt: json['completed_at'] as String?,
+      escalationLevel: (json['escalation_level'] as num).toInt(),
+      escalatedToUserId: json['escalated_to_user_id'] as String?,
+      orgUnitId: json['org_unit_id'] as String?,
+      overdue: json['overdue'] as bool,
+    );
+  }
+
+  Map<String, dynamic> toJson() {
+    final map = <String, dynamic>{};
+    map['id'] = id;
+    map['convert_id'] = convertId;
+    map['convert_name'] = convertName;
+    if (convertPhone != null) map['convert_phone'] = convertPhone;
+    if (assignedUserId != null) map['assigned_user_id'] = assignedUserId;
+    if (assignedUserName != null) map['assigned_user_name'] = assignedUserName;
+    map['kind'] = kind;
+    map['due_at'] = dueAt;
+    map['status'] = status;
+    if (outcome != null) map['outcome'] = outcome;
+    if (completedAt != null) map['completed_at'] = completedAt;
+    map['escalation_level'] = escalationLevel;
+    if (escalatedToUserId != null) map['escalated_to_user_id'] = escalatedToUserId;
+    if (orgUnitId != null) map['org_unit_id'] = orgUnitId;
+    map['overdue'] = overdue;
+    return map;
+  }
+
+  FollowupTaskModel copyWith({
+    String? id,
+    String? convertId,
+    String? convertName,
+    String? convertPhone,
+    String? assignedUserId,
+    String? assignedUserName,
+    String? kind,
+    String? dueAt,
+    String? status,
+    String? outcome,
+    String? completedAt,
+    int? escalationLevel,
+    String? escalatedToUserId,
+    String? orgUnitId,
+    bool? overdue,
+  }) {
+    return FollowupTaskModel(
+      id: id ?? this.id,
+      convertId: convertId ?? this.convertId,
+      convertName: convertName ?? this.convertName,
+      convertPhone: convertPhone ?? this.convertPhone,
+      assignedUserId: assignedUserId ?? this.assignedUserId,
+      assignedUserName: assignedUserName ?? this.assignedUserName,
+      kind: kind ?? this.kind,
+      dueAt: dueAt ?? this.dueAt,
+      status: status ?? this.status,
+      outcome: outcome ?? this.outcome,
+      completedAt: completedAt ?? this.completedAt,
+      escalationLevel: escalationLevel ?? this.escalationLevel,
+      escalatedToUserId: escalatedToUserId ?? this.escalatedToUserId,
+      orgUnitId: orgUnitId ?? this.orgUnitId,
+      overdue: overdue ?? this.overdue,
+    );
+  }
+
+  static List<FollowupTaskModel> listFromJson(dynamic json) =>
+      (json as List<dynamic>? ?? const <dynamic>[])
+          .map((e) => FollowupTaskModel.fromJson(e as Map<String, dynamic>))
+          .toList();
+}
+
 /// `HealthModel` from the OpenAPI schema.
 class HealthModel {
   final String status;
@@ -964,6 +1407,58 @@ class HealthModel {
   static List<HealthModel> listFromJson(dynamic json) =>
       (json as List<dynamic>? ?? const <dynamic>[])
           .map((e) => HealthModel.fromJson(e as Map<String, dynamic>))
+          .toList();
+}
+
+/// `ImportMembersResultModel` from the OpenAPI schema.
+class ImportMembersResultModel {
+  final double created;
+  final double duplicates;
+  final List<Map<String, dynamic>> rows;
+  final List<Map<String, dynamic>> errors;
+
+  const ImportMembersResultModel({
+    required this.created,
+    required this.duplicates,
+    required this.rows,
+    required this.errors,
+  });
+
+  factory ImportMembersResultModel.fromJson(Map<String, dynamic> json) {
+    return ImportMembersResultModel(
+      created: (json['created'] as num).toDouble(),
+      duplicates: (json['duplicates'] as num).toDouble(),
+      rows: json['rows'] as List<dynamic>,
+      errors: json['errors'] as List<dynamic>,
+    );
+  }
+
+  Map<String, dynamic> toJson() {
+    final map = <String, dynamic>{};
+    map['created'] = created;
+    map['duplicates'] = duplicates;
+    map['rows'] = rows;
+    map['errors'] = errors;
+    return map;
+  }
+
+  ImportMembersResultModel copyWith({
+    double? created,
+    double? duplicates,
+    List<Map<String, dynamic>>? rows,
+    List<Map<String, dynamic>>? errors,
+  }) {
+    return ImportMembersResultModel(
+      created: created ?? this.created,
+      duplicates: duplicates ?? this.duplicates,
+      rows: rows ?? this.rows,
+      errors: errors ?? this.errors,
+    );
+  }
+
+  static List<ImportMembersResultModel> listFromJson(dynamic json) =>
+      (json as List<dynamic>? ?? const <dynamic>[])
+          .map((e) => ImportMembersResultModel.fromJson(e as Map<String, dynamic>))
           .toList();
 }
 
@@ -1218,6 +1713,7 @@ class OrgUnitModel {
   final double? lng;
   final String? leaderName;
   final String? leaderPhone;
+  final String? leaderUserId;
   final bool isActive;
 
   const OrgUnitModel({
@@ -1232,6 +1728,7 @@ class OrgUnitModel {
     this.lng,
     this.leaderName,
     this.leaderPhone,
+    this.leaderUserId,
     required this.isActive,
   });
 
@@ -1248,6 +1745,7 @@ class OrgUnitModel {
       lng: (json['lng'] as num?)?.toDouble(),
       leaderName: json['leader_name'] as String?,
       leaderPhone: json['leader_phone'] as String?,
+      leaderUserId: json['leader_user_id'] as String?,
       isActive: json['is_active'] as bool,
     );
   }
@@ -1265,6 +1763,7 @@ class OrgUnitModel {
     if (lng != null) map['lng'] = lng;
     if (leaderName != null) map['leader_name'] = leaderName;
     if (leaderPhone != null) map['leader_phone'] = leaderPhone;
+    if (leaderUserId != null) map['leader_user_id'] = leaderUserId;
     map['is_active'] = isActive;
     return map;
   }
@@ -1281,6 +1780,7 @@ class OrgUnitModel {
     double? lng,
     String? leaderName,
     String? leaderPhone,
+    String? leaderUserId,
     bool? isActive,
   }) {
     return OrgUnitModel(
@@ -1295,6 +1795,7 @@ class OrgUnitModel {
       lng: lng ?? this.lng,
       leaderName: leaderName ?? this.leaderName,
       leaderPhone: leaderPhone ?? this.leaderPhone,
+      leaderUserId: leaderUserId ?? this.leaderUserId,
       isActive: isActive ?? this.isActive,
     );
   }
@@ -1685,6 +2186,92 @@ class SessionUserModel {
           .toList();
 }
 
+/// `ShareTractDto` from the OpenAPI schema.
+class ShareTractDto {
+  final String channel;
+  final String? orgUnitId;
+  final String? baseUrl;
+
+  const ShareTractDto({
+    required this.channel,
+    this.orgUnitId,
+    this.baseUrl,
+  });
+
+  factory ShareTractDto.fromJson(Map<String, dynamic> json) {
+    return ShareTractDto(
+      channel: json['channel'] as String,
+      orgUnitId: json['orgUnitId'] as String?,
+      baseUrl: json['baseUrl'] as String?,
+    );
+  }
+
+  Map<String, dynamic> toJson() {
+    final map = <String, dynamic>{};
+    map['channel'] = channel;
+    if (orgUnitId != null) map['orgUnitId'] = orgUnitId;
+    if (baseUrl != null) map['baseUrl'] = baseUrl;
+    return map;
+  }
+
+  ShareTractDto copyWith({
+    String? channel,
+    String? orgUnitId,
+    String? baseUrl,
+  }) {
+    return ShareTractDto(
+      channel: channel ?? this.channel,
+      orgUnitId: orgUnitId ?? this.orgUnitId,
+      baseUrl: baseUrl ?? this.baseUrl,
+    );
+  }
+
+  static List<ShareTractDto> listFromJson(dynamic json) =>
+      (json as List<dynamic>? ?? const <dynamic>[])
+          .map((e) => ShareTractDto.fromJson(e as Map<String, dynamic>))
+          .toList();
+}
+
+/// `StageCountModel` from the OpenAPI schema.
+class StageCountModel {
+  final String stage;
+  final int count;
+
+  const StageCountModel({
+    required this.stage,
+    required this.count,
+  });
+
+  factory StageCountModel.fromJson(Map<String, dynamic> json) {
+    return StageCountModel(
+      stage: json['stage'] as String,
+      count: (json['count'] as num).toInt(),
+    );
+  }
+
+  Map<String, dynamic> toJson() {
+    final map = <String, dynamic>{};
+    map['stage'] = stage;
+    map['count'] = count;
+    return map;
+  }
+
+  StageCountModel copyWith({
+    String? stage,
+    int? count,
+  }) {
+    return StageCountModel(
+      stage: stage ?? this.stage,
+      count: count ?? this.count,
+    );
+  }
+
+  static List<StageCountModel> listFromJson(dynamic json) =>
+      (json as List<dynamic>? ?? const <dynamic>[])
+          .map((e) => StageCountModel.fromJson(e as Map<String, dynamic>))
+          .toList();
+}
+
 /// `StageHistoryModel` from the OpenAPI schema.
 class StageHistoryModel {
   final String id;
@@ -1826,6 +2413,408 @@ class TokenPairModel {
   static List<TokenPairModel> listFromJson(dynamic json) =>
       (json as List<dynamic>? ?? const <dynamic>[])
           .map((e) => TokenPairModel.fromJson(e as Map<String, dynamic>))
+          .toList();
+}
+
+/// `TractAnalyticsModel` from the OpenAPI schema.
+class TractAnalyticsModel {
+  final int shares;
+  final int opens;
+  final int openRate;
+  final List<TractChannelStatModel> byChannel;
+  final List<TractStatModel> byTract;
+
+  const TractAnalyticsModel({
+    required this.shares,
+    required this.opens,
+    required this.openRate,
+    required this.byChannel,
+    required this.byTract,
+  });
+
+  factory TractAnalyticsModel.fromJson(Map<String, dynamic> json) {
+    return TractAnalyticsModel(
+      shares: (json['shares'] as num).toInt(),
+      opens: (json['opens'] as num).toInt(),
+      openRate: (json['openRate'] as num).toInt(),
+      byChannel: (json['byChannel'] as List<dynamic>).map((e) => TractChannelStatModel.fromJson(e as Map<String, dynamic>)).toList(),
+      byTract: (json['byTract'] as List<dynamic>).map((e) => TractStatModel.fromJson(e as Map<String, dynamic>)).toList(),
+    );
+  }
+
+  Map<String, dynamic> toJson() {
+    final map = <String, dynamic>{};
+    map['shares'] = shares;
+    map['opens'] = opens;
+    map['openRate'] = openRate;
+    map['byChannel'] = byChannel.map((e) => e.toJson()).toList();
+    map['byTract'] = byTract.map((e) => e.toJson()).toList();
+    return map;
+  }
+
+  TractAnalyticsModel copyWith({
+    int? shares,
+    int? opens,
+    int? openRate,
+    List<TractChannelStatModel>? byChannel,
+    List<TractStatModel>? byTract,
+  }) {
+    return TractAnalyticsModel(
+      shares: shares ?? this.shares,
+      opens: opens ?? this.opens,
+      openRate: openRate ?? this.openRate,
+      byChannel: byChannel ?? this.byChannel,
+      byTract: byTract ?? this.byTract,
+    );
+  }
+
+  static List<TractAnalyticsModel> listFromJson(dynamic json) =>
+      (json as List<dynamic>? ?? const <dynamic>[])
+          .map((e) => TractAnalyticsModel.fromJson(e as Map<String, dynamic>))
+          .toList();
+}
+
+/// `TractChannelStatModel` from the OpenAPI schema.
+class TractChannelStatModel {
+  final String channel;
+  final int shares;
+  final int opens;
+
+  const TractChannelStatModel({
+    required this.channel,
+    required this.shares,
+    required this.opens,
+  });
+
+  factory TractChannelStatModel.fromJson(Map<String, dynamic> json) {
+    return TractChannelStatModel(
+      channel: json['channel'] as String,
+      shares: (json['shares'] as num).toInt(),
+      opens: (json['opens'] as num).toInt(),
+    );
+  }
+
+  Map<String, dynamic> toJson() {
+    final map = <String, dynamic>{};
+    map['channel'] = channel;
+    map['shares'] = shares;
+    map['opens'] = opens;
+    return map;
+  }
+
+  TractChannelStatModel copyWith({
+    String? channel,
+    int? shares,
+    int? opens,
+  }) {
+    return TractChannelStatModel(
+      channel: channel ?? this.channel,
+      shares: shares ?? this.shares,
+      opens: opens ?? this.opens,
+    );
+  }
+
+  static List<TractChannelStatModel> listFromJson(dynamic json) =>
+      (json as List<dynamic>? ?? const <dynamic>[])
+          .map((e) => TractChannelStatModel.fromJson(e as Map<String, dynamic>))
+          .toList();
+}
+
+/// `TractModel` from the OpenAPI schema.
+class TractModel {
+  final String id;
+  final String title;
+  final String language;
+  final String kind;
+  final String? body;
+  final String? mediaUrl;
+  final String? thumbnailUrl;
+  final bool isPublished;
+  final String createdAt;
+  final String updatedAt;
+
+  const TractModel({
+    required this.id,
+    required this.title,
+    required this.language,
+    required this.kind,
+    this.body,
+    this.mediaUrl,
+    this.thumbnailUrl,
+    required this.isPublished,
+    required this.createdAt,
+    required this.updatedAt,
+  });
+
+  factory TractModel.fromJson(Map<String, dynamic> json) {
+    return TractModel(
+      id: json['id'] as String,
+      title: json['title'] as String,
+      language: json['language'] as String,
+      kind: json['kind'] as String,
+      body: json['body'] as String?,
+      mediaUrl: json['media_url'] as String?,
+      thumbnailUrl: json['thumbnail_url'] as String?,
+      isPublished: json['is_published'] as bool,
+      createdAt: json['created_at'] as String,
+      updatedAt: json['updated_at'] as String,
+    );
+  }
+
+  Map<String, dynamic> toJson() {
+    final map = <String, dynamic>{};
+    map['id'] = id;
+    map['title'] = title;
+    map['language'] = language;
+    map['kind'] = kind;
+    if (body != null) map['body'] = body;
+    if (mediaUrl != null) map['media_url'] = mediaUrl;
+    if (thumbnailUrl != null) map['thumbnail_url'] = thumbnailUrl;
+    map['is_published'] = isPublished;
+    map['created_at'] = createdAt;
+    map['updated_at'] = updatedAt;
+    return map;
+  }
+
+  TractModel copyWith({
+    String? id,
+    String? title,
+    String? language,
+    String? kind,
+    String? body,
+    String? mediaUrl,
+    String? thumbnailUrl,
+    bool? isPublished,
+    String? createdAt,
+    String? updatedAt,
+  }) {
+    return TractModel(
+      id: id ?? this.id,
+      title: title ?? this.title,
+      language: language ?? this.language,
+      kind: kind ?? this.kind,
+      body: body ?? this.body,
+      mediaUrl: mediaUrl ?? this.mediaUrl,
+      thumbnailUrl: thumbnailUrl ?? this.thumbnailUrl,
+      isPublished: isPublished ?? this.isPublished,
+      createdAt: createdAt ?? this.createdAt,
+      updatedAt: updatedAt ?? this.updatedAt,
+    );
+  }
+
+  static List<TractModel> listFromJson(dynamic json) =>
+      (json as List<dynamic>? ?? const <dynamic>[])
+          .map((e) => TractModel.fromJson(e as Map<String, dynamic>))
+          .toList();
+}
+
+/// `TractShareModel` from the OpenAPI schema.
+class TractShareModel {
+  final String id;
+  final String tractId;
+  final String tractTitle;
+  final String channel;
+  final String trackableLink;
+  final String shareToken;
+  final int opens;
+  final String orgUnitId;
+  final String createdAt;
+
+  const TractShareModel({
+    required this.id,
+    required this.tractId,
+    required this.tractTitle,
+    required this.channel,
+    required this.trackableLink,
+    required this.shareToken,
+    required this.opens,
+    required this.orgUnitId,
+    required this.createdAt,
+  });
+
+  factory TractShareModel.fromJson(Map<String, dynamic> json) {
+    return TractShareModel(
+      id: json['id'] as String,
+      tractId: json['tract_id'] as String,
+      tractTitle: json['tract_title'] as String,
+      channel: json['channel'] as String,
+      trackableLink: json['trackable_link'] as String,
+      shareToken: json['share_token'] as String,
+      opens: (json['opens'] as num).toInt(),
+      orgUnitId: json['org_unit_id'] as String,
+      createdAt: json['created_at'] as String,
+    );
+  }
+
+  Map<String, dynamic> toJson() {
+    final map = <String, dynamic>{};
+    map['id'] = id;
+    map['tract_id'] = tractId;
+    map['tract_title'] = tractTitle;
+    map['channel'] = channel;
+    map['trackable_link'] = trackableLink;
+    map['share_token'] = shareToken;
+    map['opens'] = opens;
+    map['org_unit_id'] = orgUnitId;
+    map['created_at'] = createdAt;
+    return map;
+  }
+
+  TractShareModel copyWith({
+    String? id,
+    String? tractId,
+    String? tractTitle,
+    String? channel,
+    String? trackableLink,
+    String? shareToken,
+    int? opens,
+    String? orgUnitId,
+    String? createdAt,
+  }) {
+    return TractShareModel(
+      id: id ?? this.id,
+      tractId: tractId ?? this.tractId,
+      tractTitle: tractTitle ?? this.tractTitle,
+      channel: channel ?? this.channel,
+      trackableLink: trackableLink ?? this.trackableLink,
+      shareToken: shareToken ?? this.shareToken,
+      opens: opens ?? this.opens,
+      orgUnitId: orgUnitId ?? this.orgUnitId,
+      createdAt: createdAt ?? this.createdAt,
+    );
+  }
+
+  static List<TractShareModel> listFromJson(dynamic json) =>
+      (json as List<dynamic>? ?? const <dynamic>[])
+          .map((e) => TractShareModel.fromJson(e as Map<String, dynamic>))
+          .toList();
+}
+
+/// `TractStatModel` from the OpenAPI schema.
+class TractStatModel {
+  final String tractId;
+  final String title;
+  final int shares;
+  final int opens;
+
+  const TractStatModel({
+    required this.tractId,
+    required this.title,
+    required this.shares,
+    required this.opens,
+  });
+
+  factory TractStatModel.fromJson(Map<String, dynamic> json) {
+    return TractStatModel(
+      tractId: json['tractId'] as String,
+      title: json['title'] as String,
+      shares: (json['shares'] as num).toInt(),
+      opens: (json['opens'] as num).toInt(),
+    );
+  }
+
+  Map<String, dynamic> toJson() {
+    final map = <String, dynamic>{};
+    map['tractId'] = tractId;
+    map['title'] = title;
+    map['shares'] = shares;
+    map['opens'] = opens;
+    return map;
+  }
+
+  TractStatModel copyWith({
+    String? tractId,
+    String? title,
+    int? shares,
+    int? opens,
+  }) {
+    return TractStatModel(
+      tractId: tractId ?? this.tractId,
+      title: title ?? this.title,
+      shares: shares ?? this.shares,
+      opens: opens ?? this.opens,
+    );
+  }
+
+  static List<TractStatModel> listFromJson(dynamic json) =>
+      (json as List<dynamic>? ?? const <dynamic>[])
+          .map((e) => TractStatModel.fromJson(e as Map<String, dynamic>))
+          .toList();
+}
+
+/// `UnitRollupModel` from the OpenAPI schema.
+class UnitRollupModel {
+  final String unitId;
+  final String name;
+  final String level;
+  final String path;
+  final int directConverts;
+  final int totalConverts;
+  final int directMembers;
+  final int totalMembers;
+
+  const UnitRollupModel({
+    required this.unitId,
+    required this.name,
+    required this.level,
+    required this.path,
+    required this.directConverts,
+    required this.totalConverts,
+    required this.directMembers,
+    required this.totalMembers,
+  });
+
+  factory UnitRollupModel.fromJson(Map<String, dynamic> json) {
+    return UnitRollupModel(
+      unitId: json['unitId'] as String,
+      name: json['name'] as String,
+      level: json['level'] as String,
+      path: json['path'] as String,
+      directConverts: (json['directConverts'] as num).toInt(),
+      totalConverts: (json['totalConverts'] as num).toInt(),
+      directMembers: (json['directMembers'] as num).toInt(),
+      totalMembers: (json['totalMembers'] as num).toInt(),
+    );
+  }
+
+  Map<String, dynamic> toJson() {
+    final map = <String, dynamic>{};
+    map['unitId'] = unitId;
+    map['name'] = name;
+    map['level'] = level;
+    map['path'] = path;
+    map['directConverts'] = directConverts;
+    map['totalConverts'] = totalConverts;
+    map['directMembers'] = directMembers;
+    map['totalMembers'] = totalMembers;
+    return map;
+  }
+
+  UnitRollupModel copyWith({
+    String? unitId,
+    String? name,
+    String? level,
+    String? path,
+    int? directConverts,
+    int? totalConverts,
+    int? directMembers,
+    int? totalMembers,
+  }) {
+    return UnitRollupModel(
+      unitId: unitId ?? this.unitId,
+      name: name ?? this.name,
+      level: level ?? this.level,
+      path: path ?? this.path,
+      directConverts: directConverts ?? this.directConverts,
+      totalConverts: totalConverts ?? this.totalConverts,
+      directMembers: directMembers ?? this.directMembers,
+      totalMembers: totalMembers ?? this.totalMembers,
+    );
+  }
+
+  static List<UnitRollupModel> listFromJson(dynamic json) =>
+      (json as List<dynamic>? ?? const <dynamic>[])
+          .map((e) => UnitRollupModel.fromJson(e as Map<String, dynamic>))
           .toList();
 }
 
@@ -2133,6 +3122,7 @@ class UpdateOrgUnitDto {
   final double? lng;
   final String? leaderName;
   final String? leaderPhone;
+  final String? leaderUserId;
   final bool? isActive;
 
   const UpdateOrgUnitDto({
@@ -2145,6 +3135,7 @@ class UpdateOrgUnitDto {
     this.lng,
     this.leaderName,
     this.leaderPhone,
+    this.leaderUserId,
     this.isActive,
   });
 
@@ -2159,6 +3150,7 @@ class UpdateOrgUnitDto {
       lng: (json['lng'] as num?)?.toDouble(),
       leaderName: (json['leaderName'] ?? json['leader_name']) as String?,
       leaderPhone: (json['leaderPhone'] ?? json['leader_phone']) as String?,
+      leaderUserId: (json['leaderUserId'] ?? json['leader_user_id']) as String?,
       isActive: (json['isActive'] ?? json['is_active']) as bool?,
     );
   }
@@ -2186,6 +3178,7 @@ class UpdateOrgUnitDto {
     double? lng,
     String? leaderName,
     String? leaderPhone,
+    String? leaderUserId,
     bool? isActive,
   }) {
     return UpdateOrgUnitDto(
@@ -2198,6 +3191,7 @@ class UpdateOrgUnitDto {
       lng: lng ?? this.lng,
       leaderName: leaderName ?? this.leaderName,
       leaderPhone: leaderPhone ?? this.leaderPhone,
+      leaderUserId: leaderUserId ?? this.leaderUserId,
       isActive: isActive ?? this.isActive,
     );
   }

@@ -4,6 +4,7 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { DbService, RequestUser } from '../db/db.service';
+import { FollowupService } from '../followup/followup.service';
 import {
   CreateConvertDto,
   ListConvertsQuery,
@@ -49,7 +50,12 @@ const selectColumns = (alias: string) => `
 
 @Injectable()
 export class ConvertsService {
-  constructor(private readonly db: DbService) {}
+  constructor(
+    private readonly db: DbService,
+    // Optional so the unit tests can construct the service without a follow-up
+    // module; the running app always injects it (see ConvertsModule).
+    private readonly followup?: FollowupService,
+  ) {}
 
   async list(user: RequestUser, query: ListConvertsQuery) {
     const page = Math.max(1, Number(query.page) || 1);
@@ -148,7 +154,20 @@ export class ConvertsService {
           dto.clientUuid ?? null,
         ],
       );
-      return res.rows[0] as ConvertRow;
+      const row = res.rows[0] as ConvertRow;
+      // Module C: the Day 1 / 3 / 7 reminders exist from the moment the convert
+      // does. Scheduled inside the same transaction, so a convert can never be
+      // saved without its follow-up ladder.
+      if (row && this.followup) {
+        await this.followup.scheduleForConvert(
+          row.id,
+          row.owner_org_unit_id,
+          row.assigned_followup_user_id ?? user.id,
+          new Date(row.decision_date),
+          c,
+        );
+      }
+      return row;
     });
   }
 

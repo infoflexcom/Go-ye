@@ -235,12 +235,13 @@ describe('API surface (real Postgres)', () => {
       .expect(200);
     expect(deactivated.body.is_active).toBe(false);
 
-    // a non-Admin cannot manage users
+    // a leader creates accounts only inside the subtree they lead (3.1), and may
+    // never mint an Admin
     await http()
       .post('/users')
       .set(auth(area))
-      .send({ name: 'Nope', role: 'SOUL_WINNER' })
-      .expect(403);
+      .send({ name: 'Nope', role: 'ADMIN' })
+      .expect(400);
   });
 
   it('Admin can reset a password and a weak one is refused', async () => {
@@ -314,7 +315,9 @@ describe('API surface (real Postgres)', () => {
       .set(auth(parish))
       .send(body)
       .expect(201);
-    expect(JSON.stringify(second.body)).toMatch(/already has this phone/i);
+    // The duplicate is reported as data (the id of the existing member), which
+    // the client turns into "already registered" — see ASSUMPTIONS A-18.
+    expect(second.body.duplicate_phone_of).toBeTruthy();
   });
 
   // ---------------------------------------------------------------- converts

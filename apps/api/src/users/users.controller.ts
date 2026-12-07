@@ -61,8 +61,10 @@ export class UsersController {
   }
 
   @Post()
-  @Roles('ADMIN')
-  @ApiOperation({ summary: 'Create a user (Admin)' })
+  @ApiOperation({
+    summary:
+      'Create a user: Admin anywhere, or a leader inside the subtree they lead (3.1 hands a new unit to its leader)',
+  })
   @ApiCreatedResponse({ type: UserModel })
   create(
     @Req() req: AuthedRequest,
@@ -72,9 +74,9 @@ export class UsersController {
   }
 
   @Patch(':id')
-  @Roles('ADMIN')
   @ApiOperation({
-    summary: 'Update a user, deactivate, or reset password (Admin)',
+    summary:
+      'Update a user, deactivate, or reset password (Admin, or the leader of the subtree the user belongs to)',
   })
   @ApiOkResponse({ type: UserModel })
   update(

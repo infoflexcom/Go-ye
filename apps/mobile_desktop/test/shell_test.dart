@@ -201,5 +201,10 @@ void main() {
     expect(GoYeLanguage.fromApiCode('fr'), GoYeLanguage.fr);
     expect(GoYeLanguage.fromApiCode(null), GoYeLanguage.en);
     expect(GoYeLanguage.pcm.apiCode, 'Pidgin');
+    // Only English and French have framework translations; the others fall back
+    // for Material strings while our own table still renders their words.
+    expect(GoYeLanguage.fr.materialLocaleTag, 'fr');
+    expect(GoYeLanguage.yo.materialLocaleTag, 'en');
+    expect(GoYeLanguage.ig.tag, 'ig');
   });
 }

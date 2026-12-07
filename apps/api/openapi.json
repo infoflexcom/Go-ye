@@ -207,7 +207,7 @@
       },
       "post": {
         "operationId": "OrgUnitsController_create",
-        "summary": "Create a unit (Admin). Parent must be exactly one level above.",
+        "summary": "Create a unit: Admin anywhere, or a leader directly beneath the unit they lead. The parent must be exactly one level above.",
         "parameters": [],
         "requestBody": {
           "required": true,
@@ -278,7 +278,7 @@
       },
       "patch": {
         "operationId": "OrgUnitsController_update",
-        "summary": "Rename / re-detail a unit (Admin)",
+        "summary": "Rename / re-detail a unit (Admin, or the leader of that unit)",
         "parameters": [
           {
             "name": "id",
@@ -924,6 +924,184 @@
         ]
       }
     },
+    "/followup/tasks": {
+      "get": {
+        "operationId": "FollowupController_tasks",
+        "summary": "Today's tasks (or overdue / all) in my scope",
+        "parameters": [
+          {
+            "name": "scope",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "default": "today",
+              "enum": [
+                "today",
+                "overdue",
+                "all"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "name": "assignee",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "default": "any",
+              "enum": [
+                "me",
+                "any"
+              ],
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/FollowupTaskModel"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "followup"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/followup/summary": {
+      "get": {
+        "operationId": "FollowupController_summary",
+        "summary": "Due today, overdue, done this week, completion rate",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FollowupSummaryModel"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "followup"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/followup/tasks/{id}/complete": {
+      "post": {
+        "operationId": "FollowupController_complete",
+        "summary": "Mark a reminder DONE with an outcome note",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CompleteTaskDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FollowupTaskModel"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "followup"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/followup/escalate": {
+      "post": {
+        "operationId": "FollowupController_escalate",
+        "summary": "Escalate overdue tasks one step (worker > pastor > area leader). Idempotent; accepts a simulated clock.",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EscalateDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "escalated": {
+                      "type": "integer",
+                      "example": 2
+                    },
+                    "asOf": {
+                      "type": "string",
+                      "example": "2026-12-15T00:00:00.000Z"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "followup"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
     "/members": {
       "get": {
         "operationId": "MembersController_list",
@@ -1090,6 +1268,91 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/MemberModel"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "members"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/members/export/csv": {
+      "get": {
+        "operationId": "MembersController_exportCsv",
+        "summary": "Export my visible member register as CSV",
+        "parameters": [
+          {
+            "name": "unitId",
+            "required": false,
+            "in": "query",
+            "description": "Restrict an export to one unit (default: everything I can see)",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "members"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/members/import": {
+      "post": {
+        "operationId": "MembersController_importMembers",
+        "summary": "Import members from a CSV (Excel: \"Save as CSV\"). Rows are validated individually; duplicate phones are warnings.",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "file": {
+                    "type": "string",
+                    "format": "binary"
+                  }
+                }
+              }
+            },
+            "text/csv": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "file": {
+                    "type": "string",
+                    "format": "binary"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ImportMembersResultModel"
                 }
               }
             }
@@ -1294,6 +1557,454 @@
           {
             "bearer": []
           }
+        ]
+      }
+    },
+    "/dashboards/me": {
+      "get": {
+        "operationId": "DashboardsController_me",
+        "summary": "Every KPI for my unit (own AND including-everything-below), computed from the same rows the lists return",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DashboardModel"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "dashboards"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/dashboards/unit/{id}": {
+      "get": {
+        "operationId": "DashboardsController_unit",
+        "summary": "KPIs for any unit in my scope (tap-to-drill-down)",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DashboardModel"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "dashboards"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/dashboards/unit/{id}/children": {
+      "get": {
+        "operationId": "DashboardsController_children",
+        "summary": "One row per child unit, with totals — what a drill-down table shows",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/UnitRollupModel"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "dashboards"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/dashboards/export": {
+      "get": {
+        "operationId": "DashboardsController_export",
+        "summary": "Export the unit table (own + below) as CSV or Excel-compatible spreadsheet",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "dashboards"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/tracts": {
+      "get": {
+        "operationId": "TractsController_list",
+        "summary": "Published tract library, optionally by language",
+        "parameters": [
+          {
+            "name": "language",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "enum": [
+                "EN",
+                "Yoruba",
+                "Hausa",
+                "Igbo",
+                "French",
+                "Pidgin"
+              ],
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/TractModel"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "tracts"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      },
+      "post": {
+        "operationId": "TractsController_create",
+        "summary": "Upload a tract (Admin CMS)",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateTractDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TractModel"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "tracts"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/tracts/admin": {
+      "get": {
+        "operationId": "TractsController_listAll",
+        "summary": "CMS view: every tract, drafts included (Admin)",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/TractModel"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "tracts"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/tracts/shares": {
+      "get": {
+        "operationId": "TractsController_shares",
+        "summary": "Shares made in my subtree, with open counts",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/TractShareModel"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "tracts"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/tracts/analytics": {
+      "get": {
+        "operationId": "TractsController_analytics",
+        "summary": "Shares vs opens, per channel and per tract",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TractAnalyticsModel"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "tracts"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/tracts/{id}": {
+      "get": {
+        "operationId": "TractsController_get",
+        "summary": "One tract",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TractModel"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "tracts"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/tracts/{id}/publish": {
+      "post": {
+        "operationId": "TractsController_publish",
+        "summary": "Publish or unpublish a tract (Admin)",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TractModel"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "tracts"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/tracts/{id}/share": {
+      "post": {
+        "operationId": "TractsController_share",
+        "summary": "Create a trackable WhatsApp/SMS link",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ShareTractDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TractShareModel"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "tracts"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/t/{token}": {
+      "get": {
+        "operationId": "PublicTractsController_open",
+        "summary": "Open a shared tract (public) — records the open for analytics",
+        "parameters": [
+          {
+            "name": "token",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "user-agent",
+            "required": true,
+            "in": "header",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TractModel"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "tracts"
         ]
       }
     }
@@ -1569,6 +2280,11 @@
             "type": "string",
             "nullable": true
           },
+          "leader_user_id": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
           "is_active": {
             "type": "boolean",
             "example": true
@@ -1688,6 +2404,11 @@
           },
           "leaderPhone": {
             "type": "string"
+          },
+          "leaderUserId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "The user who leads this unit. Lets the creator hand the new unit to its leader in one step (3.1)."
           }
         },
         "required": [
@@ -1739,6 +2460,11 @@
           },
           "leaderPhone": {
             "type": "string"
+          },
+          "leaderUserId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "The user who leads this unit. Lets the creator hand the new unit to its leader in one step (3.1)."
           },
           "isActive": {
             "type": "boolean"
@@ -2346,6 +3072,143 @@
           "org_unit_id"
         ]
       },
+      "FollowupTaskModel": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "convert_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "convert_name": {
+            "type": "string",
+            "example": "Grace Adeyemi"
+          },
+          "convert_phone": {
+            "type": "string",
+            "nullable": true
+          },
+          "assigned_user_id": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "assigned_user_name": {
+            "type": "string",
+            "nullable": true
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "call",
+              "pray",
+              "visit",
+              "check_in"
+            ]
+          },
+          "due_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "pending",
+              "done",
+              "skipped"
+            ]
+          },
+          "outcome": {
+            "type": "string",
+            "nullable": true
+          },
+          "completed_at": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "escalation_level": {
+            "type": "integer",
+            "example": 0
+          },
+          "escalated_to_user_id": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "org_unit_id": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "overdue": {
+            "type": "boolean",
+            "example": true
+          }
+        },
+        "required": [
+          "id",
+          "convert_id",
+          "convert_name",
+          "kind",
+          "due_at",
+          "status",
+          "escalation_level",
+          "overdue"
+        ]
+      },
+      "FollowupSummaryModel": {
+        "type": "object",
+        "properties": {
+          "dueToday": {
+            "type": "integer",
+            "example": 6
+          },
+          "overdue": {
+            "type": "integer",
+            "example": 2
+          },
+          "doneThisWeek": {
+            "type": "integer",
+            "example": 11
+          },
+          "completionRate": {
+            "type": "integer",
+            "example": 72
+          }
+        },
+        "required": [
+          "dueToday",
+          "overdue",
+          "doneThisWeek",
+          "completionRate"
+        ]
+      },
+      "CompleteTaskDto": {
+        "type": "object",
+        "properties": {
+          "outcome": {
+            "type": "string",
+            "example": "Called; she will come on Sunday."
+          }
+        },
+        "required": [
+          "outcome"
+        ]
+      },
+      "EscalateDto": {
+        "type": "object",
+        "properties": {
+          "asOf": {
+            "type": "string",
+            "description": "Simulated clock for tests and the \"what will happen\" preview. Defaults to now.",
+            "example": "2026-12-15T00:00:00.000Z"
+          }
+        }
+      },
       "MemberModel": {
         "type": "object",
         "properties": {
@@ -2568,6 +3431,40 @@
             "type": "boolean"
           }
         }
+      },
+      "ImportMembersResultModel": {
+        "type": "object",
+        "properties": {
+          "created": {
+            "type": "number",
+            "example": 42
+          },
+          "duplicates": {
+            "type": "number",
+            "example": 3,
+            "description": "Rows whose phone already existed"
+          },
+          "rows": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": true
+            }
+          },
+          "errors": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": true
+            }
+          }
+        },
+        "required": [
+          "created",
+          "duplicates",
+          "rows",
+          "errors"
+        ]
       },
       "VerifyCacheModel": {
         "type": "object",
@@ -2814,6 +3711,441 @@
           "totalUnits",
           "totalUsers",
           "convertsThisWeek"
+        ]
+      },
+      "StageCountModel": {
+        "type": "object",
+        "properties": {
+          "stage": {
+            "type": "string",
+            "example": "New Convert"
+          },
+          "count": {
+            "type": "integer",
+            "example": 12
+          }
+        },
+        "required": [
+          "stage",
+          "count"
+        ]
+      },
+      "DashboardModel": {
+        "type": "object",
+        "properties": {
+          "unitId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "level": {
+            "type": "string",
+            "example": "parish"
+          },
+          "name": {
+            "type": "string",
+            "example": "Grace Parish"
+          },
+          "path": {
+            "type": "string",
+            "example": "a.b.c"
+          },
+          "directConverts": {
+            "type": "integer",
+            "example": 3
+          },
+          "totalConverts": {
+            "type": "integer",
+            "example": 31
+          },
+          "directMembers": {
+            "type": "integer",
+            "example": 2
+          },
+          "totalMembers": {
+            "type": "integer",
+            "example": 74
+          },
+          "byStage": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/StageCountModel"
+            }
+          },
+          "contactedWithin24h": {
+            "type": "integer",
+            "example": 9
+          },
+          "followupCompletionRate": {
+            "type": "integer",
+            "example": 80
+          },
+          "neglectedConverts": {
+            "type": "integer",
+            "example": 4
+          },
+          "baptisedPct": {
+            "type": "integer",
+            "example": 25
+          },
+          "plantedPct": {
+            "type": "integer",
+            "example": 10
+          },
+          "newThisWeek": {
+            "type": "integer",
+            "example": 7
+          },
+          "newThisMonth": {
+            "type": "integer",
+            "example": 21
+          },
+          "tractsShared": {
+            "type": "integer",
+            "example": 12
+          }
+        },
+        "required": [
+          "unitId",
+          "level",
+          "name",
+          "path",
+          "directConverts",
+          "totalConverts",
+          "directMembers",
+          "totalMembers",
+          "byStage",
+          "contactedWithin24h",
+          "followupCompletionRate",
+          "neglectedConverts",
+          "baptisedPct",
+          "plantedPct",
+          "newThisWeek",
+          "newThisMonth",
+          "tractsShared"
+        ]
+      },
+      "UnitRollupModel": {
+        "type": "object",
+        "properties": {
+          "unitId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string",
+            "example": "Grace Parish"
+          },
+          "level": {
+            "type": "string",
+            "example": "parish"
+          },
+          "path": {
+            "type": "string",
+            "example": "a.b.c"
+          },
+          "directConverts": {
+            "type": "integer",
+            "example": 3
+          },
+          "totalConverts": {
+            "type": "integer",
+            "example": 31
+          },
+          "directMembers": {
+            "type": "integer",
+            "example": 2
+          },
+          "totalMembers": {
+            "type": "integer",
+            "example": 74
+          }
+        },
+        "required": [
+          "unitId",
+          "name",
+          "level",
+          "path",
+          "directConverts",
+          "totalConverts",
+          "directMembers",
+          "totalMembers"
+        ]
+      },
+      "TractModel": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "title": {
+            "type": "string",
+            "example": "Who is Jesus? — Yoruba"
+          },
+          "language": {
+            "type": "string",
+            "example": "Yoruba"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "text",
+              "slides",
+              "video"
+            ]
+          },
+          "body": {
+            "type": "string",
+            "nullable": true
+          },
+          "media_url": {
+            "type": "string",
+            "nullable": true
+          },
+          "thumbnail_url": {
+            "type": "string",
+            "nullable": true
+          },
+          "is_published": {
+            "type": "boolean",
+            "example": true
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "language",
+          "kind",
+          "is_published",
+          "created_at",
+          "updated_at"
+        ]
+      },
+      "TractShareModel": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "tract_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "tract_title": {
+            "type": "string",
+            "example": "Who is Jesus?"
+          },
+          "channel": {
+            "type": "string",
+            "enum": [
+              "whatsapp",
+              "sms",
+              "link"
+            ]
+          },
+          "trackable_link": {
+            "type": "string",
+            "example": "https://goye.app/t/AbC123"
+          },
+          "share_token": {
+            "type": "string",
+            "example": "AbC123"
+          },
+          "opens": {
+            "type": "integer",
+            "example": 3
+          },
+          "org_unit_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "tract_id",
+          "tract_title",
+          "channel",
+          "trackable_link",
+          "share_token",
+          "opens",
+          "org_unit_id",
+          "created_at"
+        ]
+      },
+      "TractChannelStatModel": {
+        "type": "object",
+        "properties": {
+          "channel": {
+            "type": "string",
+            "example": "whatsapp"
+          },
+          "shares": {
+            "type": "integer",
+            "example": 12
+          },
+          "opens": {
+            "type": "integer",
+            "example": 30
+          }
+        },
+        "required": [
+          "channel",
+          "shares",
+          "opens"
+        ]
+      },
+      "TractStatModel": {
+        "type": "object",
+        "properties": {
+          "tractId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "title": {
+            "type": "string",
+            "example": "Who is Jesus?"
+          },
+          "shares": {
+            "type": "integer",
+            "example": 4
+          },
+          "opens": {
+            "type": "integer",
+            "example": 9
+          }
+        },
+        "required": [
+          "tractId",
+          "title",
+          "shares",
+          "opens"
+        ]
+      },
+      "TractAnalyticsModel": {
+        "type": "object",
+        "properties": {
+          "shares": {
+            "type": "integer",
+            "example": 12
+          },
+          "opens": {
+            "type": "integer",
+            "example": 30
+          },
+          "openRate": {
+            "type": "integer",
+            "example": 250,
+            "description": "Opens per 100 shares"
+          },
+          "byChannel": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TractChannelStatModel"
+            }
+          },
+          "byTract": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TractStatModel"
+            }
+          }
+        },
+        "required": [
+          "shares",
+          "opens",
+          "openRate",
+          "byChannel",
+          "byTract"
+        ]
+      },
+      "CreateTractDto": {
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string",
+            "example": "Who is Jesus? — Yoruba"
+          },
+          "language": {
+            "type": "string",
+            "enum": [
+              "EN",
+              "Yoruba",
+              "Hausa",
+              "Igbo",
+              "French",
+              "Pidgin"
+            ],
+            "example": "Yoruba"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "text",
+              "slides",
+              "video"
+            ],
+            "example": "text"
+          },
+          "body": {
+            "type": "string",
+            "description": "Body for a text tract"
+          },
+          "mediaUrl": {
+            "type": "string",
+            "description": "S3/CDN URL for slides or video"
+          },
+          "thumbnailUrl": {
+            "type": "string"
+          },
+          "isPublished": {
+            "type": "boolean",
+            "default": false
+          }
+        },
+        "required": [
+          "title",
+          "language",
+          "kind"
+        ]
+      },
+      "ShareTractDto": {
+        "type": "object",
+        "properties": {
+          "channel": {
+            "type": "string",
+            "enum": [
+              "whatsapp",
+              "sms",
+              "link"
+            ],
+            "example": "whatsapp"
+          },
+          "orgUnitId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Defaults to the caller’s own unit"
+          },
+          "baseUrl": {
+            "type": "string",
+            "description": "Public web origin that serves the tract page",
+            "example": "https://goye.app/t"
+          }
+        },
+        "required": [
+          "channel"
         ]
       }
     }

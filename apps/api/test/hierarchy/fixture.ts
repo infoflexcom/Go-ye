@@ -117,6 +117,9 @@ export async function buildFixture(db: Client): Promise<{
     id: process.env.TEST_ADMIN_ID,
   });
 
+  // Every seeded leader also LEADS their unit (org_units.leader_user_id), which
+  // is what lets them create the level beneath them in 3.1. Set after the users
+  // exist so the FK is satisfied.
   const users: Record<string, TestUser> = {
     admin,
     countryA: await addUser('countryA', 'COUNTRY_LEADER', cA.id, {
@@ -197,6 +200,24 @@ export async function buildFixture(db: Client): Promise<{
   })) {
     await addConverts(unit.id, 1, key);
     await addMembers(unit.id, 1, key);
+  }
+
+  // Every seeded leader also LEADS their unit (org_units.leader_user_id). That
+  // is what lets them create the level beneath them in 3.1; set after the users
+  // exist so the foreign key holds.
+  const leadership: Array<[TestUnit, TestUser]> = [
+    [cA, users.countryA],
+    [rA1, users.regionA1],
+    [pA1, users.provinceA1],
+    [zA1, users.zoneA1],
+    [aA1, users.areaA1],
+    [pa1, users.parish1],
+  ];
+  for (const [unit, leader] of leadership) {
+    await db.query('UPDATE org_units SET leader_user_id = $2 WHERE id = $1', [
+      unit.id,
+      leader.id,
+    ]);
   }
 
   await db.query("SELECT set_config('app.defer_stats', 'off', false)");

@@ -144,6 +144,9 @@ export class OrgUnitModel {
   @ApiPropertyOptional({ nullable: true })
   leader_phone?: string | null;
 
+  @ApiPropertyOptional({ format: 'uuid', nullable: true })
+  leader_user_id?: string | null;
+
   @ApiProperty({ example: true })
   is_active: boolean;
 }
@@ -533,4 +536,259 @@ export class CallerModel {
 
   @ApiPropertyOptional({ example: 'EN', nullable: true })
   language?: string | null;
+}
+
+export class StageCountModel {
+  @ApiProperty({ example: 'New Convert' })
+  stage: string;
+
+  @ApiProperty({ type: 'integer', example: 12 })
+  count: number;
+}
+
+export class DashboardModel {
+  @ApiProperty({ format: 'uuid' })
+  unitId: string;
+
+  @ApiProperty({ example: 'parish' })
+  level: string;
+
+  @ApiProperty({ example: 'Grace Parish' })
+  name: string;
+
+  @ApiProperty({ example: 'a.b.c' })
+  path: string;
+
+  @ApiProperty({ type: 'integer', example: 3 })
+  directConverts: number;
+
+  @ApiProperty({ type: 'integer', example: 31 })
+  totalConverts: number;
+
+  @ApiProperty({ type: 'integer', example: 2 })
+  directMembers: number;
+
+  @ApiProperty({ type: 'integer', example: 74 })
+  totalMembers: number;
+
+  @ApiProperty({ type: [StageCountModel] })
+  byStage: StageCountModel[];
+
+  @ApiProperty({ type: 'integer', example: 9 })
+  contactedWithin24h: number;
+
+  @ApiProperty({ type: 'integer', example: 80 })
+  followupCompletionRate: number;
+
+  @ApiProperty({ type: 'integer', example: 4 })
+  neglectedConverts: number;
+
+  @ApiProperty({ type: 'integer', example: 25 })
+  baptisedPct: number;
+
+  @ApiProperty({ type: 'integer', example: 10 })
+  plantedPct: number;
+
+  @ApiProperty({ type: 'integer', example: 7 })
+  newThisWeek: number;
+
+  @ApiProperty({ type: 'integer', example: 21 })
+  newThisMonth: number;
+
+  @ApiProperty({ type: 'integer', example: 12 })
+  tractsShared: number;
+}
+
+export class UnitRollupModel {
+  @ApiProperty({ format: 'uuid' })
+  unitId: string;
+
+  @ApiProperty({ example: 'Grace Parish' })
+  name: string;
+
+  @ApiProperty({ example: 'parish' })
+  level: string;
+
+  @ApiProperty({ example: 'a.b.c' })
+  path: string;
+
+  @ApiProperty({ type: 'integer', example: 3 })
+  directConverts: number;
+
+  @ApiProperty({ type: 'integer', example: 31 })
+  totalConverts: number;
+
+  @ApiProperty({ type: 'integer', example: 2 })
+  directMembers: number;
+
+  @ApiProperty({ type: 'integer', example: 74 })
+  totalMembers: number;
+}
+
+export class FollowupTaskModel {
+  @ApiProperty({ format: 'uuid' })
+  id: string;
+
+  @ApiProperty({ format: 'uuid' })
+  convert_id: string;
+
+  @ApiProperty({ example: 'Grace Adeyemi' })
+  convert_name: string;
+
+  @ApiPropertyOptional({ nullable: true })
+  convert_phone?: string | null;
+
+  @ApiPropertyOptional({ format: 'uuid', nullable: true })
+  assigned_user_id?: string | null;
+
+  @ApiPropertyOptional({ nullable: true })
+  assigned_user_name?: string | null;
+
+  @ApiProperty({ enum: ['call', 'pray', 'visit', 'check_in'] })
+  kind: string;
+
+  @ApiProperty({ format: 'date-time' })
+  due_at: string;
+
+  @ApiProperty({ enum: ['pending', 'done', 'skipped'] })
+  status: string;
+
+  @ApiPropertyOptional({ nullable: true })
+  outcome?: string | null;
+
+  @ApiPropertyOptional({ format: 'date-time', nullable: true })
+  completed_at?: string | null;
+
+  @ApiProperty({ type: 'integer', example: 0 })
+  escalation_level: number;
+
+  @ApiPropertyOptional({ format: 'uuid', nullable: true })
+  escalated_to_user_id?: string | null;
+
+  @ApiPropertyOptional({ format: 'uuid', nullable: true })
+  org_unit_id?: string | null;
+
+  @ApiProperty({ example: true })
+  overdue: boolean;
+}
+
+export class FollowupSummaryModel {
+  @ApiProperty({ type: 'integer', example: 6 })
+  dueToday: number;
+
+  @ApiProperty({ type: 'integer', example: 2 })
+  overdue: number;
+
+  @ApiProperty({ type: 'integer', example: 11 })
+  doneThisWeek: number;
+
+  @ApiProperty({ type: 'integer', example: 72 })
+  completionRate: number;
+}
+
+export class TractModel {
+  @ApiProperty({ format: 'uuid' })
+  id: string;
+
+  @ApiProperty({ example: 'Who is Jesus? — Yoruba' })
+  title: string;
+
+  @ApiProperty({ example: 'Yoruba' })
+  language: string;
+
+  @ApiProperty({ enum: ['text', 'slides', 'video'] })
+  kind: string;
+
+  @ApiPropertyOptional({ nullable: true })
+  body?: string | null;
+
+  @ApiPropertyOptional({ nullable: true })
+  media_url?: string | null;
+
+  @ApiPropertyOptional({ nullable: true })
+  thumbnail_url?: string | null;
+
+  @ApiProperty({ example: true })
+  is_published: boolean;
+
+  @ApiProperty({ format: 'date-time' })
+  created_at: string;
+
+  @ApiProperty({ format: 'date-time' })
+  updated_at: string;
+}
+
+export class TractShareModel {
+  @ApiProperty({ format: 'uuid' })
+  id: string;
+
+  @ApiProperty({ format: 'uuid' })
+  tract_id: string;
+
+  @ApiProperty({ example: 'Who is Jesus?' })
+  tract_title: string;
+
+  @ApiProperty({ enum: ['whatsapp', 'sms', 'link'] })
+  channel: string;
+
+  @ApiProperty({ example: 'https://goye.app/t/AbC123' })
+  trackable_link: string;
+
+  @ApiProperty({ example: 'AbC123' })
+  share_token: string;
+
+  @ApiProperty({ type: 'integer', example: 3 })
+  opens: number;
+
+  @ApiProperty({ format: 'uuid' })
+  org_unit_id: string;
+
+  @ApiProperty({ format: 'date-time' })
+  created_at: string;
+}
+
+export class TractChannelStatModel {
+  @ApiProperty({ example: 'whatsapp' })
+  channel: string;
+
+  @ApiProperty({ type: 'integer', example: 12 })
+  shares: number;
+
+  @ApiProperty({ type: 'integer', example: 30 })
+  opens: number;
+}
+
+export class TractStatModel {
+  @ApiProperty({ format: 'uuid' })
+  tractId: string;
+
+  @ApiProperty({ example: 'Who is Jesus?' })
+  title: string;
+
+  @ApiProperty({ type: 'integer', example: 4 })
+  shares: number;
+
+  @ApiProperty({ type: 'integer', example: 9 })
+  opens: number;
+}
+
+export class TractAnalyticsModel {
+  @ApiProperty({ type: 'integer', example: 12 })
+  shares: number;
+
+  @ApiProperty({ type: 'integer', example: 30 })
+  opens: number;
+
+  @ApiProperty({
+    type: 'integer',
+    example: 250,
+    description: 'Opens per 100 shares',
+  })
+  openRate: number;
+
+  @ApiProperty({ type: [TractChannelStatModel] })
+  byChannel: TractChannelStatModel[];
+
+  @ApiProperty({ type: [TractStatModel] })
+  byTract: TractStatModel[];
 }
