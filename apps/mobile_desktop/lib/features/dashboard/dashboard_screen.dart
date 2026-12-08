@@ -361,13 +361,18 @@ class DrilldownTable extends ConsumerWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: <Widget>[
-                Row(
+                // The hint used to sit beside the title unbounded, so at 2x text
+                // the pair was wider than a phone. It wraps under the title
+                // instead — same words, still visible, no overflow.
+                Wrap(
+                  alignment: WrapAlignment.spaceBetween,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  spacing: 8,
+                  runSpacing: 2,
                   children: <Widget>[
-                    Expanded(
-                      child: Text(
-                        context.strings.get('levelsBelow'),
-                        style: Theme.of(context).textTheme.titleLarge,
-                      ),
+                    Text(
+                      context.strings.get('levelsBelow'),
+                      style: Theme.of(context).textTheme.titleLarge,
                     ),
                     Text(
                       context.strings.get('tapToDrillDown'),
@@ -476,37 +481,55 @@ class DrilldownTable extends ConsumerWidget {
               ],
             ),
           ),
-          _cell(
-            '$converts',
-            context.strings.get('converts'),
-            bold,
+          // Phase 5.4: these were `SizedBox(width: 74)` each, plus a 16 px gap —
+          // 164 px of width that could not shrink, which is why the overflow was a
+          // constant 159 px at every narrow size instead of scaling with the
+          // window. `Flexible` lets them give way to the name, which is the column
+          // that has to stay readable.
+          Flexible(
+            child: _cell(
+              '$converts',
+              context.strings.get('converts'),
+              bold,
+            ),
           ),
-          _cell('$members', context.strings.get('members'), bold),
-          const SizedBox(width: 16),
+          Flexible(child: _cell('$members', context.strings.get('members'), bold)),
+          const SizedBox(width: 8),
         ],
       ),
     );
   }
 
-  Widget _cell(String value, String label, bool bold) => SizedBox(
-    width: 74,
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.end,
-      children: <Widget>[
-        Text(
-          value,
-          style: TextStyle(
-            fontSize: bold ? 15 : 14,
-            fontWeight: FontWeight.w700,
-            color: bold ? GoYeColors.green : GoYeColors.navy,
-          ),
+  /// One numeric column of the drill-down row.
+  ///
+  /// No fixed width any more. It was `SizedBox(width: 74)` and that is what made
+  /// the overflow a constant 159 px: two of these plus a 16 px gap is 164 px that
+  /// cannot shrink, so the row could not fit a 320 dp screen no matter how narrow
+  /// the window got. The caller gives it a `Flexible` share instead, and both lines
+  /// ellipsize so a long label ("Baptised" at 2x) does not push the column wider.
+  Widget _cell(String value, String label, bool bold) => Column(
+    crossAxisAlignment: CrossAxisAlignment.end,
+    mainAxisSize: MainAxisSize.min,
+    children: <Widget>[
+      Text(
+        value,
+        maxLines: 1,
+        softWrap: false,
+        overflow: TextOverflow.ellipsis,
+        style: TextStyle(
+          fontSize: bold ? 15 : 14,
+          fontWeight: FontWeight.w700,
+          color: bold ? GoYeColors.green : GoYeColors.navy,
         ),
-        Text(
-          label,
-          style: const TextStyle(fontSize: 10.5, color: GoYeColors.textMuted),
-        ),
-      ],
-    ),
+      ),
+      Text(
+        label,
+        maxLines: 1,
+        softWrap: false,
+        overflow: TextOverflow.ellipsis,
+        style: const TextStyle(fontSize: 10.5, color: GoYeColors.textMuted),
+      ),
+    ],
   );
 }
 
