@@ -140,7 +140,7 @@ Integration & Security**. Re-read `docs/MASTER_SPEC.md`, this file, and
 |---|---|---|
 | 5.1 | Full regression for every role: `roles.e2e-spec.ts` signs in all nine roles and checks both directions of the hierarchy; the drill-down/roll-up reconciliation test; `offline_sync_test.dart` drives the real `SyncQueue` over a real socket | ✅ `e549ee8`, `fc52863` |
 | 5.2 | Load test: `seed-scale.ts` (1,000,000 converts / 500,000 members, seeded PRNG, 113s), `load-test.ts` (per-role virtual users, p50/p95/p99 per scenario against the 2s budget); dashboards and drill-downs moved onto the `unit_stats` roll-up | ✅ `c147d85`, `de9aac7` |
-| 5.3 | Crash and stability: Sentry on all clients and the API; ≥99.5% crash-free sessions | ⬜ |
+| 5.3 | Crash and stability: Sentry on all clients and the API; ≥99.5% crash-free sessions | ✅ `4375463` |
 | 5.4 | Low-end usability: 2 GB Android profile, small iPhone, 1366x768 Windows | ⬜ |
 | 5.5 | Pilot packages: `.aab`/APK, TestFlight, `GoYe-Setup.exe` + portable `GoYe.exe` | ⬜ |
 | 5.6 | `docs/PILOT_PLAN.md` | ⬜ |
@@ -174,6 +174,44 @@ are now index lookups rather than scans, so the per-user cost is flat — but th
 10,000-user figure is an extrapolation, not a measurement, and the pilot must
 re-run `load-test.ts` against the deployed instance before that claim is made.
 Recorded as an assumption in `docs/ASSUMPTIONS.md`.
+
+### Task 5.3 — crash reporting, and what "crash-free" can actually mean here
+
+Both sides report to Sentry, but the app does not use `sentry_flutter`: pub.dev is
+unreachable in the build sandbox, and an integration with a native layer could not
+be compiled or reviewed here (D-18, D-43). Sentry publishes the wire format, so the
+app posts the documented payload over its existing `dart:io` transport. That also
+buys the property a field pilot needs most — a report is **queued on the device**
+when the POST fails and sent on the next launch, so a crash in a village with no
+signal is not lost.
+
+Three constraints shaped both implementations:
+
+| Constraint | Why | How it is enforced |
+|---|---|---|
+| Reporting must never break serving | a crashed crash-reporter is worse than none | every call wrapped; a throwing SDK, a malformed DSN or no DSN at all leaves the request path untouched (tested) |
+| No personal data leaves the building | these rows are names, phone numbers and decision dates | `scrubEvent` / `buildCrashPayload` run on every event; `dataCollection` switches off users, headers, cookies and query strings; phone and email patterns are masked even inside a message |
+| It is off unless configured | the test suite and a local run must need no network | no DSN means every call is a no-op |
+
+Two defects found while building it:
+
+- **The SDK fails silently.** `init('https://key@invalid.invalid/9')` succeeds,
+  `captureException` returns an id, and `flush()` returns `true` with nothing sent.
+  A typo'd DSN would have looked like working crash reporting. Both sides now
+  validate the DSN's shape at boot and log the host they will send to.
+- **`POST /converts/batch` swallowed its own bugs.** The endpoint returns 200 with
+  per-row outcomes (right for a sync client), but a failure inside `insertOne` was
+  indistinguishable from a validation error, so a real defect became
+  `{ok: false, error: 'Could not store this record.'}` and reached nobody. The
+  "caller's fault" SQLSTATEs are now enumerated and everything else is reported.
+
+**The ≥99.5% crash-free figure is not a number this build can produce on its own.**
+Sentry computes crash-free sessions from the SDK's session lifecycle, which the app
+does not have without the SDK. The pilot therefore measures it from two sources —
+uncaught Dart errors (reported, with the install id as denominator) and Android
+vitals / TestFlight crash reports for native crashes — and `docs/PILOT_PLAN.md`
+states the formula. Recording a green percentage with no traceable source would be
+worse than two honest ones.
 
 ## Phase 4 — tasks
 

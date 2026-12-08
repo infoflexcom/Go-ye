@@ -508,3 +508,37 @@ leader a ten-second dashboard periodically — the bug the change removes.
 raw SQL and still passes while reading the cache, `GET /stats/unit/:id/verify`
 remains a live-vs-cache probe, and `compute_unit_stats` is still one function so
 there is one definition of "total".
+
+## D-43 — Crash reporting posts the Sentry payload directly, instead of using `sentry_flutter`
+
+Phase 5.3 asks for Sentry on every client. The app side is the interesting one: the
+obvious route is the `sentry_flutter` package, and it was not taken.
+
+**Decision:** the app builds the documented Sentry payload itself
+(`lib/data/crash_reporting.dart`) and POSTs it to `<dsn>/api/<project>/store/` over
+its existing `dart:io` transport. The API uses `@sentry/node` normally — it has a
+registry it can reach (`c147d85` pins it).
+
+**Why not the package:** pub.dev is unreachable in the build sandbox, so a
+dependency with a native layer (CocoaPods, a Gradle plugin, symbol upload) could not
+be compiled, and the last two phases each lost a day to a package that only failed
+in CI. The wire format is small and documented; hand-rolling it is a few dozen lines.
+
+**Why this is better here, not merely cheaper:** the report is persisted in the
+device store when the POST fails, and flushed on the next launch. A crashed phone in
+a village with no signal is precisely the crash a pilot must see, and a
+fire-and-forget SDK call would drop it. A dependency would have to be fought with to
+get the same property.
+
+**Consequence — sessions are not reported.** Sentry's crash-free-session percentage
+comes from the SDK's session lifecycle. Without it, the API sends request counts but
+the app sends no session envelopes, so the ≥99.5% figure has to be assembled from
+uncaught Dart errors plus Android vitals / TestFlight native crash reports, and
+`docs/PILOT_PLAN.md` documents the formula. If a later phase can reach pub.dev,
+swapping in `sentry_flutter` is additive: delete `installCrashHandlers`'s body and
+the queue, keep the DSN plumbing and the scrubber's tests.
+
+**Second consequence — the DSN is validated, not trusted.** The SDK accepts an
+unreachable host, returns an event id and reports `flush() === true` while sending
+nothing. Both sides check the DSN's shape at boot and log the host they will post
+to, because the alternative is a pilot that believes it has crash reporting.
