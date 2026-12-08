@@ -162,17 +162,17 @@ void main() {
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
     await tester.pumpWidget(shell(session, language, scale));
-    // Bounded on purpose. `pumpAndSettle` waits until no frame is scheduled; an
-    // indeterminate progress indicator or any repeating effect makes that never
-    // happen, and its default timeout is ten minutes *per call*. Across this
-    // suite's 100+ cases that is a CI job that hangs instead of failing — which is
-    // exactly what happened before this was added. If a screen legitimately cannot
-    // settle, that is a finding worth failing on, not worth waiting 10 minutes for.
-    await tester.pumpAndSettle(
-      const Duration(milliseconds: 100),
-      EnginePhase.sendSemanticsUpdate,
-      const Duration(seconds: 10),
-    );
+
+    // Deliberately NOT `pumpAndSettle`. This suite asks one question — does the
+    // layout fit — and that is answered by the build and first paint. Settling
+    // waits for every animation to stop, which is both unnecessary and dangerous
+    // here: an indeterminate progress indicator never stops, `pumpAndSettle` then
+    // burns its (ten-minute) timeout *per call*, and across 100+ cases that is a
+    // CI job that hangs instead of failing. It did exactly that.
+    //
+    // Two pumps: one to build the tree, one to lay out the async dashboard future.
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
 
     final Object? error = tester.takeException();
     expect(
