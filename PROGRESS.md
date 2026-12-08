@@ -141,10 +141,10 @@ Integration & Security**. Re-read `docs/MASTER_SPEC.md`, this file, and
 | 5.1 | Full regression for every role: `roles.e2e-spec.ts` signs in all nine roles and checks both directions of the hierarchy; the drill-down/roll-up reconciliation test; `offline_sync_test.dart` drives the real `SyncQueue` over a real socket | ✅ `e549ee8`, `fc52863` |
 | 5.2 | Load test: `seed-scale.ts` (1,000,000 converts / 500,000 members, seeded PRNG, 113s), `load-test.ts` (per-role virtual users, p50/p95/p99 per scenario against the 2s budget); dashboards and drill-downs moved onto the `unit_stats` roll-up | ✅ `c147d85`, `de9aac7` |
 | 5.3 | Crash and stability: Sentry on all clients and the API; ≥99.5% crash-free sessions | ✅ `4375463` |
-| 5.4 | Low-end usability: 2 GB Android profile, small iPhone, 1366x768 Windows | ⬜ |
-| 5.5 | Pilot packages: `.aab`/APK, TestFlight, `GoYe-Setup.exe` + portable `GoYe.exe` | ⬜ |
-| 5.6 | `docs/PILOT_PLAN.md` | ⬜ |
-| 5.7 | `docs/PILOT_FEEDBACK_TEMPLATE.md` + pilot report template with the decision gate | ⬜ |
+| 5.4 | Low-end usability: 2 GB Android profile, small iPhone, 1366x768 Windows | ✅ `a5ae8f3` |
+| 5.5 | Pilot packages: `.aab`/APK, TestFlight, `GoYe-Setup.exe` + portable `GoYe.exe` | ✅ `9e7471f` (iOS documented only) |
+| 5.6 | `docs/PILOT_PLAN.md` | ✅ |
+| 5.7 | `docs/PILOT_FEEDBACK_TEMPLATE.md` + pilot report template with the decision gate | ✅ |
 
 ### Task 5.2 — what the load test found
 

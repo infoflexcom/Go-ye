@@ -37,17 +37,20 @@ void main() {
     'iPhone SE 320x568': const Size(320, 568),
   };
 
-  /// Every role the shell has to lay out. A screen that only works for ADMIN is
-  /// not working: the pilot is run by parish and area leaders.
+  /// Every role the shell has to lay out, spelled exactly as the API stores it
+  /// (`docs/REQUIREMENTS.md` §1.2). A screen that only works for ADMIN is not
+  /// working: the pilot is run by parish pastors, area and zone leaders, and the
+  /// two field roles — who see a shorter menu and therefore a different layout.
   const List<String> roles = <String>[
     'ADMIN',
-    'NATIONAL_LEADER',
-    'REGIONAL_LEADER',
-    'STATE_LEADER',
+    'COUNTRY_LEADER',
+    'REGION_LEADER',
+    'PROVINCE_LEADER',
     'ZONE_LEADER',
     'AREA_LEADER',
-    'PARISH_LEADER',
-    'CELL_LEADER',
+    'PARISH_PASTOR_ADMIN',
+    'SOUL_WINNER',
+    'FOLLOWUP_WORKER',
   ];
 
   SessionState sessionFor(String role) => SessionState(
@@ -200,7 +203,7 @@ void main() {
       await pumpAt(
         tester,
         size: const Size(320, 568),
-        session: sessionFor('PARISH_LEADER'),
+        session: sessionFor('PARISH_PASTOR_ADMIN'),
       );
       expect(find.byKey(AppShell.bottomBarKey), findsOneWidget);
       expect(find.byKey(AppShell.sideBarKey), findsNothing);
@@ -208,7 +211,7 @@ void main() {
   });
 
   group('large text does not overflow', () {
-    for (final String role in <String>['ADMIN', 'PARISH_LEADER']) {
+    for (final String role in <String>['ADMIN', 'PARISH_PASTOR_ADMIN']) {
       for (final MapEntry<String, Size> entry in sizes.entries) {
         testWidgets('${entry.key} / $role / 2x text', (WidgetTester tester) async {
           await pumpAt(
@@ -226,7 +229,7 @@ void main() {
     // Hausa and Yoruba are the longest of the six; a translated label is often
     // 40% wider than its English original and is where truncation appears.
     for (final GoYeLanguage language in GoYeLanguage.values) {
-      for (final String role in <String>['ADMIN', 'PARISH_LEADER']) {
+      for (final String role in <String>['ADMIN', 'PARISH_PASTOR_ADMIN']) {
         testWidgets('${language.apiCode} / $role / 1366x768', (WidgetTester tester) async {
           await pumpAt(
             tester,
@@ -246,7 +249,7 @@ void main() {
       await pumpAt(
         tester,
         size: const Size(320, 568),
-        session: sessionFor('CELL_LEADER'),
+        session: sessionFor('SOUL_WINNER'),
         scale: 2.0,
       );
     });
