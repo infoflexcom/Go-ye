@@ -8,8 +8,9 @@ Memory rule: at the start of every phase and after any interruption, re-read `do
 Phase 3 — Core Module Development: **complete, exit gate met** (all 3.0–3.6 items
 green; backend, Flutter analyze/widget tests, Android debug build, Android
 emulator sign-in gate and the Windows release + sign-in gate all pass in CI).
-Instruction to start Phase 4 received; **Phase 4 — Integration & Security** is in
-progress (4.1–4.5 done; 4.6 Windows installer done, code signing deferred to Phase 6).
+**Phase 4 — Integration & Security is complete**: 4.1–4.6 delivered and every
+workflow green, with the walkthrough in [`docs/phase-4-demo.md`](docs/phase-4-demo.md).
+Code signing stays deferred to Phase 6 (D-35).
 
 ## Phase status
 
@@ -19,7 +20,7 @@ progress (4.1–4.5 done; 4.6 Windows installer done, code signing deferred to P
 | 1 | Requirements & Foundations | ✅ Complete (tag `v0.1`) |
 | 2 | System Design & Backend | ✅ Complete (tag `v0.2`) |
 | 3 | Core Modules (3.0 shell, 3.1 hierarchy mgmt, 3.2 converts, 3.3 members, 3.4 dashboards, 3.5 follow-up, 3.6 tracts) | ✅ Complete — backend, UI and the two client sign-in gates green in CI |
-| 4 | Integration & Security | 🟡 In progress — 4.1–4.5 done, 4.6 Windows installer done (signing → Phase 6) |
+| 4 | Integration & Security | 🟢 4.1–4.6 done — all seven workflows green (signing → Phase 6) |
 | 5 | Testing & Pilot (gate: pilot satisfactory? NO = back to Phase 3, YES = continue) | ⬜ Not started |
 | 6 | Deployment & Rollout | ⬜ Not started |
 | 7 | Training & Adoption | ⬜ Not started |
@@ -254,6 +255,26 @@ fast server's EHLO answer landed on a socket nobody was listening to and the sen
 stalled for 15 seconds. The reader now owns its listener, skips `250-` continuation
 lines correctly (the old `\d{3} ?` check also swallowed the final `250 text` line),
 and 17 socket tests drive the whole conversation.
+
+### The Flutter gate's last mile — five failures, three of them real
+
+Getting `flutter analyze` clean only reached the tests. The board then went red on
+five, and four of those were defects in the app or in the generator, not in the
+tests:
+
+| Failure | Real cause | Fix |
+|---|---|---|
+| `sync_queue_test`: first retry due in 2 min, ladder 3 long | `backoffFor(attempts)` indexed the ladder by the number of *failures*, so the first retry took the second rung (2 min instead of 30 s) and the longest delay arrived one failure early | index `attempts - 1` |
+| `privacy_test`: `type 'Null' is not a subtype of Map` | the OpenAPI marks the export's `memberRecord` `nullable: true` (a convert can have no member record); the Dart generator honoured that in the field type but not in `fromJson`, which cast `null` to a map | one `is_nullable` helper drives type, constructor and decode; `check_dart_client.py` now fails on a nullable field decoded with a non-null cast |
+| `messages_test`: "137.0 sent · 2.0 refused" rendered, test expected "137 sent" | the per-kind row passed API `double`s straight into the template while every other count went through `_n` | format the counts |
+| `privacy_test`: `pumpAndSettle timed out` | the export sheet kept its spinner running behind the document dialog, so nothing ever settled — in a real window, a progress bar that never stops | clear `_busy` before the dialog opens |
+| `messages_test`: cap warning found once, screen shows it twice | two channels allow nothing (sms at its cap, email unconfigured); the assertion was wrong, not the screen | assert twice, and say why |
+
+Two process lessons: a failed `expect(find.text(...))` saying "Found 0 widgets"
+cannot tell a typo from a screen stuck on its error branch, so the tests now dump
+every visible `Text` on failure (`test/support/expect_text.dart`); and the
+dashboard export sheet overflowed by 9.5 px in an 800x600 window, which is the
+window a file-manager test runs in.
 
 ### Known gaps still open
 
