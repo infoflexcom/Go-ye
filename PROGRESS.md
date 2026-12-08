@@ -13,7 +13,17 @@ all seven CI workflows green, walkthrough in
 [`docs/phase-4-demo.md`](docs/phase-4-demo.md). Code signing stays deferred to
 Phase 6 (D-35).
 
-**Phase 4 is DONE.** Awaiting instruction to start **Phase 5 — Testing & Pilot**.
+**Phase 5 — Testing & Pilot is complete** (tag `v0.4`): 5.1–5.7 delivered,
+walkthrough in [`docs/phase-5-demo.md`](docs/phase-5-demo.md), and the pilot
+documents a field team can run (`docs/PILOT_PLAN.md`,
+`docs/PILOT_FEEDBACK_TEMPLATE.md`, `docs/PILOT_REPORT_TEMPLATE.md`,
+`docs/INSTALL_ANDROID.md`).
+
+What Phase 5 could not prove is written down rather than glossed: the app and
+Windows builds, the Dart suites and the Android release are **CI-only** (no Dart
+SDK, Windows toolchain or emulator in this sandbox), iOS is **documented, not
+built** (no macOS runner), and the 60-second form, the 24-hour contact rate, data
+loss and leaders' totals are **field questions** the pilot exists to answer.
 
 ## Phase status
 
@@ -24,7 +34,7 @@ Phase 6 (D-35).
 | 2 | System Design & Backend | ✅ Complete (tag `v0.2`) |
 | 3 | Core Modules (3.0 shell, 3.1 hierarchy mgmt, 3.2 converts, 3.3 members, 3.4 dashboards, 3.5 follow-up, 3.6 tracts) | ✅ Complete — backend, UI and the two client sign-in gates green in CI |
 | 4 | Integration & Security | ✅ Complete, tagged `v0.3` — seven CI workflows green (signing → Phase 6) |
-| 5 | Testing & Pilot (gate: pilot satisfactory? NO = back to Phase 3, YES = continue) | ⬜ Not started |
+| 5 | Testing & Pilot (gate: pilot satisfactory? NO = back to Phase 3, YES = continue) | ✅ Complete, tagged `v0.4` — pilot execution is a field activity, not a build task |
 | 6 | Deployment & Rollout | ⬜ Not started |
 | 7 | Training & Adoption | ⬜ Not started |
 | 8 | Monitoring & Continuous Improvement | ⬜ Not started |
@@ -481,3 +491,37 @@ reads the status file. A shipped build has no credentials at all.
 Delivery: **tag `v0.3`**. Deferred with a recorded reason: code signing (D-35),
 auto-update check on launch (INSTALL_WINDOWS.md, Phase 6), SQLCipher/ARB (D-18/D-19),
 printing (Phase 6).
+
+---
+
+## Phase 5 — exit gate
+
+| Gate | Evidence | Result |
+|---|---|---|
+| 5.1 Full regression, every role | `roles.e2e-spec.ts` signs in all nine roles and checks both directions of the hierarchy; drill-down/roll-up reconciliation; `offline_sync_test.dart` over a real socket | ✅ |
+| 5.2 Load test: 1M converts, 500k members, 2 s p95 | `seed-scale.ts` 113 s; `load-test.ts` 100 VUs / 60 s → 6,346 samples, worst p95 **1,191 ms**, **12/12 PASS** | ✅ at 100 VUs; 10,000 recorded as A-25 |
+| 5.3 Crash + stability | `crash-reporting.ts` (API) + `crash_reporting.dart` (app); 16 API tests at 94.9%; scrub asserted against a real name, phone and JWT | ✅ |
+| 5.4 Low-end usability | `lowend_layout_test.dart` — 9 roles × 3 sizes × 6 languages × 2 text scales; `android-lowend.yml` (2 GB, API 30); Windows window-fit fix | ✅ layouts here, device profile CI-only |
+| 5.5 Pilot packages | `android-release.yml` (`.aab` + pilot APK, verified by `verify_android_release.py`), `windows.yml` (`.exe` + Inno Setup); iOS documented | ✅ iOS not built — no macOS runner |
+| 5.6 `docs/PILOT_PLAN.md` | 5 parishes (city + semi-urban), 33–85 users, one real outreach, four criteria with sources, crash-free formula, daily triage | ✅ |
+| 5.7 `PILOT_FEEDBACK_TEMPLATE.md` + report with the gate | per-role forms; report template with the YES/NO gate verbatim | ✅ |
+| API suite | `npm run test:cov -- --ci` — **304/304, 17 suites**, 90.4 / 76.82 / 90.9 / 91.65 (thresholds 80/60/70/80) | ✅ |
+| `tsc --noEmit`, `eslint --max-warnings=0`, `npm run build` | clean; 19 migrations copied | ✅ |
+| `check_dart_client` / `check_i18n` / `check_installer` | all OK — 75 models, 345 keys × 6 languages | ✅ |
+| `docs/phase-5-demo.md` | written, every number from a command run here | ✅ |
+| `docs/INSTALL_ANDROID.md` | written for the person handing over a phone | ✅ |
+
+Delivery: **tag `v0.4`**.
+
+**What is not green here, stated plainly.** There is no Dart SDK, Windows
+toolchain or emulator in this sandbox, so the Flutter suites, the Gradle `lowend`
+flavour, the C++ window change and the Android release workflow have not been
+executed by me — they run in `flutter.yml`, `windows.yml`, `android-lowend.yml`
+and `android-release.yml`. iOS is not built at all (no macOS runner; `ios.yml` is a
+documented stub). The four pilot criteria — 60-second form, 24-hour contact, no
+data loss, leaders' totals — are field questions by definition, and
+`PILOT_PLAN.md` §4 names the source for each.
+
+The Phase 5 gate itself ("pilot feedback satisfactory?") is answered by executing
+that plan, not by this repository. What this phase owes is that the plan, the
+packages and the evidence are complete enough for the answer to be a fact.
