@@ -306,6 +306,13 @@ class _AccountBlock extends ConsumerWidget {
                     dropdownColor: GoYeColors.navyDark,
                     value: ref.watch(languageProvider),
                     iconEnabledColor: Colors.white70,
+                    // `isExpanded` is what makes the selected item shrink to the
+                    // space it is given. Without it a DropdownButton sizes itself
+                    // to its WIDEST item and overflows its `Expanded` parent — 84
+                    // to 159 px at 2x text, which Phase 5.4's layout suite caught
+                    // on every screen size. `isDense` only trims the padding; it
+                    // does not let the content wrap.
+                    isExpanded: true,
                     style: const TextStyle(
                       color: GoYeColors.white,
                       fontSize: 13,
@@ -318,7 +325,10 @@ class _AccountBlock extends ConsumerWidget {
                           (GoYeLanguage language) =>
                               DropdownMenuItem<GoYeLanguage>(
                                 value: language,
-                                child: Text(language.label),
+                                child: Text(
+                                  language.label,
+                                  overflow: TextOverflow.ellipsis,
+                                ),
                               ),
                         )
                         .toList(),
