@@ -5,6 +5,7 @@ import {
 } from '@nestjs/common';
 import { AuditService } from '../common/audit.service';
 import { ConflictsService } from '../common/conflicts.service';
+import { reportError } from '../common/crash-reporting';
 import { PoolClient } from 'pg';
 import { DbService, RequestUser } from '../db/db.service';
 import { FollowupService } from '../followup/followup.service';
@@ -42,6 +43,23 @@ function isUuid(value: unknown): boolean {
 }
 
 /** Turns a driver error into something a client can show, without internals. */
+/**
+ * True when a per-row failure is the caller's fault (a validation rule, a missing
+ * reference, a scope violation) rather than ours.
+ *
+ * The batch endpoint answers 200 with a per-row outcome, which is right for a sync
+ * client — one bad row must not fail the other 199. The cost is that a genuine bug
+ * inside `insertOne` turns into `{ok: false, error: 'Could not store this
+ * record.'}` and nobody ever sees it. These codes are the "expected" failures;
+ * anything else is reported (Phase 5.3).
+ */
+function isExpectedRowFailure(err: unknown): boolean {
+  const code = (err as { code?: string })?.code;
+  return (
+    code === '42501' || code === '23514' || code === '23503' || code === '23502'
+  );
+}
+
 function batchError(err: unknown): string {
   const code = (err as { code?: string })?.code;
   if (code === '42501') return 'This unit is outside your scope.';
@@ -272,6 +290,17 @@ export class ConvertsService {
           await c.query('RELEASE SAVEPOINT batch_item');
         } catch (err) {
           await c.query('ROLLBACK TO SAVEPOINT batch_item');
+          if (!isExpectedRowFailure(err)) {
+            // A row that failed for a reason we did not anticipate. The client
+            // still gets its per-row error, but this is the only place such a
+            // failure can be noticed at all.
+            reportError(err, {
+              route: 'POST /converts/batch',
+              user: { id: user.id, role: user.role },
+              clientUuid: dto.clientUuid,
+              tags: { stage: 'batch_item' },
+            });
+          }
           results.push({
             index,
             clientUuid: dto.clientUuid ?? null,

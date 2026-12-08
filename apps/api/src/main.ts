@@ -9,11 +9,18 @@ import { AppModule } from './app.module';
 import { DatabaseErrorFilter } from './common/errors';
 import { codeForConstraint } from './common/error-codes';
 import { assertConfiguration, corsOrigins } from './common/security';
+import {
+  flushCrashReporting,
+  initCrashReporting,
+} from './common/crash-reporting';
 
 export async function createApp() {
   // Before anything else: a production boot with a dev JWT secret or a superuser
   // database URL must not proceed at all (Phase 4.4).
   assertConfiguration();
+  // Phase 5.3: start crash reporting before anything can fail. A no-op unless
+  // SENTRY_DSN is set, so tests and local runs send nothing.
+  initCrashReporting();
 
   const app = await NestFactory.create(AppModule, {
     logger: ['error', 'warn', 'log'],
@@ -140,6 +147,25 @@ async function bootstrap() {
   // through one), but let a deployment choose with HOST.
   const host = process.env.HOST ?? '0.0.0.0';
   await app.listen(port, host);
+
+  /**
+   * Flush crash reports on the way out. Without this the event that matters most —
+   * the one right before a crash or a deploy — is still sitting in the SDK's
+   * buffer when the process dies. `once` so a double SIGTERM does not hang.
+   */
+  let flushing = false;
+  const shutdown = (signal: string) => {
+    if (flushing) return;
+    flushing = true;
+    void flushCrashReporting().finally(() => {
+      // eslint-disable-next-line no-console
+      console.log(`Go-Ye API stopping (${signal})`);
+      process.exit(0);
+    });
+  };
+  process.once('SIGTERM', () => shutdown('SIGTERM'));
+  process.once('SIGINT', () => shutdown('SIGINT'));
+
   // eslint-disable-next-line no-console
   console.log(
     `Go-Ye API listening on ${host}:${port} (docs at /docs, spec at /openapi.json)`,

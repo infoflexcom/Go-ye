@@ -9,6 +9,7 @@ import {
 } from '@nestjs/common';
 import { Response } from 'express';
 import { ApiErrorBody, ErrorCode } from './error-codes';
+import { reportError } from './crash-reporting';
 
 /**
  * Converts PostgreSQL errors into honest HTTP responses.
@@ -23,6 +24,38 @@ export class DatabaseErrorFilter implements ExceptionFilter {
 
   catch(exception: any, host: ArgumentsHost): void {
     const res = host.switchToHttp().getResponse<Response>();
+    // `getRequest` is optional: the unit tests exercise this filter with a host
+    // that has only a response, and a filter that throws while building its report
+    // would turn every error into an empty socket. So the accessor is probed
+    // before it is called.
+    const http = host.switchToHttp();
+    const req =
+      (typeof http.getRequest === 'function'
+        ? http.getRequest<{
+            method?: string;
+            // Express gives the *pattern* here (`/dashboards/unit/:id`), not the filled
+            // URL — which is exactly what should reach Sentry.
+            route?: { path?: string };
+            baseUrl?: string;
+            user?: { id: string; role: string };
+            headers?: Record<string, unknown>;
+          }>()
+        : undefined) ?? undefined;
+
+    /**
+     * Phase 5.3: report the failures that are ours.
+     *
+     * The route pattern is used rather than `req.url` on purpose: a URL can carry
+     * a record id, and Sentry is not a place to keep one. 4xx are the caller's
+     * fault and are not errors, so only 5xx reaches the exception pipeline; the
+     * few 4xx that indicate a real problem (a rejected sync write) report
+     * themselves as warnings at their call site.
+     */
+    const route = `${req?.method ?? '?'} ${req?.baseUrl ?? ''}${req?.route?.path ?? ''}`;
+    const scope = {
+      route,
+      user: req?.user ? { id: req.user.id, role: req.user.role } : null,
+    };
 
     if (exception instanceof HttpException) {
       const status = exception.getStatus();
@@ -92,6 +125,7 @@ export class DatabaseErrorFilter implements ExceptionFilter {
     }
 
     this.logger.error(exception?.message ?? exception, exception?.stack);
+    reportError(exception, scope);
     res.status(HttpStatus.INTERNAL_SERVER_ERROR).json({
       statusCode: HttpStatus.INTERNAL_SERVER_ERROR,
       code: 'internal_error',

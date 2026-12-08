@@ -7,6 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'app.dart';
 import 'common/language.dart';
+import 'data/crash_reporting.dart';
 import 'data/credentials.dart';
 import 'data/file_local_store.dart';
 import 'data/local_store.dart';
@@ -37,6 +38,16 @@ Future<void> main() async {
     await store.open();
   }
 
+  // Phase 5.3: catch crashes before the first frame.
+  //
+  // Installed here, not after the store opens, because the store itself is a
+  // place the app has failed before (the Android cwd is `/`). The DSN arrives at
+  // build time; with none set, reporting is off and crashes are printed, which is
+  // what a developer running locally wants.
+  final String version = const String.fromEnvironment(
+    'GOYE_VERSION',
+    defaultValue: '0.4.0',
+  );
   final ProviderContainer container = ProviderContainer(
     overrides: [
       localStoreProvider.overrideWithValue(store),
@@ -82,6 +93,20 @@ Future<void> main() async {
   // Reading the provider is what starts it listening to the queue; the badge
   // then tracks every enqueue and flush without extra wiring.
   container.read(pendingSyncCountProvider);
+
+  // The install id needs a store, so the reporter is built after the store is
+  // open — still before runApp, and therefore before any screen can fail.
+  final CrashReporter crashReporter = CrashReporter(
+    store: store,
+    endpoint: CrashEndpoint.parse(
+      const String.fromEnvironment('GOYE_SENTRY_DSN'),
+    ),
+    appVersion: version,
+    installId: await installIdFor(store),
+  );
+  installCrashHandlers(crashReporter);
+  // Anything queued on a previous run goes now, while there is a network.
+  unawaited(crashReporter.flush());
 
   runApp(
     UncontrolledProviderScope(

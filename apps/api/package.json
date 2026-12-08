@@ -1,7 +1,7 @@
 {
   "name": "goye-api",
   "version": "0.1.0",
-  "description": "Go-Ye API (NestJS) \u2014 RCCG Soul-Winning & Follow-Up Portal",
+  "description": "Go-Ye API (NestJS) — RCCG Soul-Winning & Follow-Up Portal",
   "license": "UNLICENSED",
   "private": true,
   "scripts": {
@@ -31,6 +31,7 @@
     "@nestjs/platform-express": "^10.4.0",
     "@nestjs/swagger": "^7.4.2",
     "@nestjs/throttler": "^6.8.0",
+    "@sentry/node": "^11.24.0",
     "bcryptjs": "^2.4.3",
     "class-transformer": "^0.5.1",
     "class-validator": "^0.14.4",
