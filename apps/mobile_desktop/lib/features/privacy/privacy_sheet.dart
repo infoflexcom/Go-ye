@@ -41,6 +41,14 @@ class _PrivacySheetState extends ConsumerState<PrivacySheet> {
   String? _result;
   String? _error;
 
+  /// The strings for the language in force, captured before an await.
+  ///
+  /// `context` is not safe to touch after one (the sheet may be gone, and the
+  /// language may have changed under it), so every async step reads the
+  /// catalogue up front and the `mounted` guard then only decides whether to
+  /// paint.
+  Strings get _t => ref.read(stringsProvider);
+
   Future<void> _run(Future<String> Function() action) async {
     setState(() {
       _busy = true;
@@ -51,7 +59,7 @@ class _PrivacySheetState extends ConsumerState<PrivacySheet> {
       final String message = await action();
       if (mounted) setState(() => _result = message);
     } on ApiException catch (e) {
-      if (mounted) setState(() => _error = context.strings.errorText(e));
+      if (mounted) setState(() => _error = _t.errorText(e));
     } on Exception catch (e) {
       if (mounted) setState(() => _error = '$e');
     } finally {
@@ -72,7 +80,7 @@ class _PrivacySheetState extends ConsumerState<PrivacySheet> {
       context: context,
       builder: (BuildContext context) => AlertDialog(
         title: Text(
-          context.strings.get(
+          _t.get(
             'everythingHeldAbout',
             <String, Object?>{'name': widget.name},
           ),
@@ -89,40 +97,42 @@ class _PrivacySheetState extends ConsumerState<PrivacySheet> {
         actions: <Widget>[
           TextButton(
             onPressed: () => Navigator.of(context).pop(),
-            child: Text(context.strings.get('close')),
+            child: Text(_t.get('close')),
           ),
         ],
       ),
     );
-    return context.strings.get('exportReady');
+    return _t.get('exportReady');
   });
 
   Future<void> _withdraw() async {
+    final Strings t = _t;
     final bool? confirmed = await _confirm(
-      title: context.strings.get('withdrawConsentQuestion'),
-      body: context.strings.get(
+      title: t.get('withdrawConsentQuestion'),
+      body: t.get(
         'withdrawConsentExplanation',
         <String, Object?>{'name': widget.name},
       ),
-      confirmLabel: context.strings.get('withdrawConsent'),
+      confirmLabel: t.get('withdrawConsent'),
     );
     if (confirmed != true) return;
     await _run(() async {
       await ref
           .read(privacyRepositoryProvider)
           .withdrawConsent(widget.entity, widget.id);
-      return context.strings.get('consentWithdrawn');
+      return t.get('consentWithdrawn');
     });
   }
 
   Future<void> _erase() async {
+    final Strings t = _t;
     final bool? confirmed = await _confirm(
-      title: context.strings.get('removeMyDataQuestion'),
-      body: context.strings.get(
+      title: t.get('removeMyDataQuestion'),
+      body: t.get(
         'eraseExplanation',
         <String, Object?>{'name': widget.name},
       ),
-      confirmLabel: context.strings.get('removeTheData'),
+      confirmLabel: t.get('removeTheData'),
       destructive: true,
     );
     if (confirmed != true) return;
@@ -130,7 +140,7 @@ class _PrivacySheetState extends ConsumerState<PrivacySheet> {
       final ErasureResultModel result = await ref
           .read(privacyRepositoryProvider)
           .erase(widget.entity, widget.id);
-      return context.strings.get(
+      return t.get(
         'dataRemoved',
         <String, Object?>{'count': result.clearedFields.length},
       );
@@ -339,8 +349,10 @@ String _date(String iso) {
 }
 
 /// Consent for one record, keyed so the sheet and any future screen share it.
-final FutureProviderFamily<ConsentModel, ({String entity, String id})>
-consentForProvider =
+///
+/// The type is inferred: Riverpod 3 removed the `FutureProviderFamily` class this
+/// used to name explicitly.
+final consentForProvider =
     FutureProvider.family<ConsentModel, ({String entity, String id})>(
       (Ref ref, ({String entity, String id}) key) =>
           ref.watch(privacyRepositoryProvider).consent(key.entity, key.id),

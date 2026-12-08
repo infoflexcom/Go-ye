@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:goye/data/session.dart';
 import 'package:goye/features/privacy/privacy_sheet.dart';
 import 'package:goye_api/goye_api.dart';
 

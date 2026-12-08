@@ -59,7 +59,7 @@ class MemberRow {
     department: m.department,
     dateJoined: m.dateJoined,
     ownerUnitName: m.ownerUnitName,
-    version: m.version?.toInt(),
+    version: m.version,
   );
 }
 
