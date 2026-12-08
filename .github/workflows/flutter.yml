@@ -76,7 +76,7 @@ jobs:
           status=0
           : > /tmp/test.json
           for f in $(ls test/*_test.dart); do
-            echo "::group::flutter test $f"
+            echo "--- flutter test $f"
             # 300 s per FILE: the whole suite once finished in 96 s, so a file that
             # needs longer is hanging, not slow.
             timeout 300 flutter test "$f" --reporter json --timeout=30s \
@@ -102,7 +102,6 @@ jobs:
             # Keep only complete JSON lines: a timed-out file leaves a half-written
             # line, and a malformed line makes the annotator give up on the rest.
             grep -E '^\{' /tmp/t.json >> /tmp/test.json 2>/dev/null || true
-            echo "::endgroup::"
           done
           # A short, greppable summary. Annotations are capped and long ones get
           # dropped entirely, so the durable copy is a file uploaded as an artifact
