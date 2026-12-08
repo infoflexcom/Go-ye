@@ -161,7 +161,10 @@ export class PrivacyController {
 /** A path segment is user input: an unknown entity is a 400, not a 500. */
 function checkedEntity(value: string): PrivacyEntity {
   if (value !== 'converts' && value !== 'members') {
-    throw new BadRequestException('entity must be converts or members');
+    throw new BadRequestException({
+      code: 'unknown_entity',
+      message: 'entity must be converts or members',
+    });
   }
   return value;
 }

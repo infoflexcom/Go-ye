@@ -3,6 +3,7 @@ import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
 
+import '../common/language.dart';
 import 'local_store.dart';
 
 /// A write that happened offline and has not reached the server yet.
@@ -474,12 +475,18 @@ class PendingWriteRejected implements Exception {
 /// Order matters: an unsaveable change is the only thing the user must act on,
 /// then "some landed, some did not" (the partial state that used to read as
 /// success), then a plain wait, and only then "all synced".
-String describeOutcome(SyncOutcome outcome) {
+String describeOutcome(SyncOutcome outcome, {Strings? strings}) {
+  // The language is passed in rather than read from a global: this function also
+  // runs in tests and in the sync runner, where there is no widget tree.
+  final Strings t = strings ?? const Strings(GoYeLanguage.en);
   if (outcome.failed > 0) {
-    return '${outcome.failed} change(s) could not be saved';
+    return t.get('syncFailed', <String, Object?>{'count': outcome.failed});
   }
   if (outcome.isPartial) {
-    return '${outcome.pushed} saved, ${outcome.pending} still waiting';
+    return t.get('syncPartial', <String, Object?>{
+      'saved': outcome.pushed,
+      'waiting': outcome.pending,
+    });
   }
   if (outcome.pending > 0) {
     final DateTime? retry = outcome.retryAfter;
@@ -487,19 +494,28 @@ String describeOutcome(SyncOutcome outcome) {
       final int seconds = retry.difference(DateTime.now()).inSeconds;
       if (seconds > 0) {
         final String in = seconds >= 60
-            ? '${(seconds / 60).ceil()} min'
-            : '$seconds s';
-        return '${outcome.pending} waiting — retrying in $in';
+            ? t.get('minutesShort', <String, Object?>{
+                'count': (seconds / 60).ceil(),
+              })
+            : t.get('secondsShort', <String, Object?>{'count': seconds});
+        return t.get('syncWaitingRetry', <String, Object?>{
+          'count': outcome.pending,
+          'in': in,
+        });
       }
     }
-    return '${outcome.pending} change(s) waiting to sync';
+    return t.get('syncWaiting', <String, Object?>{'count': outcome.pending});
   }
-  return 'All changes synced';
+  return t.get('syncAllDone');
 }
 
 /// Convenience for the offline badge in tests and the UI.
-String queueBadgeLabel(int pending) =>
-    pending == 0 ? 'Synced' : '$pending to sync';
+String queueBadgeLabel(int pending, {Strings? strings}) {
+  final Strings t = strings ?? const Strings(GoYeLanguage.en);
+  return pending == 0
+      ? t.get('synced')
+      : t.get('pendingSync', <String, Object?>{'count': pending});
+}
 
 /// Encodes a queue payload for logs without exposing personal data.
 String redactedPayload(Map<String, Object?> payload) {

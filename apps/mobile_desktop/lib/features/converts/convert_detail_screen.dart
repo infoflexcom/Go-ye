@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:goye_api/goye_api.dart';
 
+import '../../common/error_text.dart';
+import '../../common/language.dart';
 import '../../common/ui_states.dart';
 import '../../data/session.dart' show apiClientProvider;
 import '../../theme/app_theme.dart';
@@ -45,7 +47,9 @@ class _ConvertDetailScreenState extends ConsumerState<ConvertDetailScreen> {
           .history(_convert.id);
       if (mounted) setState(() => _history = history);
     } on ApiException catch (e) {
-      if (mounted) setState(() => _message = e.message);
+      if (mounted) {
+        setState(() => _message = context.strings.errorText(e));
+      }
     }
   }
 
@@ -73,8 +77,8 @@ class _ConvertDetailScreenState extends ConsumerState<ConvertDetailScreen> {
         setState(() {
           _busy = false;
           _message = e.statusCode == 403
-              ? 'This convert belongs to another unit, so it is read-only for you.'
-              : e.message;
+              ? context.strings.get('readOnlyOtherUnit')
+              : context.strings.errorText(e);
         });
       }
     }
@@ -91,14 +95,14 @@ class _ConvertDetailScreenState extends ConsumerState<ConvertDetailScreen> {
       if (mounted) {
         setState(() {
           _busy = false;
-          _message = 'Promoted to the member register.';
+          _message = context.strings.get('promoted');
         });
       }
     } on ApiException catch (e) {
       if (mounted) {
         setState(() {
           _busy = false;
-          _message = e.message;
+          _message = context.strings.errorText(e);
         });
       }
     }
@@ -115,7 +119,7 @@ class _ConvertDetailScreenState extends ConsumerState<ConvertDetailScreen> {
         actions: <Widget>[
           IconButton(
             key: ConvertDetailScreen.privacyKey,
-            tooltip: 'Privacy: export, withdraw consent or remove my data',
+            tooltip: context.strings.get('privacyTooltip'),
             icon: const Icon(Icons.privacy_tip_outlined),
             onPressed: () => showModalBottomSheet<void>(
               context: context,
@@ -158,19 +162,25 @@ class _ConvertDetailScreenState extends ConsumerState<ConvertDetailScreen> {
                     ],
                   ),
                   const SizedBox(height: 8),
-                  _detail('Phone', _convert.phone ?? '—'),
-                  _detail('Address', _convert.address ?? '—'),
-                  _detail('Language', _convert.language ?? '—'),
+                  _detail(context.strings.get('phone'), _convert.phone ?? '—'),
+                  _detail(context.strings.get('address'), _convert.address ?? '—'),
                   _detail(
-                    'Decision date',
+                    context.strings.get('language'),
+                    _convert.language ?? '—',
+                  ),
+                  _detail(
+                    context.strings.get('decisionDate'),
                     formatDate(_convert.decisionDate),
                   ),
-                  _detail('Unit', _convert.ownerUnitName ?? _convert.ownerOrgUnitId),
+                  _detail(
+                    context.strings.get('unit'),
+                    _convert.ownerUnitName ?? _convert.ownerOrgUnitId,
+                  ),
                   if (_convert.pending)
-                    const Padding(
-                      padding: EdgeInsets.only(top: 8),
+                    Padding(
+                      padding: const EdgeInsets.only(top: 8),
                       child: StatusChip(
-                        label: 'Saved on this device — waiting to sync',
+                        label: context.strings.get('pendingBadge'),
                         color: Color(0xFFB26A00),
                         icon: Icons.sync,
                       ),
@@ -180,7 +190,10 @@ class _ConvertDetailScreenState extends ConsumerState<ConvertDetailScreen> {
             ),
           ),
           const SizedBox(height: 16),
-          Text('Journey', style: Theme.of(context).textTheme.titleLarge),
+          Text(
+            context.strings.get('journey'),
+            style: Theme.of(context).textTheme.titleLarge,
+          ),
           const SizedBox(height: 8),
           for (int i = 0; i < convertStages.length; i++)
             ListTile(
@@ -205,7 +218,7 @@ class _ConvertDetailScreenState extends ConsumerState<ConvertDetailScreen> {
               trailing: i == index + 1
                   ? TextButton(
                       onPressed: _busy ? null : () => _advance(convertStages[i]),
-                      child: const Text('Move here'),
+                      child: Text(context.strings.get('moveHere')),
                     )
                   : null,
             ),
@@ -214,7 +227,7 @@ class _ConvertDetailScreenState extends ConsumerState<ConvertDetailScreen> {
               key: ConvertDetailScreen.promoteKey,
               onPressed: _busy ? null : _promote,
               icon: const Icon(Icons.how_to_reg),
-              label: const Text('Promote to member'),
+              label: Text(context.strings.get('promoteToMember')),
             ),
           if (_message != null)
             Padding(
@@ -229,15 +242,18 @@ class _ConvertDetailScreenState extends ConsumerState<ConvertDetailScreen> {
               ),
             ),
           const SizedBox(height: 20),
-          Text('History', style: Theme.of(context).textTheme.titleLarge),
+          Text(
+            context.strings.get('history'),
+            style: Theme.of(context).textTheme.titleLarge,
+          ),
           const SizedBox(height: 6),
           if (_history.isEmpty)
-            const Padding(
+            Padding(
               key: ConvertDetailScreen.historyKey,
-              padding: EdgeInsets.symmetric(vertical: 8),
+              padding: const EdgeInsets.symmetric(vertical: 8),
               child: Text(
-                'The database records every stage change. None yet.',
-                style: TextStyle(color: GoYeColors.textMuted),
+                context.strings.get('noHistoryYet'),
+                style: const TextStyle(color: GoYeColors.textMuted),
               ),
             )
           else

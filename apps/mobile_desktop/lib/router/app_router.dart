@@ -230,14 +230,14 @@ final Provider<GoRouter> appRouterProvider = Provider<GoRouter>((Ref ref) {
               const Icon(Icons.explore_off_outlined, size: 44, color: GoYeColors.red),
               const SizedBox(height: 12),
               Text(
-                'That screen does not exist on this device.',
+                context.strings.get('notFound'),
                 textAlign: TextAlign.center,
                 style: Theme.of(context).textTheme.bodyLarge,
               ),
               const SizedBox(height: 16),
               FilledButton(
                 onPressed: () => context.go(GoYeRoutes.dashboardPath),
-                child: const Text('Back to the dashboard'),
+                child: Text(context.strings.get('backToDashboard')),
               ),
             ],
           ),

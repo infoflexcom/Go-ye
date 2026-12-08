@@ -337,9 +337,23 @@ final FutureProvider<List<ConvertRow>> convertsProvider =
 /// The ltree path of the caller's own unit, for the "nearest parish" hint.
 String? ownUnitPath(Ref ref) => ref.read(sessionProvider).orgUnitPath;
 
-/// Formats a date for the forms and lists without pulling in intl.
+/// Formats a date for the forms and lists.
+///
+/// Day/month/year spelled out (`07 Dec 2026`) rather than `07/12/2026`: the
+/// church works across Nigeria, Ghana, Cameroon and francophone countries, and
+/// `07/12` is the seventh of December in one and the twelfth of July in the
+/// other. A month name cannot be misread, and it sorts the same way.
 String formatDate(DateTime d) =>
-    '${d.day.toString().padLeft(2, '0')}/${d.month.toString().padLeft(2, '0')}/${d.year}';
+    '${d.day.toString().padLeft(2, '0')} ${monthAbbreviation(d.month)} ${d.year}';
+
+/// Month names the app shows. Kept short because they sit in list rows.
+const List<String> _monthAbbreviations = <String>[
+  'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
+  'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec',
+];
+
+String monthAbbreviation(int month) =>
+    _monthAbbreviations[(month - 1).clamp(0, 11)];
 
 /// JSON round-trip used by the offline cache tests.
 String cacheFingerprint(Object? value) => jsonEncode(value);

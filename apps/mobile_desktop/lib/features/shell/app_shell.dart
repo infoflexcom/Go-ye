@@ -310,6 +310,9 @@ class _AccountBlock extends ConsumerWidget {
                       color: GoYeColors.white,
                       fontSize: 13,
                     ),
+                    // Phase 4.5: switching language repaints every screen,
+                    // because every label is read from `stringsProvider`.
+                    hint: Text(strings.get('language')),
                     items: GoYeLanguage.values
                         .map(
                           (GoYeLanguage language) =>

@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:goye_api/goye_api.dart';
 
+import '../../common/error_text.dart';
+import '../../common/language.dart';
 import '../../common/ui_states.dart';
 import '../../data/session.dart';
 import '../../data/sync_providers.dart';
@@ -39,11 +41,11 @@ class _MembersScreenState extends ConsumerState<MembersScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Members'),
+        title: Text(context.strings.get('members')),
         actions: <Widget>[
           IconButton(
             key: MembersScreen.importButtonKey,
-            tooltip: 'Import from CSV',
+            tooltip: context.strings.get('importFromCsv'),
             onPressed: () => showModalBottomSheet<bool>(
               context: context,
               isScrollControlled: true,
@@ -55,7 +57,7 @@ class _MembersScreenState extends ConsumerState<MembersScreen> {
           ),
           IconButton(
             key: MembersScreen.exportButtonKey,
-            tooltip: 'Export my register as CSV',
+            tooltip: context.strings.get('exportRegisterCsv'),
             onPressed: () => showModalBottomSheet<void>(
               context: context,
               builder: (BuildContext context) => _ExportSheet(
@@ -78,7 +80,7 @@ class _MembersScreenState extends ConsumerState<MembersScreen> {
               onChanged: (String v) =>
                   ref.read(memberQueryProvider.notifier).set(v),
               decoration: InputDecoration(
-                hintText: 'Search name, phone or department',
+                hintText: context.strings.get('searchMembers'),
                 prefixIcon: const Icon(Icons.search),
                 isDense: true,
                 filled: true,
@@ -101,21 +103,24 @@ class _MembersScreenState extends ConsumerState<MembersScreen> {
           if (saved == true) ref.invalidate(membersProvider);
         }),
         icon: const Icon(Icons.person_add_alt),
-        label: const Text('Add member'),
+        label: Text(context.strings.get('addMember')),
       ),
       body: members.when(
-        loading: () => const LoadingState(message: 'Loading the register…'),
+        loading: () =>
+            LoadingState(message: context.strings.get('loadingRegister')),
         error: (Object e, StackTrace _) => ErrorState(
-          message: e is ApiException ? e.message : 'Could not load members.',
+          message: e is ApiException
+              ? context.strings.errorText(e)
+              : context.strings.get('couldNotLoadMembers'),
           onRetry: () => ref.invalidate(membersProvider),
         ),
         data: (List<MemberRow> rows) {
           if (rows.isEmpty) {
             return EmptyState(
-              title: 'No members yet',
+              title: context.strings.get('noMembersYet'),
               message: session.isAdmin
-                  ? 'Members added by any unit appear here.'
-                  : 'Add the first member of your unit, or import a CSV from Excel.',
+                  ? context.strings.get('membersAppear')
+                  : context.strings.get('addFirstMember'),
               icon: Icons.groups_outlined,
               action: FilledButton.icon(
                 onPressed: () => showModalBottomSheet<bool>(
@@ -124,7 +129,7 @@ class _MembersScreenState extends ConsumerState<MembersScreen> {
                   builder: (BuildContext context) => const MemberFormSheet(),
                 ),
                 icon: const Icon(Icons.add),
-                label: const Text('Add a member'),
+                label: Text(context.strings.get('addAMember')),
               ),
             );
           }
@@ -195,18 +200,18 @@ class _MemberCard extends ConsumerWidget {
           mainAxisSize: MainAxisSize.min,
           children: <Widget>[
             if (row.pending)
-              const StatusChip(
-                label: 'to sync',
+              StatusChip(
+                label: context.strings.get('toSync'),
                 color: Color(0xFFB26A00),
                 icon: Icons.sync,
               )
             else if (!row.isActive)
-              const StatusChip(
-                label: 'inactive',
+              StatusChip(
+                label: context.strings.get('inactive'),
                 color: GoYeColors.textMuted,
               ),
             PopupMenuButton<String>(
-              tooltip: 'Member actions',
+              tooltip: context.strings.get('memberActions'),
               onSelected: (String action) async {
                 if (action == 'privacy') {
                   // Members hold the same personal data as converts, so the same
@@ -226,19 +231,22 @@ class _MemberCard extends ConsumerWidget {
                   final bool? ok = await showDialog<bool>(
                     context: context,
                     builder: (BuildContext context) => AlertDialog(
-                      title: const Text('Deactivate this member?'),
+                      title: Text(
+                        context.strings.get('deactivateMemberQuestion'),
+                      ),
                       content: Text(
-                        '${row.fullName} leaves the active roll but the record '
-                        'stays, so totals can be audited later.',
+                        context.strings.get('deactivateExplanation',
+                            <String, Object?>{'name': row.fullName}),
                       ),
                       actions: <Widget>[
                         TextButton(
                           onPressed: () => Navigator.of(context).pop(false),
-                          child: const Text('Cancel'),
+                          child:
+                              Text(context.strings.get('cancel')),
                         ),
                         FilledButton(
                           onPressed: () => Navigator.of(context).pop(true),
-                          child: const Text('Deactivate'),
+                          child: Text(context.strings.get('deactivate')),
                         ),
                       ],
                     ),
@@ -252,13 +260,13 @@ class _MemberCard extends ConsumerWidget {
                 }
               },
               itemBuilder: (BuildContext context) => <PopupMenuEntry<String>>[
-                const PopupMenuItem<String>(
+                PopupMenuItem<String>(
                   value: 'deactivate',
-                  child: Text('Deactivate'),
+                  child: Text(context.strings.get('deactivate')),
                 ),
-                const PopupMenuItem<String>(
+                PopupMenuItem<String>(
                   value: 'privacy',
-                  child: Text('Privacy & data'),
+                  child: Text(context.strings.get('privacyAndData')),
                 ),
               ],
             ),
@@ -282,12 +290,12 @@ class _ExportSheet extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
-          Text('Export the register', style: Theme.of(context).textTheme.titleLarge),
-          const SizedBox(height: 8),
-          const Text(
-            'The download opens in your browser, so the file lands in your '
-            'Downloads folder. Only the rows you may see are exported.',
+          Text(
+            context.strings.get('exportRegister'),
+            style: Theme.of(context).textTheme.titleLarge,
           ),
+          const SizedBox(height: 8),
+          Text(context.strings.get('exportOpensBrowser')),
           const SizedBox(height: 12),
           SelectableText(
             url,
@@ -296,7 +304,7 @@ class _ExportSheet extends StatelessWidget {
           const SizedBox(height: 16),
           FilledButton(
             onPressed: () => Navigator.of(context).pop(),
-            child: const Text('Done'),
+            child: Text(context.strings.get('done')),
           ),
         ],
       ),

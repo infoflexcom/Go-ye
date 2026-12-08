@@ -19,7 +19,7 @@ from pathlib import Path
 
 LIB = Path("packages/shared/lib")
 APP_LIB = Path("apps/mobile_desktop/lib")
-FILES = [LIB / "api_client.dart", LIB / "goye_api.dart", LIB / "src" / "models.dart", LIB / "src" / "operations.dart"]
+FILES = [LIB / "api_client.dart", LIB / "goye_api.dart", LIB / "src" / "models.dart", LIB / "src" / "operations.dart", LIB / "src" / "error_codes.dart"]
 
 BUILTINS = {
     "String", "int", "double", "bool", "dynamic", "Object", "void", "num",
@@ -280,6 +280,31 @@ def check_import_visibility() -> None:
                 )
 
 
+def check_error_codes() -> None:
+    """Every `error_<code>` the app's strings define must be a real API code.
+
+    The API catalogue is the contract; a typo in a translation key would
+    otherwise silently fall back to English at runtime.
+    """
+    codes_file = LIB / "src" / "error_codes.dart"
+    strings_file = APP_LIB / "common" / "language.dart"
+    if not codes_file.exists() or not strings_file.exists():
+        problems.append("error-code check: missing error_codes.dart or language.dart")
+        return
+    known = set(re.findall(r"'([a-z_]+)'", codes_file.read_text(encoding="utf-8")))
+    used = set(
+        re.findall(
+            r"'error_([a-z_]+)':",
+            strings_file.read_text(encoding="utf-8"),
+        )
+    )
+    for code in sorted(used - known):
+        problems.append(f"error_{code}: not an API error code (typo?)")
+    missing = sorted(known - used)
+    if missing:
+        problems.append("untranslated API error codes: " + ", ".join(missing))
+
+
 def main() -> int:
     text_by_file: dict[str, str] = {}
     for f in FILES:
@@ -392,6 +417,7 @@ def main() -> int:
                 problems.append(f"{cls}: invalid JSON key {key!r}")
 
     check_app(ops, models)
+    check_error_codes()
     check_import_visibility()
     check_test_payloads(models)
 

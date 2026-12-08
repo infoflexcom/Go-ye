@@ -1,10 +1,12 @@
 import 'dart:async';
 import 'dart:io';
+import 'dart:ui' show PlatformDispatcher;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'app.dart';
+import 'common/language.dart';
 import 'data/credentials.dart';
 import 'data/file_local_store.dart';
 import 'data/local_store.dart';
@@ -14,6 +16,9 @@ import 'data/sync_providers.dart';
 /// Entry point for Android, iOS and Windows — one `main`, one app.
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  // Before any screen formats a date: `DateFormat` throws for a locale whose
+  // data was never loaded, and a list row is the first place it happens.
+  initialiseDateFormatting();
 
   // The offline store lives under the app's own support directory. Resolved
   // without path_provider so the same code path also works in a plain test.
@@ -37,6 +42,19 @@ Future<void> main() async {
       localStoreProvider.overrideWithValue(store),
     ],
   );
+
+  // The language the app speaks: the user's saved choice, or the device's own
+  // language on first run. Loaded before the first frame so the shell does not
+  // paint English and then switch.
+  try {
+    await container.read(languageProvider.notifier).load(
+      deviceLocale: PlatformDispatcher.instance.locale,
+    );
+  } catch (e) {
+    // A store that will not open must not cost the user their language choice
+    // for the session; English is a working fallback.
+    debugPrint('GoYe: language preference unavailable: $e');
+  }
 
   // A build-time sign-in for the release-gate automation. Empty unless the
   // binary was built with --dart-define=GOYE_GATE_EMAIL=…, so a shipped app

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:goye_api/goye_api.dart';
 
+import '../../common/language.dart';
 import '../../data/session.dart';
 import '../../theme/app_theme.dart';
 import '../units/units_screen.dart';
@@ -72,12 +73,12 @@ class _MemberFormSheetState extends ConsumerState<MemberFormSheet> {
   Future<void> _save() async {
     final String name = _name.text.trim();
     if (name.length < 2) {
-      setState(() => _error = 'Enter the member’s full name.');
+      setState(() => _error = context.strings.get('enterMemberName'));
       return;
     }
     final String? unitId = _unitId;
     if (unitId == null) {
-      setState(() => _error = 'Choose the unit whose register holds this member.');
+      setState(() => _error = context.strings.get('chooseRegisterUnit'));
       return;
     }
     setState(() {
@@ -105,9 +106,9 @@ class _MemberFormSheetState extends ConsumerState<MemberFormSheet> {
           // phone, and the API has already recorded the warning.
           setState(() {
             _busy = false;
-            _warning =
-                'Saved. This phone number is also on ${result.duplicatePhoneOf}\'s '
-                'record — check it is not the same person.';
+            _warning = context.strings.get('duplicateOnOther', <String, Object?>{
+              'name': result.duplicatePhoneOf ?? '',
+            });
           });
           return;
         }
@@ -169,13 +170,15 @@ class _MemberFormSheetState extends ConsumerState<MemberFormSheet> {
                 const SizedBox(width: 10),
                 Expanded(
                   child: Text(
-                    editing ? 'Edit member' : 'Add member',
+                    editing
+                        ? context.strings.get('editMember')
+                        : context.strings.get('addMember'),
                     style: Theme.of(context).textTheme.titleLarge,
                   ),
                 ),
                 TextButton(
                   onPressed: () => Navigator.of(context).pop(false),
-                  child: const Text('Cancel'),
+                  child: Text(context.strings.get('cancel')),
                 ),
               ],
             ),
@@ -184,9 +187,9 @@ class _MemberFormSheetState extends ConsumerState<MemberFormSheet> {
               key: MemberFormSheet.nameKey,
               controller: _name,
               textCapitalization: TextCapitalization.words,
-              decoration: const InputDecoration(
-                labelText: 'Full name',
-                border: OutlineInputBorder(),
+              decoration: InputDecoration(
+                labelText: context.strings.get('fullName'),
+                border: const OutlineInputBorder(),
               ),
             ),
             const SizedBox(height: 12),
@@ -194,19 +197,19 @@ class _MemberFormSheetState extends ConsumerState<MemberFormSheet> {
               key: MemberFormSheet.phoneKey,
               controller: _phone,
               keyboardType: TextInputType.phone,
-              decoration: const InputDecoration(
-                labelText: 'Phone',
-                helperText: 'A duplicate number warns, it does not block',
-                border: OutlineInputBorder(),
+              decoration: InputDecoration(
+                labelText: context.strings.get('phone'),
+                helperText: context.strings.get('duplicateWarns'),
+                border: const OutlineInputBorder(),
               ),
             ),
             const SizedBox(height: 12),
             TextField(
               key: MemberFormSheet.departmentKey,
               controller: _department,
-              decoration: const InputDecoration(
-                labelText: 'Department (e.g. Ushering)',
-                border: OutlineInputBorder(),
+              decoration: InputDecoration(
+                labelText: context.strings.get('department'),
+                border: const OutlineInputBorder(),
               ),
             ),
             const SizedBox(height: 12),
@@ -215,13 +218,19 @@ class _MemberFormSheetState extends ConsumerState<MemberFormSheet> {
                 Expanded(
                   child: DropdownButtonFormField<String>(
                     initialValue: _gender,
-                    decoration: const InputDecoration(
-                      labelText: 'Gender',
-                      border: OutlineInputBorder(),
+                    decoration: InputDecoration(
+                      labelText: context.strings.get('gender'),
+                      border: const OutlineInputBorder(),
                     ),
-                    items: const <DropdownMenuItem<String>>[
-                      DropdownMenuItem<String>(value: 'female', child: Text('Female')),
-                      DropdownMenuItem<String>(value: 'male', child: Text('Male')),
+                    items: <DropdownMenuItem<String>>[
+                      DropdownMenuItem<String>(
+                        value: 'female',
+                        child: Text(context.strings.get('female')),
+                      ),
+                      DropdownMenuItem<String>(
+                        value: 'male',
+                        child: Text(context.strings.get('male')),
+                      ),
                     ],
                     onChanged: (String? v) => setState(() => _gender = v),
                   ),
@@ -230,15 +239,27 @@ class _MemberFormSheetState extends ConsumerState<MemberFormSheet> {
                 Expanded(
                   child: DropdownButtonFormField<String>(
                     initialValue: _maritalStatus,
-                    decoration: const InputDecoration(
-                      labelText: 'Marital status',
-                      border: OutlineInputBorder(),
+                    decoration: InputDecoration(
+                      labelText: context.strings.get('maritalStatus'),
+                      border: const OutlineInputBorder(),
                     ),
-                    items: const <DropdownMenuItem<String>>[
-                      DropdownMenuItem<String>(value: 'single', child: Text('Single')),
-                      DropdownMenuItem<String>(value: 'married', child: Text('Married')),
-                      DropdownMenuItem<String>(value: 'widowed', child: Text('Widowed')),
-                      DropdownMenuItem<String>(value: 'divorced', child: Text('Divorced')),
+                    items: <DropdownMenuItem<String>>[
+                      DropdownMenuItem<String>(
+                        value: 'single',
+                        child: Text(context.strings.get('single')),
+                      ),
+                      DropdownMenuItem<String>(
+                        value: 'married',
+                        child: Text(context.strings.get('married')),
+                      ),
+                      DropdownMenuItem<String>(
+                        value: 'widowed',
+                        child: Text(context.strings.get('widowed')),
+                      ),
+                      DropdownMenuItem<String>(
+                        value: 'divorced',
+                        child: Text(context.strings.get('divorced')),
+                      ),
                     ],
                     onChanged: (String? v) => setState(() => _maritalStatus = v),
                   ),
@@ -249,18 +270,18 @@ class _MemberFormSheetState extends ConsumerState<MemberFormSheet> {
             TextField(
               controller: _email,
               keyboardType: TextInputType.emailAddress,
-              decoration: const InputDecoration(
-                labelText: 'Email (optional)',
-                border: OutlineInputBorder(),
+              decoration: InputDecoration(
+                labelText: context.strings.get('emailOptional'),
+                border: const OutlineInputBorder(),
               ),
             ),
             const SizedBox(height: 12),
             TextField(
               controller: _address,
               maxLines: 2,
-              decoration: const InputDecoration(
-                labelText: 'Address',
-                border: OutlineInputBorder(),
+              decoration: InputDecoration(
+                labelText: context.strings.get('address'),
+                border: const OutlineInputBorder(),
               ),
             ),
             const SizedBox(height: 12),
@@ -275,9 +296,9 @@ class _MemberFormSheetState extends ConsumerState<MemberFormSheet> {
                         _unitId != null && all.any((UnitNode u) => u.id == _unitId)
                         ? _unitId
                         : all.first.id,
-                    decoration: const InputDecoration(
-                      labelText: 'Register in',
-                      border: OutlineInputBorder(),
+                    decoration: InputDecoration(
+                      labelText: context.strings.get('registerIn'),
+                      border: const OutlineInputBorder(),
                     ),
                     items: all
                         .map(
@@ -295,11 +316,14 @@ class _MemberFormSheetState extends ConsumerState<MemberFormSheet> {
                 },
               ),
             if (session.isAdmin)
-              const Padding(
-                padding: EdgeInsets.only(top: 8),
+              Padding(
+                padding: const EdgeInsets.only(top: 8),
                 child: Text(
-                  'Admin can add anywhere; a leader adds to their own unit.',
-                  style: TextStyle(fontSize: 12, color: GoYeColors.textMuted),
+                  context.strings.get('adminAnywhere'),
+                  style: const TextStyle(
+                    fontSize: 12,
+                    color: GoYeColors.textMuted,
+                  ),
                 ),
               ),
             if (_warning != null)
@@ -338,7 +362,11 @@ class _MemberFormSheetState extends ConsumerState<MemberFormSheet> {
                       child: CircularProgressIndicator(strokeWidth: 2),
                     )
                   : const Icon(Icons.check),
-              label: Text(editing ? 'Save changes' : 'Add member'),
+              label: Text(
+                editing
+                    ? context.strings.get('saveChanges')
+                    : context.strings.get('addMember'),
+              ),
             ),
           ],
         ),

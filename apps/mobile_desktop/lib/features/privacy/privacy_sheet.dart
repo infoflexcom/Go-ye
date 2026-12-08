@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:goye_api/goye_api.dart';
 
+import '../../common/error_text.dart';
+import '../../common/language.dart';
 import '../../theme/app_theme.dart';
 import 'privacy_repository.dart';
 
@@ -49,7 +51,7 @@ class _PrivacySheetState extends ConsumerState<PrivacySheet> {
       final String message = await action();
       if (mounted) setState(() => _result = message);
     } on ApiException catch (e) {
-      if (mounted) setState(() => _error = e.message);
+      if (mounted) setState(() => _error = context.strings.errorText(e));
     } on Exception catch (e) {
       if (mounted) setState(() => _error = '$e');
     } finally {
@@ -69,7 +71,12 @@ class _PrivacySheetState extends ConsumerState<PrivacySheet> {
     await showDialog<void>(
       context: context,
       builder: (BuildContext context) => AlertDialog(
-        title: Text('Everything held about ${widget.name}'),
+        title: Text(
+          context.strings.get(
+            'everythingHeldAbout',
+            <String, Object?>{'name': widget.name},
+          ),
+        ),
         content: SizedBox(
           width: 520,
           child: SingleChildScrollView(
@@ -82,41 +89,40 @@ class _PrivacySheetState extends ConsumerState<PrivacySheet> {
         actions: <Widget>[
           TextButton(
             onPressed: () => Navigator.of(context).pop(),
-            child: const Text('Close'),
+            child: Text(context.strings.get('close')),
           ),
         ],
       ),
     );
-    return 'Export ready.';
+    return context.strings.get('exportReady');
   });
 
   Future<void> _withdraw() async {
     final bool? confirmed = await _confirm(
-      title: 'Withdraw consent?',
-      body:
-          '${widget.name} will stop being contacted. Pending reminders are '
-          'cancelled and the record stops appearing in follow-up lists. The '
-          'record itself stays (7 years, then anonymised).',
-      confirmLabel: 'Withdraw consent',
+      title: context.strings.get('withdrawConsentQuestion'),
+      body: context.strings.get(
+        'withdrawConsentExplanation',
+        <String, Object?>{'name': widget.name},
+      ),
+      confirmLabel: context.strings.get('withdrawConsent'),
     );
     if (confirmed != true) return;
     await _run(() async {
       await ref
           .read(privacyRepositoryProvider)
           .withdrawConsent(widget.entity, widget.id);
-      return 'Consent withdrawn. Contact has stopped.';
+      return context.strings.get('consentWithdrawn');
     });
   }
 
   Future<void> _erase() async {
     final bool? confirmed = await _confirm(
-      title: 'Remove my data?',
-      body:
-          'Every identifying detail about ${widget.name} (name, phone, address, '
-          'notes, gender, age) will be cleared now. This cannot be undone. The '
-          'record survives without those details so the church\'s totals stay '
-          'correct, and an audit note records what was cleared.',
-      confirmLabel: 'Remove the data',
+      title: context.strings.get('removeMyDataQuestion'),
+      body: context.strings.get(
+        'eraseExplanation',
+        <String, Object?>{'name': widget.name},
+      ),
+      confirmLabel: context.strings.get('removeTheData'),
       destructive: true,
     );
     if (confirmed != true) return;
@@ -124,7 +130,10 @@ class _PrivacySheetState extends ConsumerState<PrivacySheet> {
       final ErasureResultModel result = await ref
           .read(privacyRepositoryProvider)
           .erase(widget.entity, widget.id);
-      return 'Data removed. ${result.clearedFields.length} field(s) cleared.';
+      return context.strings.get(
+        'dataRemoved',
+        <String, Object?>{'count': result.clearedFields.length},
+      );
     });
   }
 
@@ -142,7 +151,7 @@ class _PrivacySheetState extends ConsumerState<PrivacySheet> {
         actions: <Widget>[
           TextButton(
             onPressed: () => Navigator.of(context).pop(false),
-            child: const Text('Cancel'),
+            child: Text(context.strings.get('cancel')),
           ),
           FilledButton(
             style: destructive
@@ -172,19 +181,25 @@ class _PrivacySheetState extends ConsumerState<PrivacySheet> {
             mainAxisSize: MainAxisSize.min,
             children: <Widget>[
               Text(
-                'Privacy — ${widget.name}',
+                context.strings.get(
+                  'privacyFor',
+                  <String, Object?>{'name': widget.name},
+                ),
                 style: Theme.of(context).textTheme.titleLarge,
               ),
               const SizedBox(height: 4),
-              const Text(
-                'What the church holds, what was agreed, and what can be removed.',
-                style: TextStyle(color: GoYeColors.textMuted),
+              Text(
+                context.strings.get('privacySubtitle'),
+                style: const TextStyle(color: GoYeColors.textMuted),
               ),
               const SizedBox(height: 16),
               consent.when(
                 loading: () => const LinearProgressIndicator(),
                 error: (Object e, StackTrace _) => Text(
-                  'Consent history unavailable: $e',
+                  context.strings.get(
+                    'consentHistoryUnavailable',
+                    <String, Object?>{'error': e},
+                  ),
                   style: const TextStyle(color: GoYeColors.red),
                 ),
                 data: (ConsentModel c) => Column(
@@ -198,12 +213,17 @@ class _PrivacySheetState extends ConsumerState<PrivacySheet> {
                         ),
                         const SizedBox(width: 8),
                         Text(
-                          c.granted ? 'Consent given' : 'Consent withdrawn',
+                          c.granted
+                              ? context.strings.get('consentGiven')
+                              : context.strings.get('consentWithdrawnEntry'),
                           style: const TextStyle(fontWeight: FontWeight.w600),
                         ),
                         const Spacer(),
                         Text(
-                          'text ${c.textVersion}',
+                          context.strings.get(
+                            'textVersion',
+                            <String, Object?>{'version': c.textVersion},
+                          ),
                           style: const TextStyle(
                             fontSize: 12,
                             color: GoYeColors.textMuted,
@@ -214,11 +234,16 @@ class _PrivacySheetState extends ConsumerState<PrivacySheet> {
                     if (c.timestamp != null)
                       Padding(
                         padding: const EdgeInsets.only(top: 4),
-                        child: Text('Recorded ${_date(c.timestamp!)}'),
+                        child: Text(
+                          context.strings.get(
+                            'recordedOn',
+                            <String, Object?>{'date': _date(c.timestamp!)},
+                          ),
+                        ),
                       ),
                     if (c.history.isNotEmpty) ...<Widget>[
                       const SizedBox(height: 8),
-                      const Text('Consent history'),
+                      Text(context.strings.get('consentHistory')),
                       for (final ConsentEventModel e in c.history)
                         Padding(
                           padding: const EdgeInsets.only(top: 4),
@@ -236,14 +261,15 @@ class _PrivacySheetState extends ConsumerState<PrivacySheet> {
               ExpansionTile(
                 key: PrivacySheet.consentKey,
                 tilePadding: EdgeInsets.zero,
-                title: const Text('The wording they agreed to'),
+                title: Text(context.strings.get('wordingAgreedTo')),
                 children: <Widget>[
                   Padding(
                     padding: const EdgeInsets.only(bottom: 12),
                     child: Text(
                       text.maybeWhen(
                         data: (ConsentTextModel t) => t.text,
-                        orElse: () => 'Loading the current consent text…',
+                        orElse: () =>
+                            context.strings.get('loadingConsentText'),
                       ),
                       style: const TextStyle(fontSize: 13),
                     ),
@@ -276,13 +302,13 @@ class _PrivacySheetState extends ConsumerState<PrivacySheet> {
                     key: PrivacySheet.exportKey,
                     onPressed: _busy ? null : _export,
                     icon: const Icon(Icons.download_outlined),
-                    label: const Text('Export my data'),
+                    label: Text(context.strings.get('exportMyData')),
                   ),
                   OutlinedButton.icon(
                     key: PrivacySheet.withdrawKey,
                     onPressed: _busy ? null : _withdraw,
                     icon: const Icon(Icons.pause_circle_outline),
-                    label: const Text('Withdraw consent'),
+                    label: Text(context.strings.get('withdrawConsent')),
                   ),
                   FilledButton.icon(
                     key: PrivacySheet.eraseKey,
@@ -291,7 +317,7 @@ class _PrivacySheetState extends ConsumerState<PrivacySheet> {
                     ),
                     onPressed: _busy ? null : _erase,
                     icon: const Icon(Icons.delete_forever_outlined),
-                    label: const Text('Remove my data'),
+                    label: Text(context.strings.get('removeMyData')),
                   ),
                 ],
               ),

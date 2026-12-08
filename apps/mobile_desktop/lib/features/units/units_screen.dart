@@ -3,6 +3,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:goye_api/goye_api.dart';
 
 import '../../common/ui_states.dart';
+import '../../common/error_text.dart';
+import '../../common/language.dart';
 import '../../data/session.dart';
 import '../../theme/app_theme.dart';
 import 'unit_form_sheet.dart';
@@ -72,35 +74,38 @@ class _UnitsScreenState extends ConsumerState<UnitsScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Hierarchy'),
+        title: Text(context.strings.get('hierarchy')),
         actions: <Widget>[
           if (session.creatableChildLevel != null || session.isAdmin)
             IconButton(
               key: UnitsScreen.addButtonKey,
-              tooltip: 'Add a unit',
+              tooltip: context.strings.get('addUnit'),
               onPressed: () => _openForm(context, session, null),
               icon: const Icon(Icons.add_location_alt_outlined),
             ),
         ],
       ),
       body: units.when(
-        loading: () => const LoadingState(message: 'Loading your hierarchy…'),
+        loading: () =>
+            LoadingState(message: context.strings.get('loadingHierarchy')),
         error: (Object e, StackTrace _) => ErrorState(
-          message: e is ApiException ? e.message : 'Could not load units.',
+          message: e is ApiException
+              ? context.strings.errorText(e)
+              : context.strings.get('couldNotLoadUnits'),
           onRetry: () => ref.invalidate(unitsProvider),
         ),
         data: (List<UnitNode> all) {
           if (all.isEmpty) {
             return EmptyState(
-              title: 'No units yet',
+              title: context.strings.get('noUnitsYet'),
               message: session.isAdmin
-                  ? 'Start by creating a country.'
-                  : 'Your unit has no levels beneath it yet.',
+                  ? context.strings.get('startWithCountry')
+                  : context.strings.get('unitNoLevelsBelow'),
               icon: Icons.account_tree_outlined,
               action: session.isAdmin
                   ? FilledButton(
                       onPressed: () => _openForm(context, session, null),
-                      child: const Text('Create a country'),
+                      child: Text(context.strings.get('createCountry')),
                     )
                   : null,
             );
@@ -189,20 +194,29 @@ class _UnitTile extends ConsumerWidget {
               leading: Icon(_iconFor(unit.level), color: _colorFor(unit.level)),
               title: Text(unit.name),
               subtitle: Text(
-                '${unit.level}${children.isEmpty ? '' : ' · ${children.length} below'}',
+                children.isEmpty
+                    ? unit.level
+                    : '${unit.level} · ${context.strings.get('levelsBelowCount', <String, Object?>{'count': children.length})}',
                 style: const TextStyle(fontSize: 12.5),
               ),
               trailing: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: <Widget>[
                   if (unit.leaderUserId == null)
-                    const StatusChip(
-                      label: 'no leader',
+                    StatusChip(
+                      label: context.strings.get('noLeader'),
                       color: GoYeColors.red,
                     ),
                   if (canAdd)
                     IconButton(
-                      tooltip: 'Add ${_childLevel(unit.level) ?? 'unit'}',
+                      tooltip: context.strings.get(
+                        'addLevel',
+                        <String, Object?>{
+                          'level':
+                              _childLevel(unit.level) ??
+                              context.strings.get('units'),
+                        },
+                      ),
                       onPressed: () => showModalBottomSheet<bool>(
                         context: context,
                         isScrollControlled: true,

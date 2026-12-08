@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:goye_api/goye_api.dart';
 
+import '../../common/language.dart';
 import '../../common/ui_states.dart';
 import '../../theme/app_theme.dart';
 import 'messages_repository.dart';
@@ -27,17 +28,18 @@ class MessagesScreen extends ConsumerWidget {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Message usage'),
+        title: Text(context.strings.get('messageUsage')),
         actions: <Widget>[
           IconButton(
-            tooltip: 'Refresh',
+            tooltip: context.strings.get('refresh'),
             onPressed: () => ref.invalidate(messageUsageProvider),
             icon: const Icon(Icons.refresh),
           ),
         ],
       ),
       body: report.when(
-        loading: () => const LoadingState(message: 'Reading this month\'s usage'),
+        loading: () =>
+            LoadingState(message: context.strings.get('readingUsage')),
         error: (Object e, StackTrace _) => ErrorState(
           message: '$e',
           onRetry: () => ref.invalidate(messageUsageProvider),
@@ -51,7 +53,10 @@ class MessagesScreen extends ConsumerWidget {
             padding: const EdgeInsets.all(16),
             children: <Widget>[
               Text(
-                'Month ${data.month}',
+                context.strings.get(
+                  'month',
+                  <String, Object?>{'month': data.month},
+                ),
                 style: Theme.of(context).textTheme.titleMedium,
               ),
               const SizedBox(height: 8),
@@ -63,15 +68,22 @@ class MessagesScreen extends ConsumerWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: <Widget>[
                       Text(
-                        '${_n(data.totals.used)} of ${_n(data.totals.cap)} messages sent',
+                        context.strings.get('messagesSentOf', <String, Object?>{
+                          'used': _n(data.totals.used),
+                          'cap': _n(data.totals.cap),
+                        }),
                         style: Theme.of(context).textTheme.titleLarge,
                       ),
                       const SizedBox(height: 4),
                       Text(
                         data.totals.rejected == 0
-                            ? 'Nothing was refused this month.'
-                            : '${_n(data.totals.rejected)} message(s) refused by a cap '
-                                  'or a vendor — those are demand, not spend.',
+                            ? context.strings.get('nothingRefused')
+                            : context.strings.get(
+                                'messagesRefused',
+                                <String, Object?>{
+                                  'count': _n(data.totals.rejected),
+                                },
+                              ),
                         style: Theme.of(context).textTheme.bodySmall,
                       ),
                     ],
@@ -86,9 +98,11 @@ class MessagesScreen extends ConsumerWidget {
                   child: Padding(
                     padding: const EdgeInsets.all(12),
                     child: Text(
-                      'Not configured: ${unconfigured.map((ChannelStatusModel c) => c.kind).join(', ')}. '
-                      'Those channels are running on the dev mock and will not '
-                      'reach a real phone until credentials are set.',
+                      '${context.strings.get('notConfigured', <String, Object?>{
+                        'channels': unconfigured
+                            .map((ChannelStatusModel c) => c.kind)
+                            .join(', '),
+                      })} ${context.strings.get('channelsOnMock')}',
                       style: Theme.of(context).textTheme.bodySmall,
                     ),
                   ),
@@ -102,7 +116,7 @@ class MessagesScreen extends ConsumerWidget {
               if (data.byKind.isNotEmpty) ...<Widget>[
                 const SizedBox(height: 8),
                 Text(
-                  'By message kind',
+                  context.strings.get('byMessageKind'),
                   style: Theme.of(context).textTheme.titleMedium,
                 ),
                 const SizedBox(height: 6),
@@ -113,8 +127,17 @@ class MessagesScreen extends ConsumerWidget {
                     title: Text('${row.channel} · ${row.kind}'),
                     trailing: Text(
                       row.rejected == 0
-                          ? '${row.used} sent'
-                          : '${row.used} sent · ${row.rejected} refused',
+                          ? context.strings.get(
+                              'sentCount',
+                              <String, Object?>{'count': row.used},
+                            )
+                          : context.strings.get(
+                              'sentRefused',
+                              <String, Object?>{
+                                'sent': row.used,
+                                'refused': row.rejected,
+                              },
+                            ),
                     ),
                   ),
               ],
@@ -170,7 +193,9 @@ class _ChannelCard extends StatelessWidget {
                 const Spacer(),
                 Text(
                   channel.remaining == null
-                      ? '${_n(channel.sentThisMonth)} sent'
+                      ? context.strings.get('sentCount', <String, Object?>{
+                          'count': _n(channel.sentThisMonth),
+                        })
                       : '${_n(channel.sentThisMonth)} / ${_n(channel.monthlyCap)}',
                 ),
               ],
@@ -189,8 +214,8 @@ class _ChannelCard extends StatelessWidget {
               const SizedBox(height: 8),
               Text(
                 channel.monthlyCap == 0
-                    ? 'Disabled (cap is 0).'
-                    : 'No messages will be sent until the cap resets next month.',
+                    ? context.strings.get('disabledCapZeroShort')
+                    : context.strings.get('capResetsNextMonth'),
                 style: Theme.of(context).textTheme.bodySmall,
               ),
             ],

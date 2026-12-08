@@ -112,7 +112,11 @@ export class AuthService {
 
     const challenge = rows[0];
     if (!challenge) throw new UnauthorizedException('Request a code first.');
-    if (challenge.expired) throw new UnauthorizedException('Code expired.');
+    if (challenge.expired)
+      throw new UnauthorizedException({
+        code: 'code_expired',
+        message: 'Code expired.',
+      });
     if (challenge.attempts >= OTP_MAX_ATTEMPTS) {
       throw new UnauthorizedException('Too many attempts. Request a new code.');
     }
@@ -122,7 +126,10 @@ export class AuthService {
           challenge.id,
         ]),
       );
-      throw new UnauthorizedException('Invalid code.');
+      throw new UnauthorizedException({
+        code: 'invalid_code',
+        message: 'Invalid code.',
+      });
     }
 
     await this.db.asSystemWrite((c) =>
@@ -132,7 +139,11 @@ export class AuthService {
     );
 
     const user = await this.findActiveUserByPhone(phone);
-    if (!user) throw new UnauthorizedException('No account for this number.');
+    if (!user)
+      throw new UnauthorizedException({
+        code: 'no_account_for_number',
+        message: 'No account for this number.',
+      });
     return this.buildAuthResult(user);
   }
 
@@ -156,7 +167,10 @@ export class AuthService {
     });
     // Same error for unknown email and wrong password (no account enumeration).
     if (!user || !user.is_active || !user.password_hash) {
-      throw new UnauthorizedException('Invalid credentials.');
+      throw new UnauthorizedException({
+        code: 'invalid_credentials',
+        message: 'Invalid credentials.',
+      });
     }
 
     // Lockout is checked before the hash comparison: a locked account does not
@@ -171,9 +185,11 @@ export class AuthService {
       return res.rows[0];
     });
     if (locked?.locked) {
-      throw new ForbiddenException(
-        `Account locked after too many failed attempts. Try again later, or ask an Admin to unlock it.`,
-      );
+      throw new ForbiddenException({
+        code: 'account_locked',
+        message:
+          'Account locked after too many failed attempts. Try again later, or ask an Admin to unlock it.',
+      });
     }
 
     const ok = await bcrypt.compare(password, user.password_hash);
@@ -200,7 +216,10 @@ export class AuthService {
           )
           .catch(() => undefined);
       });
-      throw new UnauthorizedException('Invalid credentials.');
+      throw new UnauthorizedException({
+        code: 'invalid_credentials',
+        message: 'Invalid credentials.',
+      });
     }
 
     // A good password clears the counter and the lock.
@@ -273,7 +292,10 @@ export class AuthService {
       return res.rows[0];
     });
     if (!row || !row.is_active)
-      throw new UnauthorizedException('Invalid refresh token.');
+      throw new UnauthorizedException({
+        code: 'session_expired',
+        message: 'Invalid refresh token.',
+      });
 
     // rotate: the old token is single-use
     await this.db.asSystemWrite((c) =>
@@ -374,7 +396,10 @@ export class AuthService {
     password: string,
   ): Promise<void> {
     if (password.length < 12) {
-      throw new BadRequestException('Password must be at least 12 characters.');
+      throw new BadRequestException({
+        code: 'name_too_short',
+        message: 'Password must be at least 12 characters.',
+      });
     }
     const hash = await bcrypt.hash(password, 12);
     await this.db.asUser(actorId, (c) =>

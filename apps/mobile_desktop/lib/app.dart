@@ -19,12 +19,17 @@ class GoYeApp extends ConsumerWidget {
       title: '${GoYeStrings.appName} — ${GoYeStrings.tagline}',
       debugShowCheckedModeBanner: false,
       theme: GoYeTheme.light(),
+      // The framework locale: English or French only, because Flutter ships
+      // Material translations for those two. Everything the app itself draws —
+      // including dates and numbers — comes from Strings in the chosen language.
       locale: Locale(language.materialLocaleTag),
       localizationsDelegates: const <LocalizationsDelegate<dynamic>>[
         GlobalMaterialLocalizations.delegate,
         GlobalWidgetsLocalizations.delegate,
         GlobalCupertinoLocalizations.delegate,
       ],
+      // Only the two the framework itself translates; see
+      // GoYeLanguage.materialLocaleTag for why the other four are absent here.
       supportedLocales: const <Locale>[Locale('en'), Locale('fr')],
       routerConfig: router,
       builder: (context, child) {

@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:goye_api/goye_api.dart';
 
+import '../../common/error_text.dart';
+import '../../common/language.dart';
 import '../../common/ui_states.dart';
 import '../../data/session.dart';
 import '../../data/sync_providers.dart';
@@ -31,7 +33,7 @@ class ConvertsScreen extends ConsumerWidget {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Converts'),
+        title: Text(context.strings.get('converts')),
         actions: const <Widget>[
           Padding(
             padding: EdgeInsets.symmetric(horizontal: 8),
@@ -49,7 +51,7 @@ class ConvertsScreen extends ConsumerWidget {
                   onChanged: (String v) =>
                       ref.read(convertFilterProvider.notifier).search(v),
                   decoration: InputDecoration(
-                    hintText: 'Search by name or phone',
+                    hintText: context.strings.get('searchConverts'),
                     prefixIcon: const Icon(Icons.search),
                     isDense: true,
                     filled: true,
@@ -72,7 +74,7 @@ class ConvertsScreen extends ConsumerWidget {
                   child: Row(
                     children: <Widget>[
                       ChoiceChip(
-                        label: const Text('All stages'),
+                        label: Text(context.strings.get('allStages')),
                         selected: filter.stage == null,
                         onSelected: (_) =>
                             ref.read(convertFilterProvider.notifier).stage(null),
@@ -106,23 +108,26 @@ class ConvertsScreen extends ConsumerWidget {
           if (saved == true) ref.invalidate(convertsProvider);
         }),
         icon: const Icon(Icons.person_add_alt_1),
-        label: const Text('New decision'),
+        label: Text(context.strings.get('newDecision')),
       ),
       body: converts.when(
-        loading: () => const LoadingState(message: 'Loading converts…'),
+        loading: () =>
+            LoadingState(message: context.strings.get('loadingConverts')),
         error: (Object e, StackTrace _) => ErrorState(
-          message: e is ApiException ? e.message : 'Could not load converts.',
+          message: e is ApiException
+              ? context.strings.errorText(e)
+              : context.strings.get('couldNotLoadConverts'),
           onRetry: () => ref.invalidate(convertsProvider),
         ),
         data: (List<ConvertRow> rows) {
           if (rows.isEmpty) {
             return EmptyState(
               title: filter.search.isEmpty && filter.stage == null
-                  ? 'No converts yet'
-                  : 'Nothing matches that filter',
+                  ? context.strings.get('noConvertsYet')
+                  : context.strings.get('nothingMatchesFilter'),
               message: session.isAdmin
-                  ? 'Converts appear here as soon as any unit registers one.'
-                  : 'Register the first decision in your unit.',
+                  ? context.strings.get('convertsAppear')
+                  : context.strings.get('registerFirstDecision'),
               icon: Icons.volunteer_activism_outlined,
               action: FilledButton.icon(
                 onPressed: () => showModalBottomSheet<bool>(
@@ -131,7 +136,7 @@ class ConvertsScreen extends ConsumerWidget {
                   builder: (BuildContext context) => const ConvertFormSheet(),
                 ),
                 icon: const Icon(Icons.add),
-                label: const Text('Add a decision'),
+                label: Text(context.strings.get('addDecision')),
               ),
             );
           }

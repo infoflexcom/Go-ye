@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../common/language.dart';
 import '../../data/sync_providers.dart';
 import '../../data/sync_queue.dart';
 import '../../theme/app_theme.dart';
@@ -26,25 +27,33 @@ class SyncBadge extends ConsumerWidget {
     if (offline) {
       color = GoYeColors.red;
       icon = Icons.cloud_off;
-      label = pending == 0 ? 'Offline' : 'Offline · $pending to sync';
+      label = pending == 0
+          ? context.strings.get('offlineShort')
+          : '${context.strings.get('offlineShort')} · '
+                '${context.strings.get('pendingSync', <String, Object?>{'count': pending})}';
     } else if (pending > 0) {
       color = const Color(0xFFB26A00);
       icon = Icons.sync;
       // Mid-run the queue is often non-empty while it drains; saying "syncing"
       // then is true, where "N to sync" reads like the run is stuck.
       final bool running = last.isLoading;
-      label = running ? 'Syncing $pending…' : '$pending to sync';
+      label = running
+          ? context.strings.get('syncing', <String, Object?>{'count': pending})
+          : context.strings.get('pendingSync', <String, Object?>{'count': pending});
     } else {
       color = GoYeColors.green;
       icon = Icons.cloud_done;
-      label = 'Synced';
+      label = context.strings.get('synced');
     }
 
     final Color textColor = onDark ? GoYeColors.white : color;
     return Tooltip(
       message: last.maybeWhen(
-        data: describeOutcome,
-        orElse: () => 'Changes are saved on this device first.',
+        data: (SyncOutcome outcome) => describeOutcome(
+          outcome,
+          strings: context.strings,
+        ),
+        orElse: () => context.strings.get('savedOnDevice'),
       ),
       child: Container(
         key: badgeKey,

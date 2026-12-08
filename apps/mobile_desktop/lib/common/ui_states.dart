@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../theme/app_theme.dart';
+import 'language.dart';
 
 /// The three states every data screen must handle, in one place so no screen
 /// silently ships with only the happy path.
@@ -37,13 +38,13 @@ class ErrorState extends StatelessWidget {
     super.key,
     required this.message,
     this.onRetry,
-    this.retryLabel = 'Try again',
+    this.retryLabel,
   });
 
   static const Key viewKey = Key('state-error');
   final String message;
   final VoidCallback? onRetry;
-  final String retryLabel;
+  final String? retryLabel;
 
   @override
   Widget build(BuildContext context) {
@@ -65,7 +66,7 @@ class ErrorState extends StatelessWidget {
               const SizedBox(height: 16),
               FilledButton.tonal(
                 onPressed: onRetry,
-                child: Text(retryLabel),
+                child: Text(retryLabel ?? context.strings.get('retry')),
               ),
             ],
           ],

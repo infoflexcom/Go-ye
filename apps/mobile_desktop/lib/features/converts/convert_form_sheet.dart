@@ -85,19 +85,18 @@ class _ConvertFormSheetState extends ConsumerState<ConvertFormSheet> {
   Future<void> _save() async {
     final String name = _name.text.trim();
     if (name.length < 2) {
-      setState(() => _error = 'Enter the person’s full name.');
+      setState(() => _error = context.strings.get('enterFullName'));
       return;
     }
     if (!_consent) {
       setState(
-        () => _error =
-            'Consent is required before we store anyone’s details (NDPR/GDPR).',
+        () => _error = context.strings.get('consentRequiredToStore'),
       );
       return;
     }
     final String? unitId = _unitId;
     if (unitId == null) {
-      setState(() => _error = 'Choose the unit this convert belongs to.');
+      setState(() => _error = context.strings.get('chooseUnitForConvert'));
       return;
     }
     setState(() {
@@ -149,13 +148,13 @@ class _ConvertFormSheetState extends ConsumerState<ConvertFormSheet> {
                 const SizedBox(width: 10),
                 Expanded(
                   child: Text(
-                    'New decision',
+                    strings.get('newDecision'),
                     style: Theme.of(context).textTheme.titleLarge,
                   ),
                 ),
                 TextButton(
                   onPressed: () => Navigator.of(context).pop(false),
-                  child: const Text('Cancel'),
+                  child: Text(strings.get('cancel')),
                 ),
               ],
             ),
@@ -164,9 +163,9 @@ class _ConvertFormSheetState extends ConsumerState<ConvertFormSheet> {
               key: ConvertFormSheet.nameFieldKey,
               controller: _name,
               textCapitalization: TextCapitalization.words,
-              decoration: const InputDecoration(
-                labelText: 'Full name',
-                border: OutlineInputBorder(),
+              decoration: InputDecoration(
+                labelText: strings.get('fullName'),
+                border: const OutlineInputBorder(),
               ),
             ),
             const SizedBox(height: 12),
@@ -177,10 +176,10 @@ class _ConvertFormSheetState extends ConsumerState<ConvertFormSheet> {
               inputFormatters: <TextInputFormatter>[
                 FilteringTextInputFormatter.allow(RegExp(r'[0-9+\s-]')),
               ],
-              decoration: const InputDecoration(
-                labelText: 'Phone / WhatsApp',
+              decoration: InputDecoration(
+                labelText: strings.get('phoneWhatsapp'),
                 hintText: '+2348012345678',
-                border: OutlineInputBorder(),
+                border: const OutlineInputBorder(),
               ),
             ),
             const SizedBox(height: 12),
@@ -188,9 +187,9 @@ class _ConvertFormSheetState extends ConsumerState<ConvertFormSheet> {
               key: ConvertFormSheet.addressFieldKey,
               controller: _address,
               maxLines: 2,
-              decoration: const InputDecoration(
-                labelText: 'Address (helps find the nearest parish)',
-                border: OutlineInputBorder(),
+              decoration: InputDecoration(
+                labelText: strings.get('addressHint'),
+                border: const OutlineInputBorder(),
               ),
             ),
             const SizedBox(height: 12),
@@ -251,11 +250,10 @@ class _ConvertFormSheetState extends ConsumerState<ConvertFormSheet> {
                                 all.any((UnitNode u) => u.id == _unitId)
                             ? _unitId
                             : all.first.id,
-                        decoration: const InputDecoration(
-                          labelText: 'Registering in',
-                          helperText:
-                              'Every level registers converts in its own unit',
-                          border: OutlineInputBorder(),
+                        decoration: InputDecoration(
+                          labelText: strings.get('registeringIn'),
+                          helperText: strings.get('everyLevelRegisters'),
+                          border: const OutlineInputBorder(),
                         ),
                         items: all
                             .map(
@@ -283,7 +281,7 @@ class _ConvertFormSheetState extends ConsumerState<ConvertFormSheet> {
                           const SizedBox(width: 6),
                           Expanded(
                             child: Text(
-                              'Nearest parish: '
+                              '${strings.get('nearestParish')}'
                               '${assignable.firstWhere(
                                 (UnitNode u) => u.id == suggested,
                                 orElse: () => all.first,
@@ -309,8 +307,11 @@ class _ConvertFormSheetState extends ConsumerState<ConvertFormSheet> {
               controlAffinity: ListTileControlAffinity.leading,
               contentPadding: EdgeInsets.zero,
               title: Text(
-                '${session.user?.name ?? 'The person'} agreed to have their '
-                'details recorded for follow-up.',
+                // Who is agreeing and what for; the full legal wording lives in
+                // the privacy sheet, which shows the version the API stores.
+                strings.get('consentAgreement', <String, Object?>{
+                  'name': session.user?.name ?? strings.get('thePerson'),
+                }),
                 style: const TextStyle(fontSize: 14),
               ),
             ),
@@ -340,7 +341,7 @@ class _ConvertFormSheetState extends ConsumerState<ConvertFormSheet> {
                       child: CircularProgressIndicator(strokeWidth: 2),
                     )
                   : const Icon(Icons.check),
-              label: const Text('Save decision'),
+              label: Text(strings.get('saveDecision')),
             ),
           ],
         ),

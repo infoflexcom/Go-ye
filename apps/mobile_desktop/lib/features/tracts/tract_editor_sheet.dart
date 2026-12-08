@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:goye_api/goye_api.dart';
 
+import '../../common/error_text.dart';
 import '../../common/language.dart';
 import '../../theme/app_theme.dart';
 import 'tracts_repository.dart';
@@ -44,11 +45,11 @@ class _TractEditorSheetState extends ConsumerState<TractEditorSheet> {
 
   Future<void> _save() async {
     if (_title.text.trim().length < 3) {
-      setState(() => _error = 'Give the tract a title people will recognise.');
+      setState(() => _error = context.strings.get('tractTitleEmpty'));
       return;
     }
     if (_kind == 'text' && _body.text.trim().isEmpty) {
-      setState(() => _error = 'A text tract needs its words.');
+      setState(() => _error = context.strings.get('tractTextEmpty'));
       return;
     }
     if (_kind != 'text' && _media.text.trim().isEmpty) {
@@ -78,7 +79,7 @@ class _TractEditorSheetState extends ConsumerState<TractEditorSheet> {
       if (mounted) {
         setState(() {
           _busy = false;
-          _error = e.message;
+          _error = context.strings.errorText(e);
         });
       }
     }
@@ -104,13 +105,13 @@ class _TractEditorSheetState extends ConsumerState<TractEditorSheet> {
                 const SizedBox(width: 10),
                 Expanded(
                   child: Text(
-                    'New tract',
+                    context.strings.get('newTract'),
                     style: Theme.of(context).textTheme.titleLarge,
                   ),
                 ),
                 TextButton(
                   onPressed: () => Navigator.of(context).pop(false),
-                  child: const Text('Cancel'),
+                  child: Text(context.strings.get('cancel')),
                 ),
               ],
             ),
@@ -118,9 +119,9 @@ class _TractEditorSheetState extends ConsumerState<TractEditorSheet> {
             TextField(
               key: TractEditorSheet.titleKey,
               controller: _title,
-              decoration: const InputDecoration(
-                labelText: 'Title',
-                border: OutlineInputBorder(),
+              decoration: InputDecoration(
+                labelText: context.strings.get('tractTitle'),
+                border: const OutlineInputBorder(),
               ),
             ),
             const SizedBox(height: 12),
@@ -129,22 +130,22 @@ class _TractEditorSheetState extends ConsumerState<TractEditorSheet> {
                 Expanded(
                   child: DropdownButtonFormField<String>(
                     initialValue: _kind,
-                    decoration: const InputDecoration(
-                      labelText: 'Format',
-                      border: OutlineInputBorder(),
+                    decoration: InputDecoration(
+                      labelText: context.strings.get('format'),
+                      border: const OutlineInputBorder(),
                     ),
-                    items: const <DropdownMenuItem<String>>[
+                    items: <DropdownMenuItem<String>>[
                       DropdownMenuItem<String>(
                         value: 'text',
-                        child: Text('Text'),
+                        child: Text(context.strings.get('textFormat')),
                       ),
                       DropdownMenuItem<String>(
                         value: 'slides',
-                        child: Text('Slides'),
+                        child: Text(context.strings.get('slides')),
                       ),
                       DropdownMenuItem<String>(
                         value: 'video',
-                        child: Text('Video'),
+                        child: Text(context.strings.get('video')),
                       ),
                     ],
                     onChanged: (String? v) =>
@@ -155,9 +156,9 @@ class _TractEditorSheetState extends ConsumerState<TractEditorSheet> {
                 Expanded(
                   child: DropdownButtonFormField<GoYeLanguage>(
                     initialValue: _language,
-                    decoration: const InputDecoration(
-                      labelText: 'Language',
-                      border: OutlineInputBorder(),
+                    decoration: InputDecoration(
+                      labelText: context.strings.get('language'),
+                      border: const OutlineInputBorder(),
                     ),
                     items: GoYeLanguage.values
                         .map(
@@ -179,11 +180,11 @@ class _TractEditorSheetState extends ConsumerState<TractEditorSheet> {
               controller: _media,
               decoration: InputDecoration(
                 labelText: _kind == 'video'
-                    ? 'Video link (YouTube, Vimeo…)'
-                    : 'Slides link (Google Slides, PDF…)',
+                    ? context.strings.get('videoLink')
+                    : context.strings.get('slidesLink'),
                 helperText: _kind == 'text'
-                    ? 'Optional for a text tract'
-                    : 'Required — the app opens this link',
+                    ? context.strings.get('optionalForText')
+                    : context.strings.get('requiredOpensLink'),
                 border: const OutlineInputBorder(),
               ),
             ),
@@ -193,9 +194,9 @@ class _TractEditorSheetState extends ConsumerState<TractEditorSheet> {
               controller: _body,
               minLines: 4,
               maxLines: 10,
-              decoration: const InputDecoration(
-                labelText: 'Text (the message itself, or a summary)',
-                border: OutlineInputBorder(),
+              decoration: InputDecoration(
+                labelText: context.strings.get('textMessage'),
+                border: const OutlineInputBorder(),
               ),
             ),
             SwitchListTile(
@@ -203,10 +204,8 @@ class _TractEditorSheetState extends ConsumerState<TractEditorSheet> {
               contentPadding: EdgeInsets.zero,
               value: _publish,
               onChanged: (bool v) => setState(() => _publish = v),
-              title: const Text('Publish immediately'),
-              subtitle: const Text(
-                'Published tracts appear in every leader’s library.',
-              ),
+              title: Text(context.strings.get('publishImmediately')),
+              subtitle: Text(context.strings.get('publishedEverywhere')),
             ),
             if (_error != null)
               Padding(
@@ -226,7 +225,7 @@ class _TractEditorSheetState extends ConsumerState<TractEditorSheet> {
                       child: CircularProgressIndicator(strokeWidth: 2),
                     )
                   : const Icon(Icons.save_outlined),
-              label: const Text('Save tract'),
+              label: Text(context.strings.get('saveTract')),
             ),
           ],
         ),

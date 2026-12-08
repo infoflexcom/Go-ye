@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:goye_api/goye_api.dart';
 
 import '../../app_strings.dart';
+import '../../common/error_text.dart';
 import '../../common/language.dart';
 import '../../common/ui_states.dart';
 import '../../data/dashboard_repository.dart';
@@ -43,7 +44,7 @@ class DashboardScreen extends ConsumerWidget {
         actions: <Widget>[
           IconButton(
             key: DashboardScreen.exportKey,
-            tooltip: 'Export (CSV or Excel)',
+            tooltip: strings.get('exportCsvOrExcel'),
             onPressed: () => showModalBottomSheet<void>(
               context: context,
               builder: (BuildContext context) => const ExportSheet(),
@@ -73,14 +74,16 @@ class DashboardScreen extends ConsumerWidget {
               _ScopeCard(session: session, key: DashboardScreen.scopeCardKey),
               const SizedBox(height: 14),
               dashboard.when(
-                loading: () => const SizedBox(
+                loading: () => SizedBox(
                   height: 180,
-                  child: LoadingState(message: 'Counting…'),
+                  child: LoadingState(
+                    message: context.strings.get('counting'),
+                  ),
                 ),
                 error: (Object error, StackTrace _) => ErrorState(
                   message: error is ApiException
                       ? error.message
-                      : 'Could not load your dashboard.',
+                      : context.strings.get('couldNotLoadDashboard'),
                   onRetry: () => ref.invalidate(myDashboardProvider),
                 ),
                 data: (DashboardData data) => _DashboardBody(data: data),
@@ -125,7 +128,9 @@ class _DashboardBody extends ConsumerWidget {
           style: Theme.of(context).textTheme.titleLarge,
         ),
         Text(
-          '${data.level} · own and including everything below',
+          context.strings.get('ownAndBelow', <String, Object?>{
+            'level': data.level,
+          }),
           style: Theme.of(context).textTheme.labelMedium,
         ),
         const SizedBox(height: 12),
@@ -133,89 +138,89 @@ class _DashboardBody extends ConsumerWidget {
           key: DashboardScreen.statsRowKey,
           tiles: <Widget>[
             KpiTile(
-              label: 'Converts (own)',
+              label: context.strings.get('convertsOwn'),
               value: data.directConverts,
               color: GoYeColors.navy,
               icon: Icons.person_add_alt_1_outlined,
-              note: 'registered directly here',
+              note: context.strings.get('noteRegisteredHere'),
             ),
             KpiTile(
-              label: 'Converts (with below)',
+              label: context.strings.get('convertsWithBelow'),
               value: data.totalConverts,
               color: GoYeColors.green,
               icon: Icons.account_tree_outlined,
-              note: 'this unit + every level under it',
+              note: context.strings.get('noteUnitAndBelow'),
               onTap: () => _openConverts(context, ref, null),
             ),
             KpiTile(
-              label: 'Members (own)',
+              label: context.strings.get('membersOwn'),
               value: data.directMembers,
               color: GoYeColors.navy,
               icon: Icons.groups_outlined,
-              note: 'on this unit’s register',
+              note: context.strings.get('noteOnRegister'),
             ),
             KpiTile(
-              label: 'Members (with below)',
+              label: context.strings.get('membersWithBelow'),
               value: data.totalMembers,
               color: GoYeColors.green,
               icon: Icons.diversity_3_outlined,
-              note: 'rolled up through the hierarchy',
+              note: context.strings.get('noteRolledUp'),
             ),
             KpiTile(
-              label: 'New this week',
+              label: context.strings.get('newThisWeek'),
               value: data.newThisWeek,
               color: GoYeColors.red,
               icon: Icons.fiber_new_outlined,
             ),
             KpiTile(
-              label: 'New this month',
+              label: context.strings.get('newThisMonth'),
               value: data.newThisMonth,
               color: GoYeColors.red,
               icon: Icons.calendar_month_outlined,
             ),
             KpiTile(
-              label: 'Contacted < 24 h',
+              label: context.strings.get('contacted24h'),
               value: data.contactedWithin24h,
               suffix: '%',
               color: GoYeColors.navyLight,
               icon: Icons.schedule,
-              note: 'Day 1 call made in time',
+              note: context.strings.get('day1OnTime'),
             ),
             KpiTile(
-              label: 'Follow-up completion',
+              label: context.strings.get('followupCompletion'),
               value: data.followupCompletionRate,
               suffix: '%',
               color: GoYeColors.navyLight,
               icon: Icons.task_alt,
-              note: 'reminders done on time',
+              note: context.strings.get('noteRemindersOnTime'),
             ),
             KpiTile(
-              label: 'Baptised',
+              label: context.strings.get('baptised'),
               value: data.baptisedPct,
               suffix: '%',
               color: GoYeColors.green,
               icon: Icons.water_drop_outlined,
-              note: 'share of all converts',
+              note: context.strings.get('noteShareOfConverts'),
             ),
             KpiTile(
-              label: 'Planted',
+              label: context.strings.get('planted'),
               value: data.plantedPct,
               suffix: '%',
               color: GoYeColors.green,
               icon: Icons.church_outlined,
-              note: 'settled in a parish',
+              note: context.strings.get('noteSettledInParish'),
             ),
             KpiTile(
-              label: 'Neglected',
+              label: context.strings.get('neglected'),
               value: data.neglectedConverts,
               color: data.neglectedConverts > 0
                   ? GoYeColors.red
                   : GoYeColors.green,
               icon: Icons.person_off_outlined,
-              note: 'no contact after 7 days',
+              note: context.strings.get('noteNoContact7'),
             ),
             KpiTile(
-              label: 'Tracts shared',
+              label: context.strings.get('tractsShared'),
               value: data.tractsShared,
               color: GoYeColors.navy,
               icon: Icons.share_outlined,
@@ -236,7 +241,7 @@ class _DashboardBody extends ConsumerWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: <Widget>[
                 Text(
-                  'The convert journey',
+                  context.strings.get('convertJourney'),
                   style: Theme.of(context).textTheme.titleLarge,
                 ),
                 const SizedBox(height: 6),
@@ -248,9 +253,12 @@ class _DashboardBody extends ConsumerWidget {
                     color: stageColor(stage),
                   ),
                 const SizedBox(height: 4),
-                const Text(
-                  'Tap a stage to see those people in the list.',
-                  style: TextStyle(fontSize: 11.5, color: GoYeColors.textMuted),
+                Text(
+                  context.strings.get('tapStageToList'),
+                  style: const TextStyle(
+                    fontSize: 11.5,
+                    color: GoYeColors.textMuted,
+                  ),
                 ),
               ],
             ),
@@ -304,14 +312,18 @@ class DrilldownTable extends ConsumerWidget {
       unitChildrenProvider(scopeId),
     );
     return children.when(
-      loading: () => const Padding(
-        padding: EdgeInsets.all(24),
-        child: LoadingState(message: 'Loading the levels below…'),
+      loading: () => Padding(
+        padding: const EdgeInsets.all(24),
+        child: LoadingState(
+          message: context.strings.get('loadingLevelsBelow'),
+        ),
       ),
       error: (Object e, StackTrace _) => Padding(
         padding: const EdgeInsets.all(16),
         child: Text(
-          e is ApiException ? e.message : 'Could not load child units.',
+          e is ApiException
+              ? context.strings.errorText(e)
+              : context.strings.get('couldNotLoadChildUnits'),
           style: const TextStyle(color: GoYeColors.red),
         ),
       ),
@@ -341,12 +353,12 @@ class DrilldownTable extends ConsumerWidget {
                   children: <Widget>[
                     Expanded(
                       child: Text(
-                        'The levels below',
+                        context.strings.get('levelsBelow'),
                         style: Theme.of(context).textTheme.titleLarge,
                       ),
                     ),
                     Text(
-                      'tap to drill down',
+                      context.strings.get('tapToDrillDown'),
                       style: Theme.of(context).textTheme.labelMedium,
                     ),
                   ],
@@ -354,8 +366,8 @@ class DrilldownTable extends ConsumerWidget {
                 const SizedBox(height: 8),
                 _row(
                   context,
-                  name: 'Total',
-                  level: '${rows.length} ${_childLabel(level)}',
+                  name: context.strings.get('total'),
+                  level: '${rows.length} ${_childLabel(level, context.strings)}',
                   converts: totalConverts,
                   members: totalMembers,
                   bold: true,
@@ -386,14 +398,17 @@ class DrilldownTable extends ConsumerWidget {
     );
   }
 
-  static String _childLabel(String level) => switch (level) {
-    'country' => 'regions',
-    'region' => 'provinces',
-    'province' => 'zones',
-    'zone' => 'areas',
-    'area' => 'parishes',
-    _ => 'units',
-  };
+  /// The plural a level's children are called, in the reader's language.
+  static String _childLabel(String level, Strings strings) => strings.get(
+    switch (level) {
+      'country' => 'levelRegions',
+      'region' => 'levelProvinces',
+      'province' => 'levelZones',
+      'zone' => 'levelAreas',
+      'area' => 'levelParishes',
+      _ => 'levelUnits',
+    },
+  );
 
   Widget _row(
     BuildContext context, {
@@ -425,7 +440,9 @@ class DrilldownTable extends ConsumerWidget {
                   overflow: TextOverflow.ellipsis,
                 ),
                 Text(
-                  direct == null ? level : '$level · $direct own',
+                  direct == null
+                      ? level
+                      : '$level · ${context.strings.get('ownCount', <String, Object?>{'count': direct})}',
                   style: const TextStyle(
                     fontSize: 11,
                     color: GoYeColors.textMuted,
@@ -434,8 +451,12 @@ class DrilldownTable extends ConsumerWidget {
               ],
             ),
           ),
-          _cell('$converts', 'converts', bold),
-          _cell('$members', 'members', bold),
+          _cell(
+            '$converts',
+            context.strings.get('converts'),
+            bold,
+          ),
+          _cell('$members', context.strings.get('members'), bold),
           const SizedBox(width: 16),
         ],
       ),
@@ -512,12 +533,17 @@ class _ExportSheetState extends ConsumerState<ExportSheet> {
         });
       }
     } on ApiException catch (e) {
-      _fail(e.message);
+      _fail(context.strings.errorText(e));
     } catch (e) {
       // Anything else is the platform refusing the write (no permission, no
       // space, or a read-only export directory). Showing it beats a sheet that
       // spins forever with the button disabled.
-      _fail('Could not save the file: $e');
+      _fail(
+        context.strings.get(
+          'couldNotSaveFile',
+          <String, Object?>{'error': e},
+        ),
+      );
     }
   }
 
@@ -537,11 +563,12 @@ class _ExportSheetState extends ConsumerState<ExportSheet> {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: <Widget>[
-          Text('Export', style: Theme.of(context).textTheme.titleLarge),
-          const SizedBox(height: 6),
-          const Text(
-            'Every row you may see: own and including everything below.',
+          Text(
+            context.strings.get('export'),
+            style: Theme.of(context).textTheme.titleLarge,
           ),
+          const SizedBox(height: 6),
+          Text(context.strings.get('everyRowYouMaySee')),
           const SizedBox(height: 14),
           Row(
             children: <Widget>[
@@ -549,7 +576,7 @@ class _ExportSheetState extends ConsumerState<ExportSheet> {
                 child: OutlinedButton.icon(
                   onPressed: _busy ? null : () => _export('csv'),
                   icon: const Icon(Icons.table_chart_outlined),
-                  label: const Text('CSV'),
+                  label: Text(context.strings.get('csv')),
                 ),
               ),
               const SizedBox(width: 10),
@@ -557,7 +584,7 @@ class _ExportSheetState extends ConsumerState<ExportSheet> {
                 child: OutlinedButton.icon(
                   onPressed: _busy ? null : () => _export('xlsx'),
                   icon: const Icon(Icons.grid_on_outlined),
-                  label: const Text('Excel'),
+                  label: Text(context.strings.get('excel')),
                 ),
               ),
             ],
@@ -573,9 +600,9 @@ class _ExportSheetState extends ConsumerState<ExportSheet> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: <Widget>[
-                  const Text(
-                    'Saved:',
-                    style: TextStyle(fontWeight: FontWeight.w600),
+                  Text(
+                    context.strings.get('saved'),
+                    style: const TextStyle(fontWeight: FontWeight.w600),
                   ),
                   SelectableText(
                     _saved!,
@@ -598,7 +625,7 @@ class _ExportSheetState extends ConsumerState<ExportSheet> {
           const SizedBox(height: 16),
           FilledButton(
             onPressed: () => Navigator.of(context).pop(),
-            child: const Text('Close'),
+            child: Text(context.strings.get('close')),
           ),
         ],
       ),
@@ -613,10 +640,8 @@ class _ScopeCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final String scope = session.isAdmin
-        ? 'Every country, region, province, zone, area and parish — '
-              'tap a country to drill in.'
-        : 'Your unit and everything beneath it — never a sibling or a parent.';
+    final Strings strings = context.strings;
+    final String scope = strings.get(session.isAdmin ? 'scopeAdmin' : 'scopeLeader');
     return Card(
       elevation: 0,
       color: GoYeColors.navy.withValues(alpha: 0.05),
@@ -653,7 +678,7 @@ class _ScopeCard extends StatelessWidget {
                 ),
                 StatusChip(
                   label: session.isAdmin
-                      ? 'Global'
+                      ? context.strings.get('global')
                       : (session.governedLevel ?? '—'),
                   color: session.isAdmin ? GoYeColors.red : GoYeColors.green,
                   icon: Icons.verified_user_outlined,
@@ -681,12 +706,9 @@ class _AdminBanner extends StatelessWidget {
         borderRadius: BorderRadius.circular(12),
         side: BorderSide(color: GoYeColors.green.withValues(alpha: 0.25)),
       ),
-      child: const Padding(
-        padding: EdgeInsets.all(14),
-        child: Text(
-          'Admin sees the grand total. The table above compares the countries '
-          'individually; open one to compare its regions.',
-        ),
+      child: Padding(
+        padding: const EdgeInsets.all(14),
+        child: Text(context.strings.get('adminGrandTotal')),
       ),
     );
   }

@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:goye_api/goye_api.dart';
 
+import '../../common/error_text.dart';
+import '../../common/language.dart';
 import '../../common/ui_states.dart';
 import '../../data/dashboard_repository.dart';
 import '../../theme/app_theme.dart';
@@ -40,7 +42,7 @@ class DrilldownScreen extends ConsumerWidget {
         ),
         actions: <Widget>[
           IconButton(
-            tooltip: 'Export this unit and everything below it',
+            tooltip: context.strings.get('exportThisUnitAndBelow'),
             onPressed: () => showModalBottomSheet<void>(
               context: context,
               builder: (BuildContext context) => ExportSheet(unitId: unit.id),
@@ -57,19 +59,24 @@ class DrilldownScreen extends ConsumerWidget {
               StatusChip(label: unit.level, color: GoYeColors.navy),
               const SizedBox(width: 8),
               StatusChip(
-                label: '${unit.totalConverts} converts below',
+                label: context.strings.get(
+                  'convertsBelow',
+                  <String, Object?>{'count': unit.totalConverts},
+                ),
                 color: GoYeColors.green,
               ),
             ],
           ),
           const SizedBox(height: 12),
           data.when(
-            loading: () => const SizedBox(
+            loading: () => SizedBox(
               height: 180,
-              child: LoadingState(message: 'Counting…'),
+              child: LoadingState(message: context.strings.get('counting')),
             ),
             error: (Object e, StackTrace _) => ErrorState(
-              message: e is ApiException ? e.message : 'Could not load this unit.',
+              message: e is ApiException
+                  ? context.strings.errorText(e)
+                  : context.strings.get('couldNotLoadUnit'),
               onRetry: () => ref.invalidate(unitDashboardProvider(unit.id)),
             ),
             data: (DashboardData d) => Column(
@@ -78,7 +85,7 @@ class DrilldownScreen extends ConsumerWidget {
                 KpiGrid(
                   tiles: <Widget>[
                     KpiTile(
-                      label: 'Converts (own)',
+                      label: context.strings.get('convertsOwn'),
                       value: d.directConverts,
                       color: GoYeColors.navy,
                       icon: Icons.person_add_alt_1_outlined,
@@ -90,13 +97,13 @@ class DrilldownScreen extends ConsumerWidget {
                       ),
                     ),
                     KpiTile(
-                      label: 'Converts (with below)',
+                      label: context.strings.get('convertsWithBelow'),
                       value: d.totalConverts,
                       color: GoYeColors.green,
                       icon: Icons.account_tree_outlined,
                     ),
                     KpiTile(
-                      label: 'Members (own)',
+                      label: context.strings.get('membersOwn'),
                       value: d.directMembers,
                       color: GoYeColors.navy,
                       icon: Icons.groups_outlined,
@@ -108,34 +115,34 @@ class DrilldownScreen extends ConsumerWidget {
                       ),
                     ),
                     KpiTile(
-                      label: 'Members (with below)',
+                      label: context.strings.get('membersWithBelow'),
                       value: d.totalMembers,
                       color: GoYeColors.green,
                       icon: Icons.diversity_3_outlined,
                     ),
                     KpiTile(
-                      label: 'Contacted < 24 h',
+                      label: context.strings.get('contacted24h'),
                       value: d.contactedWithin24h,
                       suffix: '%',
                       color: GoYeColors.navyLight,
                       icon: Icons.schedule,
                     ),
                     KpiTile(
-                      label: 'Follow-up completion',
+                      label: context.strings.get('followupCompletion'),
                       value: d.followupCompletionRate,
                       suffix: '%',
                       color: GoYeColors.navyLight,
                       icon: Icons.task_alt,
                     ),
                     KpiTile(
-                      label: 'Baptised',
+                      label: context.strings.get('baptised'),
                       value: d.baptisedPct,
                       suffix: '%',
                       color: GoYeColors.green,
                       icon: Icons.water_drop_outlined,
                     ),
                     KpiTile(
-                      label: 'Neglected',
+                      label: context.strings.get('neglected'),
                       value: d.neglectedConverts,
                       color: d.neglectedConverts > 0
                           ? GoYeColors.red
@@ -157,7 +164,7 @@ class DrilldownScreen extends ConsumerWidget {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: <Widget>[
                         Text(
-                          'The convert journey',
+                          context.strings.get('convertJourney'),
                           style: Theme.of(context).textTheme.titleLarge,
                         ),
                         const SizedBox(height: 6),

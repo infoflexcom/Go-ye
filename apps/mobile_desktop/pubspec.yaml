@@ -13,6 +13,10 @@ dependencies:
     sdk: flutter
   cupertino_icons: ^1.0.8
   flutter_riverpod: ^3.0.0
+  # Dates and numbers in the reader's own language. Comes transitively with
+  # flutter_localizations, but is declared because this app imports it directly
+  # (a transitive dependency that is used directly breaks on the next upgrade).
+  intl: ^0.20.2
   go_router: ^16.0.0
   # The one generated API client, shared by Android, iOS and Windows. Path
   # dependency: the monorepo builds the client from apps/api/openapi.json.

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:goye_api/goye_api.dart';
 
+import '../../common/error_text.dart';
 import '../../common/ui_states.dart';
 import '../../theme/app_theme.dart';
 import 'followup_repository.dart';
@@ -42,8 +43,11 @@ class _FollowupScreenState extends ConsumerState<FollowupScreen> {
           SnackBar(
             content: Text(
               escalated == null
-                  ? 'Escalation pass finished.'
-                  : 'Escalated $escalated reminder(s).',
+                  ? context.strings.get('escalationFinished')
+                  : context.strings.get(
+                      'escalatedCount',
+                      <String, Object?>{'count': escalated},
+                    ),
             ),
           ),
         );
@@ -51,7 +55,7 @@ class _FollowupScreenState extends ConsumerState<FollowupScreen> {
     } on ApiException catch (e) {
       if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(e.message)),
+          SnackBar(content: Text(context.strings.errorText(e))),
         );
       }
     }
@@ -68,17 +72,19 @@ class _FollowupScreenState extends ConsumerState<FollowupScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Follow-Up'),
+        title: Text(context.strings.get('followUp')),
         actions: <Widget>[
           IconButton(
             key: FollowupScreen.escalateKey,
-            tooltip: 'Escalate overdue reminders now',
+            tooltip: context.strings.get('escalateNow'),
             onPressed: () => _escalate(context, ref),
             icon: const Icon(Icons.escalator_warning_outlined),
           ),
           IconButton(
             key: FollowupScreen.mineToggleKey,
-            tooltip: mine ? 'Showing my tasks' : 'Showing the whole unit',
+            tooltip: mine
+                ? context.strings.get('showingMyTasks')
+                : context.strings.get('showingWholeUnit'),
             onPressed: () =>
                 ref.read(taskAssigneeProvider.notifier).setMine(!mine),
             icon: Icon(
@@ -95,17 +101,17 @@ class _FollowupScreenState extends ConsumerState<FollowupScreen> {
                 segments: <ButtonSegment<TaskScope>>[
                   ButtonSegment<TaskScope>(
                     value: TaskScope.today,
-                    label: const Text('Today'),
+                    label: Text(context.strings.get('today')),
                     icon: const Icon(Icons.today_outlined, size: 18),
                   ),
                   ButtonSegment<TaskScope>(
                     value: TaskScope.overdue,
-                    label: const Text('Overdue'),
+                    label: Text(context.strings.get('overdue')),
                     icon: const Icon(Icons.schedule_outlined, size: 18),
                   ),
                   ButtonSegment<TaskScope>(
                     value: TaskScope.all,
-                    label: const Text('All'),
+                    label: Text(context.strings.get('all')),
                     icon: const Icon(Icons.list_alt, size: 18),
                   ),
                 ],
@@ -127,11 +133,12 @@ class _FollowupScreenState extends ConsumerState<FollowupScreen> {
           ),
           Expanded(
             child: tasks.when(
-              loading: () => const LoadingState(message: 'Loading reminders…'),
+              loading: () =>
+                  LoadingState(message: context.strings.get('loadingReminders')),
               error: (Object e, StackTrace _) => ErrorState(
                 message: e is ApiException
-                    ? e.message
-                    : 'Could not load your reminders.',
+                    ? context.strings.errorText(e)
+                    : context.strings.get('couldNotLoadReminders'),
                 onRetry: () => ref.invalidate(tasksProvider),
               ),
               data: (List<TaskRow> rows) {
@@ -141,12 +148,11 @@ class _FollowupScreenState extends ConsumerState<FollowupScreen> {
                         ? FollowupScreen.overdueTabKey
                         : FollowupScreen.todayTabKey,
                     title: scope == TaskScope.overdue
-                        ? 'Nothing is overdue'
-                        : 'Nothing due right now',
+                        ? context.strings.get('nothingOverdue')
+                        : context.strings.get('nothingDue'),
                     message: scope == TaskScope.overdue
-                        ? 'Every reminder is on time. That is the goal.'
-                        : 'Registering a convert creates the Day 1, 3, 7 and '
-                              'weekly reminders automatically.',
+                        ? context.strings.get('everyReminderOnTime')
+                        : context.strings.get('remindersAutoCreate'),
                     icon: Icons.task_alt,
                   );
                 }
@@ -190,18 +196,28 @@ class _SummaryStrip extends StatelessWidget {
       color: GoYeColors.surface,
       child: Row(
         children: <Widget>[
-          _Pill('Due today', summary.dueToday, GoYeColors.navy),
+          _Pill(
+            context.strings.get('dueToday'),
+            summary.dueToday,
+            GoYeColors.navy,
+          ),
           const SizedBox(width: 10),
           _Pill(
-            'Overdue',
+            context.strings.get('overdue'),
             summary.overdue,
             summary.overdue > 0 ? GoYeColors.red : GoYeColors.green,
           ),
           const SizedBox(width: 10),
-          _Pill('Done this week', summary.doneThisWeek, GoYeColors.green),
+          _Pill(
+            context.strings.get('doneThisWeek'),
+            summary.doneThisWeek,
+            GoYeColors.green,
+          ),
           const Spacer(),
           Text(
-            '${summary.completionRate}% complete',
+            context.strings.get('percentComplete', <String, Object?>{
+              'rate': summary.completionRate,
+            }),
             style: const TextStyle(
               fontWeight: FontWeight.w600,
               color: GoYeColors.navy,
@@ -259,15 +275,15 @@ class _TaskCard extends ConsumerWidget {
     final String? outcome = await showDialog<String>(
       context: context,
       builder: (BuildContext context) => _OutcomeDialog(
-        title: 'Done: ${task.convertName}',
-        subtitle: taskKindLabel(task.kind),
+        title: task.convertName,
+        subtitle: taskKindLabel(task.kind, context.strings.language),
       ),
     );
     if (outcome == null) return;
     if (outcome.isEmpty) {
       if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('An outcome note is required.')),
+          SnackBar(content: Text(context.strings.get('outcomeRequired'))),
         );
       }
       return;
@@ -278,7 +294,7 @@ class _TaskCard extends ConsumerWidget {
     } on ApiException catch (e) {
       if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(e.message)),
+          SnackBar(content: Text(context.strings.errorText(e))),
         );
       }
     }
@@ -319,7 +335,7 @@ class _TaskCard extends ConsumerWidget {
                         ),
                       ),
                       Text(
-                        taskKindLabel(task.kind),
+                        taskKindLabel(task.kind, context.strings.language),
                         style: const TextStyle(
                           fontSize: 12.5,
                           color: GoYeColors.textMuted,
@@ -329,14 +345,15 @@ class _TaskCard extends ConsumerWidget {
                   ),
                 ),
                 if (task.done)
-                  const StatusChip(
-                    label: 'done',
+                  StatusChip(
+                    label: context.strings.get('done'),
                     color: GoYeColors.green,
                     icon: Icons.check,
                   )
                 else if (task.overdue)
                   StatusChip(
-                    label: 'late · L${task.escalationLevel}',
+                    label: context.strings.get('lateLevel',
+                        <String, Object?>{'level': task.escalationLevel}),
                     color: GoYeColors.red,
                   )
                 else
@@ -386,7 +403,7 @@ class _TaskCard extends ConsumerWidget {
                   TextButton.icon(
                     onPressed: () => _complete(context, ref),
                     icon: const Icon(Icons.check_circle_outline, size: 18),
-                    label: const Text('Done'),
+                    label: Text(context.strings.get('done')),
                   ),
               ],
             ),
@@ -466,10 +483,10 @@ class _OutcomeDialogState extends State<_OutcomeDialog> {
             controller: _note,
             autofocus: true,
             maxLines: 3,
-            decoration: const InputDecoration(
-              labelText: 'What happened?',
-              hintText: 'e.g. Prayed with her, she will come on Sunday',
-              border: OutlineInputBorder(),
+            decoration: InputDecoration(
+              labelText: context.strings.get('whatHappened'),
+              hintText: context.strings.get('outcomeHint'),
+              border: const OutlineInputBorder(),
             ),
           ),
         ],
@@ -477,11 +494,11 @@ class _OutcomeDialogState extends State<_OutcomeDialog> {
       actions: <Widget>[
         TextButton(
           onPressed: () => Navigator.of(context).pop(),
-          child: const Text('Cancel'),
+          child: Text(context.strings.get('cancel')),
         ),
         FilledButton(
           onPressed: () => Navigator.of(context).pop(_note.text.trim()),
-          child: const Text('Mark done'),
+          child: Text(context.strings.get('markDone')),
         ),
       ],
     );

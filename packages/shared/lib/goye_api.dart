@@ -21,5 +21,6 @@
 library;
 
 export 'api_client.dart';
+export 'src/error_codes.dart';
 export 'src/models.dart';
 export 'src/operations.dart';

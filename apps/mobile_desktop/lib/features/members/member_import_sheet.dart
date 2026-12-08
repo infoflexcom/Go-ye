@@ -3,6 +3,8 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:goye_api/goye_api.dart';
 
+import '../../common/error_text.dart';
+import '../../common/language.dart';
 import '../../common/ui_states.dart';
 import '../../theme/app_theme.dart';
 import 'members_repository.dart';
@@ -45,7 +47,7 @@ class _MemberImportSheetState extends ConsumerState<MemberImportSheet> {
   Future<void> _run() async {
     final String text = _csv.text.trim();
     if (text.isEmpty) {
-      setState(() => _error = 'Paste the CSV rows first.');
+      setState(() => _error = context.strings.get('pasteCsvFirst'));
       return;
     }
     setState(() {
@@ -67,7 +69,7 @@ class _MemberImportSheetState extends ConsumerState<MemberImportSheet> {
       if (mounted) {
         setState(() {
           _busy = false;
-          _error = e.message;
+          _error = context.strings.errorText(e);
         });
       }
     }
@@ -93,20 +95,22 @@ class _MemberImportSheetState extends ConsumerState<MemberImportSheet> {
                 const SizedBox(width: 10),
                 Expanded(
                   child: Text(
-                    'Import members',
+                    context.strings.get('importMembers'),
                     style: Theme.of(context).textTheme.titleLarge,
                   ),
                 ),
                 TextButton(
                   onPressed: () => Navigator.of(context).pop(_result != null),
-                  child: Text(_result == null ? 'Cancel' : 'Close'),
+                  child: Text(
+                    _result == null
+                        ? context.strings.get('cancel')
+                        : context.strings.get('close'),
+                  ),
                 ),
               ],
             ),
             const SizedBox(height: 6),
-            const Text(
-              'In Excel: File > Save as > CSV. The first line is the header.',
-            ),
+            Text(context.strings.get('excelCsvHint')),
             const SizedBox(height: 10),
             SelectableText(
               MemberImportSheet.expectedHeader,
@@ -125,7 +129,7 @@ class _MemberImportSheetState extends ConsumerState<MemberImportSheet> {
                     }
                   },
                   icon: const Icon(Icons.content_paste, size: 18),
-                  label: const Text('Paste from clipboard'),
+                  label: Text(context.strings.get('pasteFromClipboard')),
                 ),
               ],
             ),
@@ -165,7 +169,7 @@ class _MemberImportSheetState extends ConsumerState<MemberImportSheet> {
                       child: CircularProgressIndicator(strokeWidth: 2),
                     )
                   : const Icon(Icons.playlist_add_check),
-              label: const Text('Import rows'),
+              label: Text(context.strings.get('importRows')),
             ),
           ],
         ),
@@ -194,14 +198,20 @@ class _ImportResult extends StatelessWidget {
           Row(
             children: <Widget>[
               StatusChip(
-                label: '${result.created} added',
+                label: context.strings.get(
+                  'rowsAdded',
+                  <String, Object?>{'count': result.created},
+                ),
                 color: GoYeColors.green,
                 icon: Icons.check_circle_outline,
               ),
               const SizedBox(width: 8),
               if (result.duplicates > 0)
                 StatusChip(
-                  label: '${result.duplicates} duplicate phone',
+                  label: context.strings.get(
+                    'duplicatePhones',
+                    <String, Object?>{'count': result.duplicates},
+                  ),
                   color: const Color(0xFFB26A00),
                   icon: Icons.warning_amber_rounded,
                 ),
@@ -210,7 +220,10 @@ class _ImportResult extends StatelessWidget {
           if (result.errors.isNotEmpty) ...<Widget>[
             const SizedBox(height: 10),
             Text(
-              '${result.errors.length} row(s) rejected',
+              context.strings.get(
+                'rowsRejected',
+                <String, Object?>{'count': result.errors.length},
+              ),
               style: const TextStyle(
                 fontWeight: FontWeight.w600,
                 color: GoYeColors.red,
@@ -221,7 +234,10 @@ class _ImportResult extends StatelessWidget {
               Padding(
                 padding: const EdgeInsets.only(top: 4),
                 child: Text(
-                  'Row ${e['row'] ?? '?'}: ${e['message'] ?? e}',
+                  context.strings.get('rowError', <String, Object?>{
+                    'row': e['row'] ?? '?',
+                    'message': '${e['message'] ?? e}',
+                  }),
                   style: const TextStyle(fontSize: 12.5),
                 ),
               ),

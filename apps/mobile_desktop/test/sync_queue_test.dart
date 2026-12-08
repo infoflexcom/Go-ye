@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:goye/common/language.dart';
 import 'package:goye/data/local_store.dart';
 import 'package:goye/data/sync_queue.dart';
 
@@ -157,6 +158,30 @@ void main() {
   test('badge labels match the queue depth', () {
     expect(queueBadgeLabel(0), 'Synced');
     expect(queueBadgeLabel(3), '3 to sync');
+  });
+
+  test('the same badge speaks the reader\'s language', () {
+    // Phase 4.5: the sync badge is the one status every screen shows, so it is
+    // the most important thing in the app to translate.
+    const Strings yoruba = Strings(GoYeLanguage.yo);
+    for (final String label in <String>[
+      queueBadgeLabel(0, strings: yoruba),
+      queueBadgeLabel(3, strings: yoruba),
+      describeOutcome(
+        const SyncOutcome(pushed: 0, failed: 0, pending: 4),
+        strings: yoruba,
+      ),
+      describeOutcome(
+        const SyncOutcome(pushed: 2, failed: 0, pending: 0),
+        strings: yoruba,
+      ),
+    ]) {
+      expect(label, isNotEmpty);
+      expect(
+        label,
+        isNot(anyOf(<String>['Synced', '3 to sync', 'All changes synced'])),
+      );
+    }
   });
 
   test('a completed flush is described honestly', () {

@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../app_strings.dart';
+import '../../common/error_text.dart';
 import '../../common/language.dart';
 import '../../data/session.dart';
 import '../../theme/app_theme.dart';
@@ -52,10 +53,11 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   Future<void> _submit() async {
     if (!mounted) return;
     final AuthController auth = ref.read(sessionProvider.notifier);
+    final Strings strings = ref.read(stringsProvider);
     setState(() => _localError = null);
     if (_mode == LoginMode.email) {
       if (_email.text.trim().isEmpty || _password.text.isEmpty) {
-        setState(() => _localError = 'Enter your email and password.');
+        setState(() => _localError = strings.get('enterEmailPassword'));
         return;
       }
       await auth.signInWithPassword(_email.text, _password.text);
@@ -68,15 +70,16 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     }
     if (!mounted) return;
     if (_otp.text.trim().length != 6) {
-      setState(() => _localError = 'The code is six digits.');
+      setState(() => _localError = strings.get('codeIsSixDigits'));
       return;
     }
     await auth.verifyOtp(_phone.text, _otp.text);
   }
 
   Future<bool> _requestCode() async {
+    final Strings strings = ref.read(stringsProvider);
     if (_phone.text.trim().isEmpty) {
-      setState(() => _localError = 'Enter your phone number.');
+      setState(() => _localError = strings.get('enterPhone'));
       return false;
     }
     final result = await ref
@@ -123,16 +126,16 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                   ),
                   const SizedBox(height: 28),
                   SegmentedButton<LoginMode>(
-                    segments: const <ButtonSegment<LoginMode>>[
+                    segments: <ButtonSegment<LoginMode>>[
                       ButtonSegment<LoginMode>(
                         value: LoginMode.phone,
-                        icon: Icon(Icons.sms_outlined),
-                        label: Text('Phone OTP'),
+                        icon: const Icon(Icons.sms_outlined),
+                        label: Text(strings.get('phoneLogin')),
                       ),
                       ButtonSegment<LoginMode>(
                         value: LoginMode.email,
-                        icon: Icon(Icons.admin_panel_settings_outlined),
-                        label: Text('Admin'),
+                        icon: const Icon(Icons.admin_panel_settings_outlined),
+                        label: Text(strings.get('adminLogin')),
                       ),
                     ],
                     selected: <LoginMode>{_mode},
@@ -145,7 +148,10 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                     },
                   ),
                   const SizedBox(height: 20),
-                  if (_mode == LoginMode.email) ..._emailFields() else ..._phoneFields(strings),
+                  if (_mode == LoginMode.email)
+                    ..._emailFields(strings)
+                  else
+                    ..._phoneFields(strings),
                   if (error != null) ...<Widget>[
                     const SizedBox(height: 14),
                     Container(
@@ -161,7 +167,16 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                           const SizedBox(width: 8),
                           Expanded(
                             child: Text(
-                              error,
+                              // The session stores the API's code alongside its
+                              // English text; the user gets a sentence in the
+                              // language they chose (Phase 4.5).
+                              _localError != null
+                                  ? error
+                                  : translateError(
+                                      session.errorCode,
+                                      error,
+                                      strings,
+                                    ),
                               style: const TextStyle(color: GoYeColors.red),
                             ),
                           ),
@@ -196,16 +211,16 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     );
   }
 
-  List<Widget> _emailFields() => <Widget>[
+  List<Widget> _emailFields(Strings strings) => <Widget>[
         TextField(
           key: LoginScreen.emailFieldKey,
           controller: _email,
           keyboardType: TextInputType.emailAddress,
           autofillHints: const <String>[AutofillHints.username],
-          decoration: const InputDecoration(
-            labelText: 'Email',
-            prefixIcon: Icon(Icons.mail_outline),
-            border: OutlineInputBorder(),
+          decoration: InputDecoration(
+            labelText: strings.get('email'),
+            prefixIcon: const Icon(Icons.mail_outline),
+            border: const OutlineInputBorder(),
           ),
         ),
         const SizedBox(height: 12),
@@ -215,10 +230,10 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
           obscureText: true,
           autofillHints: const <String>[AutofillHints.password],
           onSubmitted: (_) => _submit(),
-          decoration: const InputDecoration(
-            labelText: 'Password',
-            prefixIcon: Icon(Icons.lock_outline),
-            border: OutlineInputBorder(),
+          decoration: InputDecoration(
+            labelText: strings.get('password'),
+            prefixIcon: const Icon(Icons.lock_outline),
+            border: const OutlineInputBorder(),
           ),
         ),
       ];

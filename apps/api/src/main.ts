@@ -1,4 +1,5 @@
-import { ValidationPipe } from '@nestjs/common';
+import { BadRequestException, ValidationPipe } from '@nestjs/common';
+import { ValidationError } from 'class-validator';
 import { NestFactory } from '@nestjs/core';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 import { writeFileSync } from 'node:fs';
@@ -6,6 +7,7 @@ import { join } from 'node:path';
 import helmet from 'helmet';
 import { AppModule } from './app.module';
 import { DatabaseErrorFilter } from './common/errors';
+import { codeForConstraint } from './common/error-codes';
 import { assertConfiguration, corsOrigins } from './common/security';
 
 export async function createApp() {
@@ -47,6 +49,23 @@ export async function createApp() {
       forbidNonWhitelisted: true,
       transform: true,
       transformOptions: { enableImplicitConversion: true },
+      // Phase 4.5: a validation failure carries a code the app can translate,
+      // plus the offending field names, so the client can point at the field
+      // rather than show a sentence in a language the user may not read.
+      exceptionFactory: (errors: ValidationError[]) => {
+        const fields: Record<string, string> = {};
+        for (const e of errors) {
+          const constraint = e.constraints
+            ? Object.keys(e.constraints)[0]
+            : 'unknown';
+          fields[e.property] = codeForConstraint(constraint);
+        }
+        return new BadRequestException({
+          code: 'validation_failed',
+          message: 'One or more fields are invalid.',
+          fields,
+        });
+      },
     }),
   );
   app.useGlobalFilters(new DatabaseErrorFilter());

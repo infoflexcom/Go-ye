@@ -305,3 +305,39 @@ the boot makes the problem a deploy failure with a log line naming the variable.
 **Consequence:** dev and CI keep booting with warnings only (the same binary has to
 run on a laptop), and the live state is readable from `GET /security/settings` so a
 failed deploy can be diagnosed without shell access.
+
+## D-32 — Errors carry a machine-readable code; the API's prose stays English
+
+Every error response is `{statusCode, message, code, fields?}`. `code` is a stable
+string from one catalogue (`apps/api/src/common/error-codes.ts`); `message` stays
+English. The app never shows `message` when it has a translation for `code`.
+**Why:** translating on the server means every log line, `curl` output and support
+conversation changes language with whichever user triggered it, and the API has no
+idea what language the reader wants — it only knows what the *user* chose, which the
+client owns. A code is also the only thing a client can branch on safely: matching
+on message text breaks the moment somebody fixes a typo.
+**Consequence:** the catalogue is a contract. `tools/gen_dart_client.py` copies it
+into `packages/shared/lib/src/error_codes.dart`, and `check_dart_client.py` fails if
+the app has a translation for a code the API does not send, or none for one it does.
+Validation failures additionally return `fields: {name: code}`, so a form can mark
+the offending input instead of showing one sentence above six boxes. Unknown codes
+fall back to the English `message` rather than a generic apology — a foreign sentence
+that names the problem beats a native one that says nothing.
+
+## D-33 — The app's own catalogue, not ARB, and a static checker instead of a screenshot
+
+`lib/common/language.dart` holds every string as `{key: {language: text}}` — one
+literal map, six languages, checked by `tools/check_i18n.py` in CI.
+**Why:** ARB files need `flutter gen-l10n`, a Dart SDK on every developer's machine
+and a build step before any string is visible; the map is readable in a diff, the
+fallback (`raw()` → English → key) is one line, and the checker can assert the two
+properties that actually break a translated app — a missing language, and a
+`{placeholder}` present in one language and missing in another (which silently drops
+a number and reads as zero). The checker also fails on a key the app asks for that
+does not exist, and on `error_<code>` keys with no matching API code.
+**Consequence:** no translator tooling can edit the catalogue, so a professional
+translation round would need a script to read and write the map. Two runtime hazards
+this exposes and the app now handles: `intl` has no data for `pcm_NG`/`yo_NG`
+(falls back to the language subtag, and `initializeDateFormatting()` runs before the
+first frame), and French sentences with apostrophes must be written with double
+quotes for the checker's parser.

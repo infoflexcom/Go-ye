@@ -8,6 +8,7 @@ import {
   Logger,
 } from '@nestjs/common';
 import { Response } from 'express';
+import { ApiErrorBody, ErrorCode } from './error-codes';
 
 /**
  * Converts PostgreSQL errors into honest HTTP responses.
@@ -26,13 +27,18 @@ export class DatabaseErrorFilter implements ExceptionFilter {
     if (exception instanceof HttpException) {
       const status = exception.getStatus();
       const body = exception.getResponse();
-      res
-        .status(status)
-        .json(
-          typeof body === 'string'
-            ? { statusCode: status, message: body }
-            : { statusCode: status, ...(body as object) },
-        );
+      const payload =
+        typeof body === 'string'
+          ? { statusCode: status, message: body }
+          : { statusCode: status, ...(body as object) };
+      // Phase 4.5: every error leaves with a code the app can translate. A
+      // handler that named one explicitly keeps it; otherwise the status is the
+      // best available signal, which still beats showing English to a Yoruba
+      // speaker.
+      res.status(status).json({
+        code: codeForStatus(status),
+        ...payload,
+      } as ApiErrorBody);
       return;
     }
 
@@ -41,6 +47,7 @@ export class DatabaseErrorFilter implements ExceptionFilter {
       res.status(HttpStatus.FORBIDDEN).json({
         statusCode: HttpStatus.FORBIDDEN,
         error: 'Forbidden',
+        code: 'outside_scope',
         message: 'This unit is outside your scope.',
       });
       return;
@@ -49,6 +56,7 @@ export class DatabaseErrorFilter implements ExceptionFilter {
       res.status(HttpStatus.CONFLICT).json({
         statusCode: HttpStatus.CONFLICT,
         error: 'Conflict',
+        code: 'duplicate_value',
         message: 'Duplicate value',
         detail: exception.detail,
       });
@@ -58,6 +66,7 @@ export class DatabaseErrorFilter implements ExceptionFilter {
       res.status(HttpStatus.BAD_REQUEST).json({
         statusCode: HttpStatus.BAD_REQUEST,
         error: 'Bad Request',
+        code: 'not_found',
         message: 'Referenced record does not exist',
         detail: exception.detail,
       });
@@ -68,6 +77,7 @@ export class DatabaseErrorFilter implements ExceptionFilter {
       res.status(HttpStatus.BAD_REQUEST).json({
         statusCode: HttpStatus.BAD_REQUEST,
         error: 'Bad Request',
+        code: 'validation_failed',
         message: exception.message,
       });
       return;
@@ -75,6 +85,7 @@ export class DatabaseErrorFilter implements ExceptionFilter {
     if (code === '23502') {
       res.status(HttpStatus.BAD_REQUEST).json({
         statusCode: HttpStatus.BAD_REQUEST,
+        code: 'field_required',
         message: `Missing required field: ${exception.column}`,
       });
       return;
@@ -83,8 +94,35 @@ export class DatabaseErrorFilter implements ExceptionFilter {
     this.logger.error(exception?.message ?? exception, exception?.stack);
     res.status(HttpStatus.INTERNAL_SERVER_ERROR).json({
       statusCode: HttpStatus.INTERNAL_SERVER_ERROR,
+      code: 'internal_error',
       message: 'Internal server error',
     });
+  }
+}
+
+/**
+ * The code for a status, when the handler did not name one. Coarse on purpose:
+ * a 401 from anywhere means the session is not usable, and the app's sentence
+ * for that is the same wherever it came from.
+ */
+export function codeForStatus(status: number): ErrorCode {
+  switch (status) {
+    case 400:
+      return 'validation_failed';
+    case 401:
+      return 'session_expired';
+    case 403:
+      return 'role_not_allowed';
+    case 404:
+      return 'not_found';
+    case 409:
+      return 'duplicate_value';
+    case 429:
+      return 'cap_reached';
+    case 503:
+      return 'database_unavailable';
+    default:
+      return status >= 500 ? 'internal_error' : 'validation_failed';
   }
 }
 

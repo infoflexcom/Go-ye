@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:goye_api/goye_api.dart';
 
+import '../../common/error_text.dart';
+import '../../common/language.dart';
 import '../../data/session.dart';
 import '../../theme/app_theme.dart';
 import 'units_screen.dart';
@@ -47,12 +49,12 @@ class _UnitFormSheetState extends ConsumerState<UnitFormSheet> {
   Future<void> _save() async {
     final String name = _name.text.trim();
     if (name.length < 2) {
-      setState(() => _error = 'Give the unit a name.');
+      setState(() => _error = context.strings.get('unitNameRequired'));
       return;
     }
     final String? level = _level;
     if (level == null) {
-      setState(() => _error = 'A parish has no level beneath it.');
+      setState(() => _error = context.strings.get('parishHasNoBelow'));
       return;
     }
     setState(() {
@@ -91,8 +93,8 @@ class _UnitFormSheetState extends ConsumerState<UnitFormSheet> {
         setState(() {
           _busy = false;
           _error = e.statusCode == 403
-              ? 'You can only create the level directly beneath your own unit.'
-              : e.message;
+              ? context.strings.get('onlyLevelBeneath')
+              : context.strings.errorText(e);
         });
       }
     }
@@ -120,9 +122,10 @@ class _UnitFormSheetState extends ConsumerState<UnitFormSheet> {
     } on ApiException catch (e) {
       if (mounted) {
         setState(
-          () => _error =
-              'Unit created, but the leader account failed: ${e.message}. '
-              'Create the account from the Users screen.',
+          () => _error = context.strings.get(
+            'leaderAccountFailed',
+            <String, Object?>{'error': context.strings.errorText(e)},
+          ),
         );
       }
     }
@@ -164,8 +167,14 @@ class _UnitFormSheetState extends ConsumerState<UnitFormSheet> {
               Expanded(
                 child: Text(
                   level == null
-                      ? 'Nothing can go beneath a parish'
-                      : 'New ${level[0].toUpperCase()}${level.substring(1)}',
+                      ? context.strings.get('nothingBeneathParish')
+                      : context.strings.get(
+                          'newLevel',
+                          <String, Object?>{
+                            'level':
+                                '${level[0].toUpperCase()}${level.substring(1)}',
+                          },
+                        ),
                   style: Theme.of(context).textTheme.titleLarge,
                 ),
               ),
@@ -174,7 +183,10 @@ class _UnitFormSheetState extends ConsumerState<UnitFormSheet> {
           if (widget.parent != null) ...<Widget>[
             const SizedBox(height: 4),
             Text(
-              'Under ${widget.parent!.name}',
+              context.strings.get(
+                'underUnit',
+                <String, Object?>{'name': widget.parent!.name},
+              ),
               style: Theme.of(context).textTheme.labelMedium,
             ),
           ],
@@ -184,9 +196,9 @@ class _UnitFormSheetState extends ConsumerState<UnitFormSheet> {
             controller: _name,
             enabled: canCreate,
             textCapitalization: TextCapitalization.words,
-            decoration: const InputDecoration(
-              labelText: 'Name',
-              border: OutlineInputBorder(),
+            decoration: InputDecoration(
+              labelText: context.strings.get('unitName'),
+              border: const OutlineInputBorder(),
             ),
           ),
           const SizedBox(height: 12),
@@ -194,10 +206,10 @@ class _UnitFormSheetState extends ConsumerState<UnitFormSheet> {
             key: UnitFormSheet.leaderNameKey,
             controller: _leaderName,
             textCapitalization: TextCapitalization.words,
-            decoration: const InputDecoration(
-              labelText: 'Leader name (optional)',
-              helperText: 'Creates their account and hands them this unit',
-              border: OutlineInputBorder(),
+            decoration: InputDecoration(
+              labelText: context.strings.get('leaderNameOptional'),
+              helperText: context.strings.get('createsAccountAndUnit'),
+              border: const OutlineInputBorder(),
             ),
           ),
           const SizedBox(height: 12),
@@ -205,11 +217,11 @@ class _UnitFormSheetState extends ConsumerState<UnitFormSheet> {
             key: UnitFormSheet.leaderPhoneKey,
             controller: _leaderPhone,
             keyboardType: TextInputType.phone,
-            decoration: const InputDecoration(
-              labelText: 'Leader phone (optional)',
+            decoration: InputDecoration(
+              labelText: context.strings.get('leaderPhoneOptional'),
               hintText: '+2348012345678',
-              helperText: 'They sign in with a one-time code sent here',
-              border: OutlineInputBorder(),
+              helperText: context.strings.get('signInWithCode'),
+              border: const OutlineInputBorder(),
             ),
           ),
           if (_error != null) ...<Widget>[
@@ -234,7 +246,11 @@ class _UnitFormSheetState extends ConsumerState<UnitFormSheet> {
                     height: 18,
                     child: CircularProgressIndicator(strokeWidth: 2),
                   )
-                : Text(session.isAdmin ? 'Create unit' : 'Create under my unit'),
+                : Text(
+                    session.isAdmin
+                        ? context.strings.get('createUnit')
+                        : context.strings.get('createUnderMyUnit'),
+                  ),
           ),
         ],
       ),

@@ -95,6 +95,9 @@ jobs:
       - name: Structural check (runs without a Dart SDK)
         run: python3 tools/check_dart_client.py
 
+      - name: String catalogue check (every key, six languages, same placeholders)
+        run: python3 tools/check_i18n.py
+
       - name: Regenerate the Dart client and fail on drift
         run: |
           set -o pipefail

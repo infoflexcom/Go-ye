@@ -9,7 +9,7 @@ Phase 3 — Core Module Development: **complete, exit gate met** (all 3.0–3.6 
 green; backend, Flutter analyze/widget tests, Android debug build, Android
 emulator sign-in gate and the Windows release + sign-in gate all pass in CI).
 Instruction to start Phase 4 received; **Phase 4 — Integration & Security** is in
-progress (4.1–4.4 done, 4.5 i18n and 4.6 Windows next).
+progress (4.1–4.5 done, 4.6 Windows next).
 
 ## Phase status
 
@@ -19,7 +19,7 @@ progress (4.1–4.4 done, 4.5 i18n and 4.6 Windows next).
 | 1 | Requirements & Foundations | ✅ Complete (tag `v0.1`) |
 | 2 | System Design & Backend | ✅ Complete (tag `v0.2`) |
 | 3 | Core Modules (3.0 shell, 3.1 hierarchy mgmt, 3.2 converts, 3.3 members, 3.4 dashboards, 3.5 follow-up, 3.6 tracts) | ✅ Complete — backend, UI and the two client sign-in gates green in CI |
-| 4 | Integration & Security | 🟡 In progress — 4.1 integrations, 4.2 sync/conflicts, 4.3 privacy, 4.4 security done |
+| 4 | Integration & Security | 🟡 In progress — 4.1 integrations, 4.2 sync/conflicts, 4.3 privacy, 4.4 security, 4.5 i18n done |
 | 5 | Testing & Pilot (gate: pilot satisfactory? NO = back to Phase 3, YES = continue) | ⬜ Not started |
 | 6 | Deployment & Rollout | ⬜ Not started |
 | 7 | Training & Adoption | ⬜ Not started |
@@ -138,8 +138,8 @@ Integration & Security**. Re-read `docs/MASTER_SPEC.md`, this file, and
 | 4.2 | Offline sync and conflict resolution: last-write-wins with a version column on converts/members, `sync_conflicts` rows recording what was overwritten, batch endpoints with per-row outcomes and a savepoint per row, persisted backoff ladder for the client queue | ✅ `6c429e1` |
 | 4.3 | NDPR/GDPR: consent event log with the wording version, per-person export, one-tap erasure (anonymise in place), retention policy published as data, `docs/PRIVACY_POLICY.md` + `docs/COMPLIANCE.md`, privacy sheet in the app | ✅ `c094b14` |
 | 4.4 | Security hardening: DB-backed account lockout with Admin unlock, audit trail of single-record reads and writes, `helmet` headers, explicit CORS allowlist, `TRUST_PROXY`, boot-time configuration refusal, `GET /security/settings`, dependency pins, `docs/SECURITY.md` | ✅ this commit |
-| 4.5 | i18n: all six languages in the app (ARB or equivalent), API error codes the client can translate, date/number formatting per locale | ⬜ Next |
-| 4.6 | Windows desktop: signed release build, installer, file-system store under `%APPDATA%`, OS Downloads for CSV export | ⬜ Not started |
+| 4.5 | i18n: all six languages in the app (ARB or equivalent), API error codes the client can translate, date/number formatting per locale | ✅ this commit |
+| 4.6 | Windows desktop: signed release build, installer, file-system store under `%APPDATA%`, OS Downloads for CSV export | ⬜ Next |
 
 ## Phase 3 — tasks
 
@@ -198,6 +198,22 @@ All runs are on `b4b2179`. Defects the gates found (and the fixes) are listed in
 | `flutter analyze --fatal-infos` + `flutter test` | ✅ CI, Flutter 3.47.8 |
 | Android emulator sign-in gate (same account as Windows) | ✅ CI — app-signed-in status line from the device |
 | Windows release build + sign-in gate | ✅ CI |
+
+### Phase 4.5 — what it proves
+
+| Gate | Result |
+|---|---|
+| `python3 tools/check_i18n.py` (new) | **342 keys × 6 languages**, no gaps, no placeholder drift, no dead keys |
+| `python3 tools/check_dart_client.py` | OK (75 models, 69 operations, 27 error codes) |
+| `flutter test test/i18n_test.dart` | ✅ CI — same assertions, plus the date pattern and code parity |
+| `npm run test:unit` / hierarchy suite | 106/106 and 95/95 (error envelope now carries `code`) |
+| `flutter analyze --fatal-infos` | ✅ CI |
+
+Translating the app found three things a screenshot review would have missed: a
+`const` parent (`Padding`, `SizedBox`) wrapping a child that now reads
+`context.strings` — a compile error, not a visual one — five keys with no French
+because they were written with double quotes, and `intl` throwing at runtime for
+`pcm_NG` (no locale data) unless the locale is normalised and its data initialised.
 
 ### Known gaps still open
 

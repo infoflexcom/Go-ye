@@ -1,20 +1,29 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:goye_api/goye_api.dart';
 
+import '../../common/language.dart';
 import '../../data/session.dart';
 
 /// What a task asks me to do, in words a volunteer can act on.
 ///
 /// The rungs come from the API's ladder (D-10): Day 1 call, Day 3 pray, Day 7
 /// visit, then a weekly check-in. The enum is the API's `task_kind`.
-String taskKindLabel(String kind) => switch (kind) {
-  'call' => 'Day 1 — call (within 24 h)',
-  'pray' => 'Day 3 — pray with them',
-  'visit' => 'Day 7 — visit',
-  'weekly' => 'Weekly follow-up',
-  'check_in' => 'Week 2 — check in',
-  _ => kind.replaceAll('_', ' '),
-};
+/// The reminder's name in the reader's language.
+///
+/// Takes the language rather than reading a global so the same function works
+/// in a widget, in a test and in an export; an unknown kind falls back to the
+/// raw code with underscores removed rather than showing a blank row.
+String taskKindLabel(String kind, GoYeLanguage language) {
+  final Strings strings = Strings(language);
+  return switch (kind) {
+    'call' => strings.get('taskCall'),
+    'pray' => strings.get('taskPray'),
+    'visit' => strings.get('taskVisit'),
+    'weekly' => strings.get('taskWeekly'),
+    'check_in' => strings.get('taskCheckIn'),
+    _ => kind.replaceAll('_', ' '),
+  };
+}
 
 /// A follow-up task as the "Today" list renders it.
 class TaskRow {

@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+
+import 'package:goye/common/language.dart';
 import 'package:goye/features/followup/followup_repository.dart';
 import 'package:goye/features/followup/followup_screen.dart';
 import 'package:goye/features/tracts/tracts_repository.dart';
@@ -176,10 +178,23 @@ void main() {
     });
 
     test('the ladder labels match the API task kinds', () {
-      expect(taskKindLabel('call'), contains('Day 1'));
-      expect(taskKindLabel('pray'), contains('Day 3'));
-      expect(taskKindLabel('visit'), contains('Day 7'));
-      expect(taskKindLabel('check_in'), contains('Week 2'));
+      // Reminder wording is translated now (Phase 4.5), so the kind alone is not
+      // enough: the same ladder has to read in each language.
+      expect(taskKindLabel('call', GoYeLanguage.en), contains('Day 1'));
+      expect(taskKindLabel('pray', GoYeLanguage.en), contains('Day 3'));
+      expect(taskKindLabel('visit', GoYeLanguage.en), contains('Day 7'));
+      expect(taskKindLabel('check_in', GoYeLanguage.en), contains('Week 2'));
+    });
+
+    test('the ladder is translated, not just relabelled', () {
+      final String english = taskKindLabel('call', GoYeLanguage.en);
+      for (final GoYeLanguage language in GoYeLanguage.values) {
+        final String text = taskKindLabel('call', language);
+        expect(text, isNotEmpty);
+        if (language != GoYeLanguage.en) {
+          expect(text, isNot(english), reason: '${language.label} is English');
+        }
+      }
     });
   });
 

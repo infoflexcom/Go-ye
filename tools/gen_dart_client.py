@@ -481,6 +481,7 @@ def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--spec", default="apps/api/openapi.json")
     ap.add_argument("--out", default="packages/shared/lib")
+    ap.add_argument("--codes", default=None)
     args = ap.parse_args()
 
     spec_path = Path(args.spec)
@@ -529,7 +530,30 @@ def main() -> int:
         + "\n}\n",
         encoding="utf-8",
     )
-    print(f"models: {len(schemas)}  operations: {len(ops)}  -> {src}")
+    # Phase 4.5: the error codes, so the app cannot reference a reason the API
+    # never sends. The API is the source of truth; this copies the list.
+    codes_path = Path(args.codes) if args.codes else (
+        spec_path.parent / "src" / "common" / "error-codes.ts"
+    )
+    codes: list[str] = []
+    if codes_path.exists():
+        source = codes_path.read_text(encoding="utf-8")
+        block = source.split("export const ERROR_CODES = [", 1)[-1].split("] as const", 1)[0]
+        codes = [m.group(1) for m in re.finditer(r"'([a-z_]+)'", block)]
+        (src / "error_codes.dart").write_text(
+            header_ops
+            + "\n/// Every error code the API can send (mirrors src/common/error-codes.ts).\n"
+            + "/// The app translates these; it never shows the English `message`\n"
+            + "/// when a translation exists.\n"
+            + "const Set<String> goyeErrorCodes = <String>{\n"
+            + "".join(f"  '{c}',\n" for c in codes)
+            + "};\n",
+            encoding="utf-8",
+        )
+    print(
+        f"models: {len(schemas)}  operations: {len(ops)}  "
+        f"error codes: {len(codes)}  -> {src}"
+    )
     return 0
 
 

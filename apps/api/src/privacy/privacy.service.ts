@@ -139,9 +139,10 @@ export class PrivacyService {
     return this.db.asUser(user.id, async (c) => {
       const row = await this.readConsentState(c, entity, id);
       if (!row) {
-        throw new NotFoundException(
-          'That record is not in your scope, or does not exist.',
-        );
+        throw new NotFoundException({
+          code: 'not_found',
+          message: 'That record is not in your scope, or does not exist.',
+        });
       }
       const history = await c.query<ConsentEntry>(
         `SELECT id, action, text_version, actor_user_id, created_at, note
@@ -179,9 +180,10 @@ export class PrivacyService {
     return this.db.asUser(user.id, async (c) => {
       const state = await this.readConsentState(c, entity, id);
       if (!state) {
-        throw new NotFoundException(
-          'That record is not in your scope, or does not exist.',
-        );
+        throw new NotFoundException({
+          code: 'not_found',
+          message: 'That record is not in your scope, or does not exist.',
+        });
       }
       await c.query(
         `INSERT INTO consent_events
@@ -236,9 +238,10 @@ export class PrivacyService {
         [id],
       );
       if (!person.rows[0]) {
-        throw new NotFoundException(
-          'That record is not in your scope, or does not exist.',
-        );
+        throw new NotFoundException({
+          code: 'not_found',
+          message: 'That record is not in your scope, or does not exist.',
+        });
       }
 
       const consent = await c.query<ConsentEntry>(
@@ -337,9 +340,10 @@ export class PrivacyService {
       );
       const record = found.rows[0];
       if (!record) {
-        throw new NotFoundException(
-          'That record is not in your scope, or does not exist.',
-        );
+        throw new NotFoundException({
+          code: 'not_found',
+          message: 'That record is not in your scope, or does not exist.',
+        });
       }
       const already = await c.query(
         `SELECT 1 FROM erasure_requests
@@ -347,9 +351,10 @@ export class PrivacyService {
         [entity, id],
       );
       if (already.rows[0]) {
-        throw new BadRequestException(
-          "This person's data has already been removed.",
-        );
+        throw new BadRequestException({
+          code: 'already_removed',
+          message: "This person's data has already been removed.",
+        });
       }
 
       const cleared = PII_FIELDS[entity];

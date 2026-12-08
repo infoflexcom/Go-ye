@@ -77,13 +77,14 @@ class SessionState {
     this.refreshToken,
     this.orgUnitPath,
     this.error,
+    this.errorCode,
     this.busy = false,
   });
 
   const SessionState.restoring() : this(status: AuthStatus.restoring);
 
-  const SessionState.signedOut({String? error})
-    : this(status: AuthStatus.signedOut, error: error);
+  const SessionState.signedOut({String? error, String? errorCode})
+    : this(status: AuthStatus.signedOut, error: error, errorCode: errorCode);
 
   final AuthStatus status;
   final SessionUserModel? user;
@@ -94,6 +95,11 @@ class SessionState {
   /// explain scope without another round trip.
   final String? orgUnitPath;
   final String? error;
+
+  /// The API's machine-readable reason for [error], kept so the login screen can
+  /// say it in the user's language (Phase 4.5). The text in [error] is what the
+  /// developer sees; this is what the user sees.
+  final String? errorCode;
   final bool busy;
 
   bool get isSignedIn => status == AuthStatus.signedIn;
@@ -137,6 +143,7 @@ class SessionState {
     String? refreshToken,
     String? orgUnitPath,
     String? error,
+    String? errorCode,
     bool? busy,
     bool clearError = false,
   }) => SessionState(
@@ -146,6 +153,7 @@ class SessionState {
     refreshToken: refreshToken ?? this.refreshToken,
     orgUnitPath: orgUnitPath ?? this.orgUnitPath,
     error: clearError ? null : (error ?? this.error),
+    errorCode: clearError ? null : (errorCode ?? this.errorCode),
     busy: busy ?? this.busy,
   );
 }
@@ -196,7 +204,7 @@ class AuthController extends Notifier<SessionState> {
       state = state.copyWith(busy: false);
       return res.data;
     } on ApiException catch (e) {
-      state = state.copyWith(busy: false, error: e.message);
+      state = state.copyWith(busy: false, error: e.message, errorCode: e.code);
       return null;
     }
   }
@@ -242,7 +250,11 @@ class AuthController extends Notifier<SessionState> {
       state = state.copyWith(busy: false, clearError: true);
       return true;
     } on ApiException catch (e) {
-      state = state.copyWith(busy: false, error: _friendly(e));
+      state = state.copyWith(
+        busy: false,
+        error: _friendly(e),
+        errorCode: _codeFor(e),
+      );
       return false;
     } catch (e) {
       state = state.copyWith(busy: false, error: e.toString());
@@ -256,6 +268,12 @@ class AuthController extends Notifier<SessionState> {
     }
     if (e.statusCode == 401) return 'Those details were not accepted.';
     return e.message;
+  }
+
+  /// The code for a failure, including the two the client raises itself.
+  String? _codeFor(ApiException e) {
+    if (e.statusCode == 0) return 'database_unavailable';
+    return e.code;
   }
 
   /// Applies a login result: stores the refresh token, loads the caller.

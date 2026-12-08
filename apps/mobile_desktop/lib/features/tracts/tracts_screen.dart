@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:goye_api/goye_api.dart';
 
+import '../../common/error_text.dart';
 import '../../common/language.dart';
 import '../../common/ui_states.dart';
 import '../../data/session.dart';
@@ -36,11 +37,11 @@ class _TractsScreenState extends ConsumerState<TractsScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Tracts'),
+        title: Text(context.strings.get('tracts')),
         actions: <Widget>[
           IconButton(
             key: TractsScreen.analyticsKey,
-            tooltip: 'Shares and opens',
+            tooltip: context.strings.get('sharesAndOpens'),
             onPressed: () => showModalBottomSheet<void>(
               context: context,
               isScrollControlled: true,
@@ -51,7 +52,7 @@ class _TractsScreenState extends ConsumerState<TractsScreen> {
           if (session.isAdmin)
             IconButton(
               key: TractsScreen.newTractKey,
-              tooltip: 'Add a tract',
+              tooltip: context.strings.get('addTract'),
               onPressed: () => showModalBottomSheet<bool>(
                 context: context,
                 isScrollControlled: true,
@@ -75,7 +76,7 @@ class _TractsScreenState extends ConsumerState<TractsScreen> {
               child: Row(
                 children: <Widget>[
                   ChoiceChip(
-                    label: const Text('All languages'),
+                    label: Text(context.strings.get('allLanguages')),
                     selected: language == null,
                     onSelected: (_) =>
                         ref.read(tractLanguageProvider.notifier).select(null),
@@ -97,18 +98,21 @@ class _TractsScreenState extends ConsumerState<TractsScreen> {
         ),
       ),
       body: tracts.when(
-        loading: () => const LoadingState(message: 'Loading the library…'),
+        loading: () =>
+            LoadingState(message: context.strings.get('loadingLibrary')),
         error: (Object e, StackTrace _) => ErrorState(
-          message: e is ApiException ? e.message : 'Could not load tracts.',
+          message: e is ApiException
+              ? context.strings.errorText(e)
+              : context.strings.get('couldNotLoadTracts'),
           onRetry: () => ref.invalidate(tractsProvider),
         ),
         data: (List<TractModel> rows) {
           if (rows.isEmpty) {
             return EmptyState(
-              title: 'No tracts in this language yet',
+              title: context.strings.get('noTractsLanguage'),
               message: session.isAdmin
-                  ? 'Upload the first tract: text, slides, or a video link.'
-                  : 'Your Admin has not published one for this language yet.',
+                  ? context.strings.get('uploadFirstTract')
+                  : context.strings.get('adminNotPublished'),
               icon: Icons.menu_book_outlined,
               action: session.isAdmin
                   ? FilledButton.icon(
@@ -119,7 +123,7 @@ class _TractsScreenState extends ConsumerState<TractsScreen> {
                             const TractEditorSheet(),
                       ),
                       icon: const Icon(Icons.add),
-                      label: const Text('Add a tract'),
+                      label: Text(context.strings.get('addTract')),
                     )
                   : null,
             );
@@ -172,11 +176,13 @@ class _TractCard extends ConsumerWidget {
         messenger.showSnackBar(
           SnackBar(
             content: Text(
-              'Ready to paste into ${channel == 'whatsapp' ? 'WhatsApp' : 'SMS'}. '
-              'The link is unique, so opens are counted.',
+              '${context.strings.get('readyToPaste', <String, Object?>{
+                    'channel': context.strings.get('whatsapp'),
+                  })} '
+              '${context.strings.get('linkUnique')}',
             ),
             action: SnackBarAction(
-              label: 'Copy again',
+              label: context.strings.get('copyAgain'),
               onPressed: () => clipboard.write(message),
             ),
           ),
@@ -186,7 +192,9 @@ class _TractCard extends ConsumerWidget {
       if (context.mounted) {
         final ScaffoldMessengerState messenger = ScaffoldMessenger.of(context);
         Navigator.of(context).pop();
-        messenger.showSnackBar(SnackBar(content: Text(e.message)));
+        messenger.showSnackBar(
+          SnackBar(content: Text(context.strings.errorText(e))),
+        );
       }
     } on Exception catch (e) {
       // A share that cannot reach the clipboard must still say so: the user is
@@ -195,7 +203,14 @@ class _TractCard extends ConsumerWidget {
         final ScaffoldMessengerState messenger = ScaffoldMessenger.of(context);
         Navigator.of(context).pop();
         messenger.showSnackBar(
-          SnackBar(content: Text('Could not prepare the message: $e')),
+          SnackBar(
+            content: Text(
+              context.strings.get(
+                'couldNotPrepareMessage',
+                <String, Object?>{'error': e},
+              ),
+            ),
+          ),
         );
       }
     }
@@ -246,7 +261,10 @@ class _TractCard extends ConsumerWidget {
                   ),
                 ),
                 if (!tract.isPublished)
-                  const StatusChip(label: 'draft', color: GoYeColors.red),
+                  StatusChip(
+                    label: context.strings.get('draft'),
+                    color: GoYeColors.red,
+                  ),
               ],
             ),
             if (tract.body != null && tract.body!.isNotEmpty)
@@ -274,7 +292,9 @@ class _TractCard extends ConsumerWidget {
                               Icons.chat,
                               color: GoYeColors.green,
                             ),
-                            title: const Text('Share to WhatsApp'),
+                            title: Text(
+                              context.strings.get('shareToWhatsapp'),
+                            ),
                             onTap: () =>
                                 _share(context, ref, 'whatsapp'),
                           ),
@@ -283,7 +303,7 @@ class _TractCard extends ConsumerWidget {
                               Icons.sms_outlined,
                               color: GoYeColors.navy,
                             ),
-                            title: const Text('Share by SMS'),
+                            title: Text(context.strings.get('shareBySms')),
                             onTap: () => _share(context, ref, 'sms'),
                           ),
                         ],
@@ -291,7 +311,7 @@ class _TractCard extends ConsumerWidget {
                     ),
                   ),
                   icon: const Icon(Icons.share_outlined, size: 18),
-                  label: const Text('Share'),
+                  label: Text(context.strings.get('share')),
                 ),
                 const Spacer(),
                 if (isAdmin)
@@ -308,7 +328,11 @@ class _TractCard extends ConsumerWidget {
                           : Icons.publish_outlined,
                       size: 18,
                     ),
-                    label: Text(tract.isPublished ? 'Unpublish' : 'Publish'),
+                    label: Text(
+                      tract.isPublished
+                          ? context.strings.get('unpublish')
+                          : context.strings.get('publish'),
+                    ),
                   ),
               ],
             ),
@@ -335,12 +359,12 @@ class AnalyticsSheet extends ConsumerWidget {
         controller: controller,
         padding: const EdgeInsets.all(20),
         children: <Widget>[
-          Text('Sharing that works', style: Theme.of(context).textTheme.titleLarge),
-          const SizedBox(height: 4),
-          const Text(
-            'A share is a unique link; an open is somebody loading it. '
-            'That is how we know which tract is reaching people.',
+          Text(
+            context.strings.get('sharingThatWorks'),
+            style: Theme.of(context).textTheme.titleLarge,
           ),
+          const SizedBox(height: 4),
+          Text(context.strings.get('shareIsUniqueLink')),
           const SizedBox(height: 16),
           analytics.when(
             loading: () => const SizedBox(
@@ -348,7 +372,9 @@ class AnalyticsSheet extends ConsumerWidget {
               child: LoadingState(),
             ),
             error: (Object e, StackTrace _) => Text(
-              e is ApiException ? e.message : 'Could not load analytics.',
+              e is ApiException
+                  ? context.strings.errorText(e)
+                  : context.strings.get('couldNotLoadAnalytics'),
               style: const TextStyle(color: GoYeColors.red),
             ),
             data: (TractAnalyticsModel a) => Column(
@@ -356,27 +382,48 @@ class AnalyticsSheet extends ConsumerWidget {
               children: <Widget>[
                 Row(
                   children: <Widget>[
-                    _Big('${a.shares}', 'shares', GoYeColors.navy),
+                    _Big(
+                      '${a.shares}',
+                      context.strings.get('shares'),
+                      GoYeColors.navy,
+                    ),
                     const SizedBox(width: 24),
-                    _Big('${a.opens}', 'opens', GoYeColors.green),
+                    _Big(
+                      '${a.opens}',
+                      context.strings.get('opens'),
+                      GoYeColors.green,
+                    ),
                     const SizedBox(width: 24),
-                    _Big('${a.openRate}%', 'open rate', GoYeColors.red),
+                    _Big(
+                      '${a.openRate}%',
+                      context.strings.get('openRate'),
+                      GoYeColors.red,
+                    ),
                   ],
                 ),
                 const SizedBox(height: 18),
-                Text('By channel', style: Theme.of(context).textTheme.titleLarge),
+                Text(
+                  context.strings.get('byChannel'),
+                  style: Theme.of(context).textTheme.titleLarge,
+                ),
                 for (final TractChannelStatModel c in a.byChannel)
                   Padding(
                     padding: const EdgeInsets.symmetric(vertical: 4),
                     child: Row(
                       children: <Widget>[
                         Expanded(child: Text(c.channel)),
-                        Text('${c.shares} shared · ${c.opens} opened'),
+                        Text(context.strings.get('sharedOpened', <String, Object?>{
+                          'shares': c.shares,
+                          'opens': c.opens,
+                        })),
                       ],
                     ),
                   ),
                 const SizedBox(height: 18),
-                Text('By tract', style: Theme.of(context).textTheme.titleLarge),
+                Text(
+                  context.strings.get('byTract'),
+                  style: Theme.of(context).textTheme.titleLarge,
+                ),
                 for (final TractStatModel t in a.byTract)
                   Padding(
                     padding: const EdgeInsets.symmetric(vertical: 4),
