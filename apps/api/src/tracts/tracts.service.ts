@@ -5,6 +5,7 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { DbService, RequestUser } from '../db/db.service';
+import { buildShareLink } from './share-links';
 
 export interface Tract {
   id: string;
@@ -29,6 +30,10 @@ export interface TractShare {
   opens: number;
   org_unit_id: string;
   created_at: string;
+  /** Deep link that opens WhatsApp/SMS with the message pre-filled (Phase 4.1). */
+  share_link: string | null;
+  /** The pre-filled message, so a client that cannot open a deep link can copy it. */
+  share_text: string;
 }
 
 export interface TractAnalytics {
@@ -175,7 +180,7 @@ export class TractsService {
 
       const token = randomBytes(12).toString('base64url');
       const link = `${baseUrl}/${token}`;
-      const res = await c.query<TractShare>(
+      const res = await c.query<TractShare & { body: string | null }>(
         `WITH inserted AS (
            INSERT INTO tract_shares (tract_id, shared_by_user_id, channel,
                                      trackable_link, share_token, org_unit_id)
@@ -183,11 +188,27 @@ export class TractsService {
            RETURNING *
          )
          SELECT i.id, i.tract_id, t.title AS tract_title, i.channel,
-                i.trackable_link, i.share_token, i.opens, i.org_unit_id, i.created_at
+                i.trackable_link, i.share_token, i.opens, i.org_unit_id, i.created_at,
+                t.body
            FROM inserted i JOIN tracts t ON t.id = i.tract_id`,
         [tractId, user.id, channel, link, token, unit],
       );
-      return res.rows[0];
+      const row = res.rows[0];
+      // The deep link is computed, never stored: a changed base URL or a fixed
+      // wa.me format must apply to old shares too, and storing it would freeze
+      // both forever.
+      const built = buildShareLink({
+        baseUrl,
+        token,
+        title: row.tract_title,
+        body: row.body,
+        channel: channel as 'whatsapp' | 'sms' | 'link',
+      });
+      return {
+        ...row,
+        share_link: built.appLink,
+        share_text: built.text,
+      };
     });
   }
 

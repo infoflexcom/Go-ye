@@ -25,8 +25,10 @@ import {
   ConvertPageModel,
   PromotionResultModel,
   StageHistoryModel,
+  SyncBatchResultModel,
 } from '../common/api-models';
 import {
+  BatchConvertsDto,
   CreateConvertDto,
   ListConvertsQuery,
   PromoteConvertDto,
@@ -84,6 +86,20 @@ export class ConvertsController {
     @Body() dto: CreateConvertDto,
   ): Promise<ConvertModel> {
     return this.service.create(callerOf(req), dto);
+  }
+
+  @Post('batch')
+  @ApiOperation({
+    summary:
+      'Store up to 200 offline converts in one transaction (Phase 4.2). Each ' +
+      'row reports its own outcome; replaying a batch is idempotent.',
+  })
+  @ApiCreatedResponse({ type: SyncBatchResultModel })
+  batch(
+    @Req() req: AuthedRequest,
+    @Body() dto: BatchConvertsDto,
+  ): Promise<SyncBatchResultModel> {
+    return this.service.createBatch(callerOf(req), dto.records);
   }
 
   @Patch(':id')

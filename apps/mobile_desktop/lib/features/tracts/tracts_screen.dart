@@ -153,9 +153,14 @@ class _TractCard extends ConsumerWidget {
             channel: channel,
             orgUnitId: ref.read(sessionProvider).user?.orgUnitId,
           );
-      final String message = ref
-          .read(tractsRepositoryProvider)
-          .shareMessage(tract, share.trackableLink);
+      // The server builds the message and the deep link (Phase 4.1), so this
+      // screen and the Windows client cannot disagree about the text a recipient
+      // sees. The local fallback only runs against an older API.
+      final String message = share.shareText.isNotEmpty
+          ? share.shareText
+          : ref
+                .read(tractsRepositoryProvider)
+                .shareMessage(tract, share.trackableLink);
       final ClipboardWriter clipboard = ref.read(clipboardWriterProvider);
       await clipboard.write(message);
       if (context.mounted) {

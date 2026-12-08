@@ -1,6 +1,8 @@
 import { ApiProperty, ApiPropertyOptional, PartialType } from '@nestjs/swagger';
 import {
   IsBoolean,
+  IsInt,
+  Min,
   IsDateString,
   IsEmail,
   IsOptional,
@@ -65,6 +67,23 @@ export class UpdateMemberDto extends PartialType(CreateMemberDto) {
   @IsOptional()
   @IsBoolean()
   isActive?: boolean;
+
+  @ApiPropertyOptional({
+    type: 'integer',
+    minimum: 1,
+    description:
+      'Version the edit is based on (Phase 4.2). The edit still wins; the ' +
+      'overwritten values are recorded as a conflict.',
+  })
+  @IsOptional()
+  @IsInt()
+  @Min(1)
+  version?: number;
+
+  @ApiPropertyOptional({ format: 'uuid' })
+  @IsOptional()
+  @IsUUID()
+  clientUuid?: string;
 }
 export class ListMembersQuery {
   @ApiPropertyOptional({ format: 'uuid' })

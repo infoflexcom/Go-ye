@@ -51,6 +51,8 @@ export async function migrate(client: Client): Promise<string[]> {
 export async function resetDatabase(client: Client): Promise<void> {
   await client.query(`
     DROP TABLE IF EXISTS
+      device_tokens, message_usage, consent_events, erasure_requests,
+      retention_policy,
       unit_stats, sync_events, audit_logs, tract_shares, tracts, stage_history,
       followup_logs, followup_tasks, members, converts, refresh_tokens, otp_codes,
       users, org_units, schema_migrations

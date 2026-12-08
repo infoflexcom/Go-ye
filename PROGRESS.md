@@ -8,7 +8,8 @@ Memory rule: at the start of every phase and after any interruption, re-read `do
 Phase 3 — Core Module Development: **complete, exit gate met** (all 3.0–3.6 items
 green; backend, Flutter analyze/widget tests, Android debug build, Android
 emulator sign-in gate and the Windows release + sign-in gate all pass in CI).
-Ready for Phase 4 — Integration & Security on instruction.
+Instruction to start Phase 4 received; **Phase 4 — Integration & Security** is in
+progress (4.1–4.4 done, 4.5 i18n and 4.6 Windows next).
 
 ## Phase status
 
@@ -18,7 +19,7 @@ Ready for Phase 4 — Integration & Security on instruction.
 | 1 | Requirements & Foundations | ✅ Complete (tag `v0.1`) |
 | 2 | System Design & Backend | ✅ Complete (tag `v0.2`) |
 | 3 | Core Modules (3.0 shell, 3.1 hierarchy mgmt, 3.2 converts, 3.3 members, 3.4 dashboards, 3.5 follow-up, 3.6 tracts) | ✅ Complete — backend, UI and the two client sign-in gates green in CI |
-| 4 | Integration & Security | ⬜ Not started |
+| 4 | Integration & Security | 🟡 In progress — 4.1 integrations, 4.2 sync/conflicts, 4.3 privacy, 4.4 security done |
 | 5 | Testing & Pilot (gate: pilot satisfactory? NO = back to Phase 3, YES = continue) | ⬜ Not started |
 | 6 | Deployment & Rollout | ⬜ Not started |
 | 7 | Training & Adoption | ⬜ Not started |
@@ -129,6 +130,17 @@ Phase 3 is complete (evidence below). Await instruction to start **Phase 4 —
 Integration & Security**. Re-read `docs/MASTER_SPEC.md`, this file, and
 `docs/REQUIREMENTS.md` first, then plan 4.1–4.x against the Phase 3 exit gate.
 
+## Phase 4 — tasks
+
+| Task | Deliverable | Status |
+|---|---|---|
+| 4.1 | Integrations: one `MessagingService` funnel for SMS / WhatsApp / push / email; Termii, Twilio, Meta, FCM and SMTP adapters behind it; per-channel monthly caps counted in the database (reserved before the vendor call, released when the vendor refuses); mock fallback with one warning; `GET /notifications/usage` for Admin | ✅ `281ca3b` |
+| 4.2 | Offline sync and conflict resolution: last-write-wins with a version column on converts/members, `sync_conflicts` rows recording what was overwritten, batch endpoints with per-row outcomes and a savepoint per row, persisted backoff ladder for the client queue | ✅ `6c429e1` |
+| 4.3 | NDPR/GDPR: consent event log with the wording version, per-person export, one-tap erasure (anonymise in place), retention policy published as data, `docs/PRIVACY_POLICY.md` + `docs/COMPLIANCE.md`, privacy sheet in the app | ✅ `c094b14` |
+| 4.4 | Security hardening: DB-backed account lockout with Admin unlock, audit trail of single-record reads and writes, `helmet` headers, explicit CORS allowlist, `TRUST_PROXY`, boot-time configuration refusal, `GET /security/settings`, dependency pins, `docs/SECURITY.md` | ✅ this commit |
+| 4.5 | i18n: all six languages in the app (ARB or equivalent), API error codes the client can translate, date/number formatting per locale | ⬜ Next |
+| 4.6 | Windows desktop: signed release build, installer, file-system store under `%APPDATA%`, OS Downloads for CSV export | ⬜ Not started |
+
 ## Phase 3 — tasks
 
 | Task | Deliverable | Status |
@@ -182,6 +194,7 @@ All runs are on `b4b2179`. Defects the gates found (and the fixes) are listed in
 | `npm run test:unit` | **71/71** |
 | `npm run lint`, `npx tsc --noEmit` | clean |
 | `python3 tools/gen_dart_client.py` + `check_dart_client.py` | OK (52 models, 54 operations) |
+| Phase 4.4 `npm audit --omit=dev` | 5 moderate (Nest 12 major bump needed); all high findings pinned out |
 | `flutter analyze --fatal-infos` + `flutter test` | ✅ CI, Flutter 3.47.8 |
 | Android emulator sign-in gate (same account as Windows) | ✅ CI — app-signed-in status line from the device |
 | Windows release build + sign-in gate | ✅ CI |

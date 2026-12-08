@@ -135,6 +135,11 @@ def ref_name(ref: str) -> str:
 
 def dart_type(schema: dict | None, required: bool = True) -> str:
     schema = schema or {}
+    # `nullable: true` on a required property (e.g. `remaining: number | null`)
+    # means the key is always present but may hold null. Without this the model
+    # types it non-nullable and fromJson throws on the first null the API sends.
+    if schema.get("nullable") and required:
+        required = False
     if "$ref" in schema:
         base = ref_name(schema["$ref"])
     elif "enum" in schema and schema.get("type") in (None, "boolean"):

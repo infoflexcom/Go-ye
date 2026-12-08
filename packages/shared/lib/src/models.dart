@@ -55,6 +55,104 @@ class AuthResultModel {
           .toList();
 }
 
+/// `BatchConvertsDto` from the OpenAPI schema.
+class BatchConvertsDto {
+  final List<Map<String, dynamic>> records;
+
+  const BatchConvertsDto({
+    required this.records,
+  });
+
+  factory BatchConvertsDto.fromJson(Map<String, dynamic> json) {
+    return BatchConvertsDto(
+      records: (json['records'] as List<dynamic>).map((e) => (e as Map).cast<String, dynamic>()).toList(),
+    );
+  }
+
+  Map<String, dynamic> toJson() {
+    final map = <String, dynamic>{};
+    map['records'] = records;
+    return map;
+  }
+
+  BatchConvertsDto copyWith({
+    List<Map<String, dynamic>>? records,
+  }) {
+    return BatchConvertsDto(
+      records: records ?? this.records,
+    );
+  }
+
+  static List<BatchConvertsDto> listFromJson(dynamic json) =>
+      (json as List<dynamic>? ?? const <dynamic>[])
+          .map((e) => BatchConvertsDto.fromJson(e as Map<String, dynamic>))
+          .toList();
+}
+
+/// `BatchItemResultModel` from the OpenAPI schema.
+class BatchItemResultModel {
+  final int index;
+  final String? clientUuid;
+  final bool ok;
+  final String? id;
+  final String? ownerOrgUnitId;
+  final String? error;
+
+  const BatchItemResultModel({
+    required this.index,
+    required this.clientUuid,
+    required this.ok,
+    this.id,
+    this.ownerOrgUnitId,
+    this.error,
+  });
+
+  factory BatchItemResultModel.fromJson(Map<String, dynamic> json) {
+    return BatchItemResultModel(
+      index: (json['index'] as num).toInt(),
+      clientUuid: (json['clientUuid'] ?? json['client_uuid']) as String,
+      ok: json['ok'] as bool,
+      id: json['id'] as String?,
+      ownerOrgUnitId: (json['ownerOrgUnitId'] ?? json['owner_org_unit_id']) as String?,
+      error: json['error'] as String?,
+    );
+  }
+
+  Map<String, dynamic> toJson() {
+    final map = <String, dynamic>{};
+    map['index'] = index;
+    map['clientUuid'] = clientUuid;
+    map['ok'] = ok;
+    if (id != null) map['id'] = id;
+    if (ownerOrgUnitId != null) map['ownerOrgUnitId'] = ownerOrgUnitId;
+    if (error != null) map['error'] = error;
+    return map;
+  }
+
+  BatchItemResultModel copyWith({
+    int? index,
+    String? clientUuid,
+    bool? ok,
+    String? id,
+    String? ownerOrgUnitId,
+    String? error,
+  }) {
+    return BatchItemResultModel(
+      index: index ?? this.index,
+      clientUuid: clientUuid ?? this.clientUuid,
+      ok: ok ?? this.ok,
+      id: id ?? this.id,
+      ownerOrgUnitId: ownerOrgUnitId ?? this.ownerOrgUnitId,
+      error: error ?? this.error,
+    );
+  }
+
+  static List<BatchItemResultModel> listFromJson(dynamic json) =>
+      (json as List<dynamic>? ?? const <dynamic>[])
+          .map((e) => BatchItemResultModel.fromJson(e as Map<String, dynamic>))
+          .toList();
+}
+
 /// `CallerModel` from the OpenAPI schema.
 class CallerModel {
   final String id;
@@ -110,6 +208,76 @@ class CallerModel {
   static List<CallerModel> listFromJson(dynamic json) =>
       (json as List<dynamic>? ?? const <dynamic>[])
           .map((e) => CallerModel.fromJson(e as Map<String, dynamic>))
+          .toList();
+}
+
+/// `ChannelStatusModel` from the OpenAPI schema.
+class ChannelStatusModel {
+  final String kind;
+  final String provider;
+  final bool configured;
+  final double monthlyCap;
+  final double sentThisMonth;
+  final double? remaining;
+  final bool allowsMessages;
+
+  const ChannelStatusModel({
+    required this.kind,
+    required this.provider,
+    required this.configured,
+    required this.monthlyCap,
+    required this.sentThisMonth,
+    required this.remaining,
+    required this.allowsMessages,
+  });
+
+  factory ChannelStatusModel.fromJson(Map<String, dynamic> json) {
+    return ChannelStatusModel(
+      kind: json['kind'] as String,
+      provider: json['provider'] as String,
+      configured: json['configured'] as bool,
+      monthlyCap: ((json['monthlyCap'] ?? json['monthly_cap']) as num).toDouble(),
+      sentThisMonth: ((json['sentThisMonth'] ?? json['sent_this_month']) as num).toDouble(),
+      remaining: (json['remaining'] as num).toDouble(),
+      allowsMessages: (json['allowsMessages'] ?? json['allows_messages']) as bool,
+    );
+  }
+
+  Map<String, dynamic> toJson() {
+    final map = <String, dynamic>{};
+    map['kind'] = kind;
+    map['provider'] = provider;
+    map['configured'] = configured;
+    map['monthlyCap'] = monthlyCap;
+    map['sentThisMonth'] = sentThisMonth;
+    map['remaining'] = remaining;
+    map['allowsMessages'] = allowsMessages;
+    return map;
+  }
+
+  ChannelStatusModel copyWith({
+    String? kind,
+    String? provider,
+    bool? configured,
+    double? monthlyCap,
+    double? sentThisMonth,
+    double? remaining,
+    bool? allowsMessages,
+  }) {
+    return ChannelStatusModel(
+      kind: kind ?? this.kind,
+      provider: provider ?? this.provider,
+      configured: configured ?? this.configured,
+      monthlyCap: monthlyCap ?? this.monthlyCap,
+      sentThisMonth: sentThisMonth ?? this.sentThisMonth,
+      remaining: remaining ?? this.remaining,
+      allowsMessages: allowsMessages ?? this.allowsMessages,
+    );
+  }
+
+  static List<ChannelStatusModel> listFromJson(dynamic json) =>
+      (json as List<dynamic>? ?? const <dynamic>[])
+          .map((e) => ChannelStatusModel.fromJson(e as Map<String, dynamic>))
           .toList();
 }
 
@@ -223,6 +391,220 @@ class CompleteTaskDto {
           .toList();
 }
 
+/// `ConsentEventModel` from the OpenAPI schema.
+class ConsentEventModel {
+  final String id;
+  final String action;
+  final String textVersion;
+  final String? actorUserId;
+  final String createdAt;
+  final String? note;
+
+  const ConsentEventModel({
+    required this.id,
+    required this.action,
+    required this.textVersion,
+    required this.actorUserId,
+    required this.createdAt,
+    this.note,
+  });
+
+  factory ConsentEventModel.fromJson(Map<String, dynamic> json) {
+    return ConsentEventModel(
+      id: json['id'] as String,
+      action: json['action'] as String,
+      textVersion: (json['text_version'] ?? json['textVersion']) as String,
+      actorUserId: (json['actor_user_id'] ?? json['actorUserId']) as String,
+      createdAt: (json['created_at'] ?? json['createdAt']) as String,
+      note: json['note'] as String?,
+    );
+  }
+
+  Map<String, dynamic> toJson() {
+    final map = <String, dynamic>{};
+    map['id'] = id;
+    map['action'] = action;
+    map['text_version'] = textVersion;
+    map['actor_user_id'] = actorUserId;
+    map['created_at'] = createdAt;
+    if (note != null) map['note'] = note;
+    return map;
+  }
+
+  ConsentEventModel copyWith({
+    String? id,
+    String? action,
+    String? textVersion,
+    String? actorUserId,
+    String? createdAt,
+    String? note,
+  }) {
+    return ConsentEventModel(
+      id: id ?? this.id,
+      action: action ?? this.action,
+      textVersion: textVersion ?? this.textVersion,
+      actorUserId: actorUserId ?? this.actorUserId,
+      createdAt: createdAt ?? this.createdAt,
+      note: note ?? this.note,
+    );
+  }
+
+  static List<ConsentEventModel> listFromJson(dynamic json) =>
+      (json as List<dynamic>? ?? const <dynamic>[])
+          .map((e) => ConsentEventModel.fromJson(e as Map<String, dynamic>))
+          .toList();
+}
+
+/// `ConsentModel` from the OpenAPI schema.
+class ConsentModel {
+  final String entity;
+  final String entityId;
+  final bool granted;
+  final String? timestamp;
+  final String textVersion;
+  final String text;
+  final List<ConsentEventModel> history;
+
+  const ConsentModel({
+    required this.entity,
+    required this.entityId,
+    required this.granted,
+    required this.timestamp,
+    required this.textVersion,
+    required this.text,
+    required this.history,
+  });
+
+  factory ConsentModel.fromJson(Map<String, dynamic> json) {
+    return ConsentModel(
+      entity: json['entity'] as String,
+      entityId: (json['entityId'] ?? json['entity_id']) as String,
+      granted: json['granted'] as bool,
+      timestamp: json['timestamp'] as String,
+      textVersion: (json['textVersion'] ?? json['text_version']) as String,
+      text: json['text'] as String,
+      history: (json['history'] as List<dynamic>).map((e) => ConsentEventModel.fromJson(e as Map<String, dynamic>)).toList(),
+    );
+  }
+
+  Map<String, dynamic> toJson() {
+    final map = <String, dynamic>{};
+    map['entity'] = entity;
+    map['entityId'] = entityId;
+    map['granted'] = granted;
+    map['timestamp'] = timestamp;
+    map['textVersion'] = textVersion;
+    map['text'] = text;
+    map['history'] = history.map((e) => e.toJson()).toList();
+    return map;
+  }
+
+  ConsentModel copyWith({
+    String? entity,
+    String? entityId,
+    bool? granted,
+    String? timestamp,
+    String? textVersion,
+    String? text,
+    List<ConsentEventModel>? history,
+  }) {
+    return ConsentModel(
+      entity: entity ?? this.entity,
+      entityId: entityId ?? this.entityId,
+      granted: granted ?? this.granted,
+      timestamp: timestamp ?? this.timestamp,
+      textVersion: textVersion ?? this.textVersion,
+      text: text ?? this.text,
+      history: history ?? this.history,
+    );
+  }
+
+  static List<ConsentModel> listFromJson(dynamic json) =>
+      (json as List<dynamic>? ?? const <dynamic>[])
+          .map((e) => ConsentModel.fromJson(e as Map<String, dynamic>))
+          .toList();
+}
+
+/// `ConsentRecordDto` from the OpenAPI schema.
+class ConsentRecordDto {
+  final String action;
+  final String? note;
+
+  const ConsentRecordDto({
+    required this.action,
+    this.note,
+  });
+
+  factory ConsentRecordDto.fromJson(Map<String, dynamic> json) {
+    return ConsentRecordDto(
+      action: json['action'] as String,
+      note: json['note'] as String?,
+    );
+  }
+
+  Map<String, dynamic> toJson() {
+    final map = <String, dynamic>{};
+    map['action'] = action;
+    if (note != null) map['note'] = note;
+    return map;
+  }
+
+  ConsentRecordDto copyWith({
+    String? action,
+    String? note,
+  }) {
+    return ConsentRecordDto(
+      action: action ?? this.action,
+      note: note ?? this.note,
+    );
+  }
+
+  static List<ConsentRecordDto> listFromJson(dynamic json) =>
+      (json as List<dynamic>? ?? const <dynamic>[])
+          .map((e) => ConsentRecordDto.fromJson(e as Map<String, dynamic>))
+          .toList();
+}
+
+/// `ConsentTextModel` from the OpenAPI schema.
+class ConsentTextModel {
+  final String version;
+  final String text;
+
+  const ConsentTextModel({
+    required this.version,
+    required this.text,
+  });
+
+  factory ConsentTextModel.fromJson(Map<String, dynamic> json) {
+    return ConsentTextModel(
+      version: json['version'] as String,
+      text: json['text'] as String,
+    );
+  }
+
+  Map<String, dynamic> toJson() {
+    final map = <String, dynamic>{};
+    map['version'] = version;
+    map['text'] = text;
+    return map;
+  }
+
+  ConsentTextModel copyWith({
+    String? version,
+    String? text,
+  }) {
+    return ConsentTextModel(
+      version: version ?? this.version,
+      text: text ?? this.text,
+    );
+  }
+
+  static List<ConsentTextModel> listFromJson(dynamic json) =>
+      (json as List<dynamic>? ?? const <dynamic>[])
+          .map((e) => ConsentTextModel.fromJson(e as Map<String, dynamic>))
+          .toList();
+}
+
 /// `ConvertModel` from the OpenAPI schema.
 class ConvertModel {
   final String id;
@@ -233,6 +615,7 @@ class ConvertModel {
   final String? address;
   final String stage;
   final String status;
+  final int version;
   final String ownerOrgUnitId;
   final String? assignedParishId;
   final String? assignedFollowupUserId;
@@ -253,6 +636,7 @@ class ConvertModel {
     this.address,
     required this.stage,
     required this.status,
+    required this.version,
     required this.ownerOrgUnitId,
     this.assignedParishId,
     this.assignedFollowupUserId,
@@ -275,6 +659,7 @@ class ConvertModel {
       address: json['address'] as String?,
       stage: json['stage'] as String,
       status: json['status'] as String,
+      version: (json['version'] as num).toInt(),
       ownerOrgUnitId: (json['owner_org_unit_id'] ?? json['ownerOrgUnitId']) as String,
       assignedParishId: (json['assigned_parish_id'] ?? json['assignedParishId']) as String?,
       assignedFollowupUserId: (json['assigned_followup_user_id'] ?? json['assignedFollowupUserId']) as String?,
@@ -298,6 +683,7 @@ class ConvertModel {
     if (address != null) map['address'] = address;
     map['stage'] = stage;
     map['status'] = status;
+    map['version'] = version;
     map['owner_org_unit_id'] = ownerOrgUnitId;
     if (assignedParishId != null) map['assigned_parish_id'] = assignedParishId;
     if (assignedFollowupUserId != null) map['assigned_followup_user_id'] = assignedFollowupUserId;
@@ -320,6 +706,7 @@ class ConvertModel {
     String? address,
     String? stage,
     String? status,
+    int? version,
     String? ownerOrgUnitId,
     String? assignedParishId,
     String? assignedFollowupUserId,
@@ -340,6 +727,7 @@ class ConvertModel {
       address: address ?? this.address,
       stage: stage ?? this.stage,
       status: status ?? this.status,
+      version: version ?? this.version,
       ownerOrgUnitId: ownerOrgUnitId ?? this.ownerOrgUnitId,
       assignedParishId: assignedParishId ?? this.assignedParishId,
       assignedFollowupUserId: assignedFollowupUserId ?? this.assignedFollowupUserId,
@@ -1142,6 +1530,92 @@ class DashboardModel {
           .toList();
 }
 
+/// `EraseDto` from the OpenAPI schema.
+class EraseDto {
+  final String? reason;
+
+  const EraseDto({
+    this.reason,
+  });
+
+  factory EraseDto.fromJson(Map<String, dynamic> json) {
+    return EraseDto(
+      reason: json['reason'] as String?,
+    );
+  }
+
+  Map<String, dynamic> toJson() {
+    final map = <String, dynamic>{};
+    if (reason != null) map['reason'] = reason;
+    return map;
+  }
+
+  EraseDto copyWith({
+    String? reason,
+  }) {
+    return EraseDto(
+      reason: reason ?? this.reason,
+    );
+  }
+
+  static List<EraseDto> listFromJson(dynamic json) =>
+      (json as List<dynamic>? ?? const <dynamic>[])
+          .map((e) => EraseDto.fromJson(e as Map<String, dynamic>))
+          .toList();
+}
+
+/// `ErasureResultModel` from the OpenAPI schema.
+class ErasureResultModel {
+  final bool ok;
+  final String requestId;
+  final String method;
+  final List<String> clearedFields;
+
+  const ErasureResultModel({
+    required this.ok,
+    required this.requestId,
+    required this.method,
+    required this.clearedFields,
+  });
+
+  factory ErasureResultModel.fromJson(Map<String, dynamic> json) {
+    return ErasureResultModel(
+      ok: json['ok'] as bool,
+      requestId: (json['requestId'] ?? json['request_id']) as String,
+      method: json['method'] as String,
+      clearedFields: ((json['clearedFields'] ?? json['cleared_fields']) as List<dynamic>).map((e) => (e as Map).cast<String, dynamic>()).toList(),
+    );
+  }
+
+  Map<String, dynamic> toJson() {
+    final map = <String, dynamic>{};
+    map['ok'] = ok;
+    map['requestId'] = requestId;
+    map['method'] = method;
+    map['clearedFields'] = clearedFields;
+    return map;
+  }
+
+  ErasureResultModel copyWith({
+    bool? ok,
+    String? requestId,
+    String? method,
+    List<String>? clearedFields,
+  }) {
+    return ErasureResultModel(
+      ok: ok ?? this.ok,
+      requestId: requestId ?? this.requestId,
+      method: method ?? this.method,
+      clearedFields: clearedFields ?? this.clearedFields,
+    );
+  }
+
+  static List<ErasureResultModel> listFromJson(dynamic json) =>
+      (json as List<dynamic>? ?? const <dynamic>[])
+          .map((e) => ErasureResultModel.fromJson(e as Map<String, dynamic>))
+          .toList();
+}
+
 /// `EscalateDto` from the OpenAPI schema.
 class EscalateDto {
   final String? asOf;
@@ -1477,6 +1951,7 @@ class MemberModel {
   final String orgUnitId;
   final String? ownerUnitName;
   final bool isActive;
+  final int version;
   final String createdAt;
 
   const MemberModel({
@@ -1493,6 +1968,7 @@ class MemberModel {
     required this.orgUnitId,
     this.ownerUnitName,
     required this.isActive,
+    required this.version,
     required this.createdAt,
   });
 
@@ -1511,6 +1987,7 @@ class MemberModel {
       orgUnitId: (json['org_unit_id'] ?? json['orgUnitId']) as String,
       ownerUnitName: (json['owner_unit_name'] ?? json['ownerUnitName']) as String?,
       isActive: (json['is_active'] ?? json['isActive']) as bool,
+      version: (json['version'] as num).toInt(),
       createdAt: (json['created_at'] ?? json['createdAt']) as String,
     );
   }
@@ -1530,6 +2007,7 @@ class MemberModel {
     map['org_unit_id'] = orgUnitId;
     if (ownerUnitName != null) map['owner_unit_name'] = ownerUnitName;
     map['is_active'] = isActive;
+    map['version'] = version;
     map['created_at'] = createdAt;
     return map;
   }
@@ -1548,6 +2026,7 @@ class MemberModel {
     String? orgUnitId,
     String? ownerUnitName,
     bool? isActive,
+    int? version,
     String? createdAt,
   }) {
     return MemberModel(
@@ -1564,6 +2043,7 @@ class MemberModel {
       orgUnitId: orgUnitId ?? this.orgUnitId,
       ownerUnitName: ownerUnitName ?? this.ownerUnitName,
       isActive: isActive ?? this.isActive,
+      version: version ?? this.version,
       createdAt: createdAt ?? this.createdAt,
     );
   }
@@ -1626,9 +2106,171 @@ class MemberPageModel {
           .toList();
 }
 
+/// `MessageTotalsModel` from the OpenAPI schema.
+class MessageTotalsModel {
+  final double used;
+  final double cap;
+  final double rejected;
+
+  const MessageTotalsModel({
+    required this.used,
+    required this.cap,
+    required this.rejected,
+  });
+
+  factory MessageTotalsModel.fromJson(Map<String, dynamic> json) {
+    return MessageTotalsModel(
+      used: (json['used'] as num).toDouble(),
+      cap: (json['cap'] as num).toDouble(),
+      rejected: (json['rejected'] as num).toDouble(),
+    );
+  }
+
+  Map<String, dynamic> toJson() {
+    final map = <String, dynamic>{};
+    map['used'] = used;
+    map['cap'] = cap;
+    map['rejected'] = rejected;
+    return map;
+  }
+
+  MessageTotalsModel copyWith({
+    double? used,
+    double? cap,
+    double? rejected,
+  }) {
+    return MessageTotalsModel(
+      used: used ?? this.used,
+      cap: cap ?? this.cap,
+      rejected: rejected ?? this.rejected,
+    );
+  }
+
+  static List<MessageTotalsModel> listFromJson(dynamic json) =>
+      (json as List<dynamic>? ?? const <dynamic>[])
+          .map((e) => MessageTotalsModel.fromJson(e as Map<String, dynamic>))
+          .toList();
+}
+
+/// `MessageUsageReportModel` from the OpenAPI schema.
+class MessageUsageReportModel {
+  final String month;
+  final String generatedAt;
+  final List<ChannelStatusModel> channels;
+  final List<MessageUsageRowModel> byKind;
+  final MessageTotalsModel totals;
+
+  const MessageUsageReportModel({
+    required this.month,
+    required this.generatedAt,
+    required this.channels,
+    required this.byKind,
+    required this.totals,
+  });
+
+  factory MessageUsageReportModel.fromJson(Map<String, dynamic> json) {
+    return MessageUsageReportModel(
+      month: json['month'] as String,
+      generatedAt: (json['generatedAt'] ?? json['generated_at']) as String,
+      channels: (json['channels'] as List<dynamic>).map((e) => ChannelStatusModel.fromJson(e as Map<String, dynamic>)).toList(),
+      byKind: ((json['byKind'] ?? json['by_kind']) as List<dynamic>).map((e) => MessageUsageRowModel.fromJson(e as Map<String, dynamic>)).toList(),
+      totals: MessageTotalsModel.fromJson(json['totals'] as Map<String, dynamic>),
+    );
+  }
+
+  Map<String, dynamic> toJson() {
+    final map = <String, dynamic>{};
+    map['month'] = month;
+    map['generatedAt'] = generatedAt;
+    map['channels'] = channels.map((e) => e.toJson()).toList();
+    map['byKind'] = byKind.map((e) => e.toJson()).toList();
+    map['totals'] = totals.toJson();
+    return map;
+  }
+
+  MessageUsageReportModel copyWith({
+    String? month,
+    String? generatedAt,
+    List<ChannelStatusModel>? channels,
+    List<MessageUsageRowModel>? byKind,
+    MessageTotalsModel? totals,
+  }) {
+    return MessageUsageReportModel(
+      month: month ?? this.month,
+      generatedAt: generatedAt ?? this.generatedAt,
+      channels: channels ?? this.channels,
+      byKind: byKind ?? this.byKind,
+      totals: totals ?? this.totals,
+    );
+  }
+
+  static List<MessageUsageReportModel> listFromJson(dynamic json) =>
+      (json as List<dynamic>? ?? const <dynamic>[])
+          .map((e) => MessageUsageReportModel.fromJson(e as Map<String, dynamic>))
+          .toList();
+}
+
+/// `MessageUsageRowModel` from the OpenAPI schema.
+class MessageUsageRowModel {
+  final String channel;
+  final String kind;
+  final String month;
+  final double used;
+  final double rejected;
+
+  const MessageUsageRowModel({
+    required this.channel,
+    required this.kind,
+    required this.month,
+    required this.used,
+    required this.rejected,
+  });
+
+  factory MessageUsageRowModel.fromJson(Map<String, dynamic> json) {
+    return MessageUsageRowModel(
+      channel: json['channel'] as String,
+      kind: json['kind'] as String,
+      month: json['month'] as String,
+      used: (json['used'] as num).toDouble(),
+      rejected: (json['rejected'] as num).toDouble(),
+    );
+  }
+
+  Map<String, dynamic> toJson() {
+    final map = <String, dynamic>{};
+    map['channel'] = channel;
+    map['kind'] = kind;
+    map['month'] = month;
+    map['used'] = used;
+    map['rejected'] = rejected;
+    return map;
+  }
+
+  MessageUsageRowModel copyWith({
+    String? channel,
+    String? kind,
+    String? month,
+    double? used,
+    double? rejected,
+  }) {
+    return MessageUsageRowModel(
+      channel: channel ?? this.channel,
+      kind: kind ?? this.kind,
+      month: month ?? this.month,
+      used: used ?? this.used,
+      rejected: rejected ?? this.rejected,
+    );
+  }
+
+  static List<MessageUsageRowModel> listFromJson(dynamic json) =>
+      (json as List<dynamic>? ?? const <dynamic>[])
+          .map((e) => MessageUsageRowModel.fromJson(e as Map<String, dynamic>))
+          .toList();
+}
+
 /// `MoveOrgUnitDto` from the OpenAPI schema.
 class MoveOrgUnitDto {
-  final String parentId;
+  final String? parentId;
 
   const MoveOrgUnitDto({
     required this.parentId,
@@ -1843,6 +2485,94 @@ class PasswordLoginDto {
   static List<PasswordLoginDto> listFromJson(dynamic json) =>
       (json as List<dynamic>? ?? const <dynamic>[])
           .map((e) => PasswordLoginDto.fromJson(e as Map<String, dynamic>))
+          .toList();
+}
+
+/// `PersonExportModel` from the OpenAPI schema.
+class PersonExportModel {
+  final String entity;
+  final String exportedAt;
+  final String textVersion;
+  final Map<String, dynamic> person;
+  final List<ConsentEventModel> consent;
+  final List<Map<String, dynamic>> stageHistory;
+  final List<Map<String, dynamic>> followupTasks;
+  final List<Map<String, dynamic>> followupLogs;
+  final Map<String, dynamic>? memberRecord;
+  final List<Map<String, dynamic>> erasureRequests;
+
+  const PersonExportModel({
+    required this.entity,
+    required this.exportedAt,
+    required this.textVersion,
+    required this.person,
+    required this.consent,
+    required this.stageHistory,
+    required this.followupTasks,
+    required this.followupLogs,
+    required this.memberRecord,
+    required this.erasureRequests,
+  });
+
+  factory PersonExportModel.fromJson(Map<String, dynamic> json) {
+    return PersonExportModel(
+      entity: json['entity'] as String,
+      exportedAt: (json['exportedAt'] ?? json['exported_at']) as String,
+      textVersion: (json['textVersion'] ?? json['text_version']) as String,
+      person: json['person'] as Map<String, dynamic>,
+      consent: (json['consent'] as List<dynamic>).map((e) => ConsentEventModel.fromJson(e as Map<String, dynamic>)).toList(),
+      stageHistory: ((json['stageHistory'] ?? json['stage_history']) as List<dynamic>).map((e) => (e as Map).cast<String, dynamic>()).toList(),
+      followupTasks: ((json['followupTasks'] ?? json['followup_tasks']) as List<dynamic>).map((e) => (e as Map).cast<String, dynamic>()).toList(),
+      followupLogs: ((json['followupLogs'] ?? json['followup_logs']) as List<dynamic>).map((e) => (e as Map).cast<String, dynamic>()).toList(),
+      memberRecord: (json['memberRecord'] ?? json['member_record']) as Map<String, dynamic>,
+      erasureRequests: ((json['erasureRequests'] ?? json['erasure_requests']) as List<dynamic>).map((e) => (e as Map).cast<String, dynamic>()).toList(),
+    );
+  }
+
+  Map<String, dynamic> toJson() {
+    final map = <String, dynamic>{};
+    map['entity'] = entity;
+    map['exportedAt'] = exportedAt;
+    map['textVersion'] = textVersion;
+    map['person'] = person;
+    map['consent'] = consent.map((e) => e.toJson()).toList();
+    map['stageHistory'] = stageHistory;
+    map['followupTasks'] = followupTasks;
+    map['followupLogs'] = followupLogs;
+    map['memberRecord'] = memberRecord;
+    map['erasureRequests'] = erasureRequests;
+    return map;
+  }
+
+  PersonExportModel copyWith({
+    String? entity,
+    String? exportedAt,
+    String? textVersion,
+    Map<String, dynamic>? person,
+    List<ConsentEventModel>? consent,
+    List<Map<String, dynamic>>? stageHistory,
+    List<Map<String, dynamic>>? followupTasks,
+    List<Map<String, dynamic>>? followupLogs,
+    Map<String, dynamic>? memberRecord,
+    List<Map<String, dynamic>>? erasureRequests,
+  }) {
+    return PersonExportModel(
+      entity: entity ?? this.entity,
+      exportedAt: exportedAt ?? this.exportedAt,
+      textVersion: textVersion ?? this.textVersion,
+      person: person ?? this.person,
+      consent: consent ?? this.consent,
+      stageHistory: stageHistory ?? this.stageHistory,
+      followupTasks: followupTasks ?? this.followupTasks,
+      followupLogs: followupLogs ?? this.followupLogs,
+      memberRecord: memberRecord ?? this.memberRecord,
+      erasureRequests: erasureRequests ?? this.erasureRequests,
+    );
+  }
+
+  static List<PersonExportModel> listFromJson(dynamic json) =>
+      (json as List<dynamic>? ?? const <dynamic>[])
+          .map((e) => PersonExportModel.fromJson(e as Map<String, dynamic>))
           .toList();
 }
 
@@ -2088,6 +2818,46 @@ class RegionRollupModel {
           .toList();
 }
 
+/// `RegisterDeviceDto` from the OpenAPI schema.
+class RegisterDeviceDto {
+  final String token;
+  final String platform;
+
+  const RegisterDeviceDto({
+    required this.token,
+    required this.platform,
+  });
+
+  factory RegisterDeviceDto.fromJson(Map<String, dynamic> json) {
+    return RegisterDeviceDto(
+      token: json['token'] as String,
+      platform: json['platform'] as String,
+    );
+  }
+
+  Map<String, dynamic> toJson() {
+    final map = <String, dynamic>{};
+    map['token'] = token;
+    map['platform'] = platform;
+    return map;
+  }
+
+  RegisterDeviceDto copyWith({
+    String? token,
+    String? platform,
+  }) {
+    return RegisterDeviceDto(
+      token: token ?? this.token,
+      platform: platform ?? this.platform,
+    );
+  }
+
+  static List<RegisterDeviceDto> listFromJson(dynamic json) =>
+      (json as List<dynamic>? ?? const <dynamic>[])
+          .map((e) => RegisterDeviceDto.fromJson(e as Map<String, dynamic>))
+          .toList();
+}
+
 /// `RequestOtpDto` from the OpenAPI schema.
 class RequestOtpDto {
   final String phone;
@@ -2119,6 +2889,242 @@ class RequestOtpDto {
   static List<RequestOtpDto> listFromJson(dynamic json) =>
       (json as List<dynamic>? ?? const <dynamic>[])
           .map((e) => RequestOtpDto.fromJson(e as Map<String, dynamic>))
+          .toList();
+}
+
+/// `RetentionCandidateModel` from the OpenAPI schema.
+class RetentionCandidateModel {
+  final String table;
+  final double retainDays;
+  final double candidates;
+
+  const RetentionCandidateModel({
+    required this.table,
+    required this.retainDays,
+    required this.candidates,
+  });
+
+  factory RetentionCandidateModel.fromJson(Map<String, dynamic> json) {
+    return RetentionCandidateModel(
+      table: json['table'] as String,
+      retainDays: ((json['retainDays'] ?? json['retain_days']) as num).toDouble(),
+      candidates: (json['candidates'] as num).toDouble(),
+    );
+  }
+
+  Map<String, dynamic> toJson() {
+    final map = <String, dynamic>{};
+    map['table'] = table;
+    map['retainDays'] = retainDays;
+    map['candidates'] = candidates;
+    return map;
+  }
+
+  RetentionCandidateModel copyWith({
+    String? table,
+    double? retainDays,
+    double? candidates,
+  }) {
+    return RetentionCandidateModel(
+      table: table ?? this.table,
+      retainDays: retainDays ?? this.retainDays,
+      candidates: candidates ?? this.candidates,
+    );
+  }
+
+  static List<RetentionCandidateModel> listFromJson(dynamic json) =>
+      (json as List<dynamic>? ?? const <dynamic>[])
+          .map((e) => RetentionCandidateModel.fromJson(e as Map<String, dynamic>))
+          .toList();
+}
+
+/// `RetentionPolicyModel` from the OpenAPI schema.
+class RetentionPolicyModel {
+  final String tableName;
+  final double retainDays;
+  final bool onlyInactive;
+  final String rationale;
+  final String updatedAt;
+
+  const RetentionPolicyModel({
+    required this.tableName,
+    required this.retainDays,
+    required this.onlyInactive,
+    required this.rationale,
+    required this.updatedAt,
+  });
+
+  factory RetentionPolicyModel.fromJson(Map<String, dynamic> json) {
+    return RetentionPolicyModel(
+      tableName: (json['table_name'] ?? json['tableName']) as String,
+      retainDays: ((json['retain_days'] ?? json['retainDays']) as num).toDouble(),
+      onlyInactive: (json['only_inactive'] ?? json['onlyInactive']) as bool,
+      rationale: json['rationale'] as String,
+      updatedAt: (json['updated_at'] ?? json['updatedAt']) as String,
+    );
+  }
+
+  Map<String, dynamic> toJson() {
+    final map = <String, dynamic>{};
+    map['table_name'] = tableName;
+    map['retain_days'] = retainDays;
+    map['only_inactive'] = onlyInactive;
+    map['rationale'] = rationale;
+    map['updated_at'] = updatedAt;
+    return map;
+  }
+
+  RetentionPolicyModel copyWith({
+    String? tableName,
+    double? retainDays,
+    bool? onlyInactive,
+    String? rationale,
+    String? updatedAt,
+  }) {
+    return RetentionPolicyModel(
+      tableName: tableName ?? this.tableName,
+      retainDays: retainDays ?? this.retainDays,
+      onlyInactive: onlyInactive ?? this.onlyInactive,
+      rationale: rationale ?? this.rationale,
+      updatedAt: updatedAt ?? this.updatedAt,
+    );
+  }
+
+  static List<RetentionPolicyModel> listFromJson(dynamic json) =>
+      (json as List<dynamic>? ?? const <dynamic>[])
+          .map((e) => RetentionPolicyModel.fromJson(e as Map<String, dynamic>))
+          .toList();
+}
+
+/// `SecurityProblemModel` from the OpenAPI schema.
+class SecurityProblemModel {
+  final String key;
+  final String problem;
+  final bool fatalInProduction;
+
+  const SecurityProblemModel({
+    required this.key,
+    required this.problem,
+    required this.fatalInProduction,
+  });
+
+  factory SecurityProblemModel.fromJson(Map<String, dynamic> json) {
+    return SecurityProblemModel(
+      key: json['key'] as String,
+      problem: json['problem'] as String,
+      fatalInProduction: (json['fatalInProduction'] ?? json['fatal_in_production']) as bool,
+    );
+  }
+
+  Map<String, dynamic> toJson() {
+    final map = <String, dynamic>{};
+    map['key'] = key;
+    map['problem'] = problem;
+    map['fatalInProduction'] = fatalInProduction;
+    return map;
+  }
+
+  SecurityProblemModel copyWith({
+    String? key,
+    String? problem,
+    bool? fatalInProduction,
+  }) {
+    return SecurityProblemModel(
+      key: key ?? this.key,
+      problem: problem ?? this.problem,
+      fatalInProduction: fatalInProduction ?? this.fatalInProduction,
+    );
+  }
+
+  static List<SecurityProblemModel> listFromJson(dynamic json) =>
+      (json as List<dynamic>? ?? const <dynamic>[])
+          .map((e) => SecurityProblemModel.fromJson(e as Map<String, dynamic>))
+          .toList();
+}
+
+/// `SecuritySettingModel` from the OpenAPI schema.
+class SecuritySettingModel {
+  final String key;
+  final String value;
+  final String updatedAt;
+
+  const SecuritySettingModel({
+    required this.key,
+    required this.value,
+    required this.updatedAt,
+  });
+
+  factory SecuritySettingModel.fromJson(Map<String, dynamic> json) {
+    return SecuritySettingModel(
+      key: json['key'] as String,
+      value: json['value'] as String,
+      updatedAt: (json['updatedAt'] ?? json['updated_at']) as String,
+    );
+  }
+
+  Map<String, dynamic> toJson() {
+    final map = <String, dynamic>{};
+    map['key'] = key;
+    map['value'] = value;
+    map['updatedAt'] = updatedAt;
+    return map;
+  }
+
+  SecuritySettingModel copyWith({
+    String? key,
+    String? value,
+    String? updatedAt,
+  }) {
+    return SecuritySettingModel(
+      key: key ?? this.key,
+      value: value ?? this.value,
+      updatedAt: updatedAt ?? this.updatedAt,
+    );
+  }
+
+  static List<SecuritySettingModel> listFromJson(dynamic json) =>
+      (json as List<dynamic>? ?? const <dynamic>[])
+          .map((e) => SecuritySettingModel.fromJson(e as Map<String, dynamic>))
+          .toList();
+}
+
+/// `SecuritySettingsModel` from the OpenAPI schema.
+class SecuritySettingsModel {
+  final List<SecuritySettingModel> settings;
+  final List<SecurityProblemModel> problems;
+
+  const SecuritySettingsModel({
+    required this.settings,
+    required this.problems,
+  });
+
+  factory SecuritySettingsModel.fromJson(Map<String, dynamic> json) {
+    return SecuritySettingsModel(
+      settings: (json['settings'] as List<dynamic>).map((e) => SecuritySettingModel.fromJson(e as Map<String, dynamic>)).toList(),
+      problems: (json['problems'] as List<dynamic>).map((e) => SecurityProblemModel.fromJson(e as Map<String, dynamic>)).toList(),
+    );
+  }
+
+  Map<String, dynamic> toJson() {
+    final map = <String, dynamic>{};
+    map['settings'] = settings.map((e) => e.toJson()).toList();
+    map['problems'] = problems.map((e) => e.toJson()).toList();
+    return map;
+  }
+
+  SecuritySettingsModel copyWith({
+    List<SecuritySettingModel>? settings,
+    List<SecurityProblemModel>? problems,
+  }) {
+    return SecuritySettingsModel(
+      settings: settings ?? this.settings,
+      problems: problems ?? this.problems,
+    );
+  }
+
+  static List<SecuritySettingsModel> listFromJson(dynamic json) =>
+      (json as List<dynamic>? ?? const <dynamic>[])
+          .map((e) => SecuritySettingsModel.fromJson(e as Map<String, dynamic>))
           .toList();
 }
 
@@ -2367,6 +3373,192 @@ class StageTotal {
   static List<StageTotal> listFromJson(dynamic json) =>
       (json as List<dynamic>? ?? const <dynamic>[])
           .map((e) => StageTotal.fromJson(e as Map<String, dynamic>))
+          .toList();
+}
+
+/// `SyncBatchResultModel` from the OpenAPI schema.
+class SyncBatchResultModel {
+  final int received;
+  final int stored;
+  final int failed;
+  final List<BatchItemResultModel> results;
+
+  const SyncBatchResultModel({
+    required this.received,
+    required this.stored,
+    required this.failed,
+    required this.results,
+  });
+
+  factory SyncBatchResultModel.fromJson(Map<String, dynamic> json) {
+    return SyncBatchResultModel(
+      received: (json['received'] as num).toInt(),
+      stored: (json['stored'] as num).toInt(),
+      failed: (json['failed'] as num).toInt(),
+      results: (json['results'] as List<dynamic>).map((e) => BatchItemResultModel.fromJson(e as Map<String, dynamic>)).toList(),
+    );
+  }
+
+  Map<String, dynamic> toJson() {
+    final map = <String, dynamic>{};
+    map['received'] = received;
+    map['stored'] = stored;
+    map['failed'] = failed;
+    map['results'] = results.map((e) => e.toJson()).toList();
+    return map;
+  }
+
+  SyncBatchResultModel copyWith({
+    int? received,
+    int? stored,
+    int? failed,
+    List<BatchItemResultModel>? results,
+  }) {
+    return SyncBatchResultModel(
+      received: received ?? this.received,
+      stored: stored ?? this.stored,
+      failed: failed ?? this.failed,
+      results: results ?? this.results,
+    );
+  }
+
+  static List<SyncBatchResultModel> listFromJson(dynamic json) =>
+      (json as List<dynamic>? ?? const <dynamic>[])
+          .map((e) => SyncBatchResultModel.fromJson(e as Map<String, dynamic>))
+          .toList();
+}
+
+/// `SyncConflictModel` from the OpenAPI schema.
+class SyncConflictModel {
+  final String id;
+  final String entity;
+  final String entityId;
+  final int? clientVersion;
+  final int serverVersion;
+  final Map<String, dynamic> fields;
+  final String? actorUserId;
+  final String createdAt;
+
+  const SyncConflictModel({
+    required this.id,
+    required this.entity,
+    required this.entityId,
+    required this.clientVersion,
+    required this.serverVersion,
+    required this.fields,
+    required this.actorUserId,
+    required this.createdAt,
+  });
+
+  factory SyncConflictModel.fromJson(Map<String, dynamic> json) {
+    return SyncConflictModel(
+      id: json['id'] as String,
+      entity: json['entity'] as String,
+      entityId: (json['entity_id'] ?? json['entityId']) as String,
+      clientVersion: ((json['client_version'] ?? json['clientVersion']) as num).toInt(),
+      serverVersion: ((json['server_version'] ?? json['serverVersion']) as num).toInt(),
+      fields: json['fields'] as Map<String, dynamic>,
+      actorUserId: (json['actor_user_id'] ?? json['actorUserId']) as String,
+      createdAt: (json['created_at'] ?? json['createdAt']) as String,
+    );
+  }
+
+  Map<String, dynamic> toJson() {
+    final map = <String, dynamic>{};
+    map['id'] = id;
+    map['entity'] = entity;
+    map['entity_id'] = entityId;
+    map['client_version'] = clientVersion;
+    map['server_version'] = serverVersion;
+    map['fields'] = fields;
+    map['actor_user_id'] = actorUserId;
+    map['created_at'] = createdAt;
+    return map;
+  }
+
+  SyncConflictModel copyWith({
+    String? id,
+    String? entity,
+    String? entityId,
+    int? clientVersion,
+    int? serverVersion,
+    Map<String, dynamic>? fields,
+    String? actorUserId,
+    String? createdAt,
+  }) {
+    return SyncConflictModel(
+      id: id ?? this.id,
+      entity: entity ?? this.entity,
+      entityId: entityId ?? this.entityId,
+      clientVersion: clientVersion ?? this.clientVersion,
+      serverVersion: serverVersion ?? this.serverVersion,
+      fields: fields ?? this.fields,
+      actorUserId: actorUserId ?? this.actorUserId,
+      createdAt: createdAt ?? this.createdAt,
+    );
+  }
+
+  static List<SyncConflictModel> listFromJson(dynamic json) =>
+      (json as List<dynamic>? ?? const <dynamic>[])
+          .map((e) => SyncConflictModel.fromJson(e as Map<String, dynamic>))
+          .toList();
+}
+
+/// `SyncStatusModel` from the OpenAPI schema.
+class SyncStatusModel {
+  final bool reachable;
+  final String serverTime;
+  final int openConflicts;
+  final int maxBatch;
+  final String contractVersion;
+
+  const SyncStatusModel({
+    required this.reachable,
+    required this.serverTime,
+    required this.openConflicts,
+    required this.maxBatch,
+    required this.contractVersion,
+  });
+
+  factory SyncStatusModel.fromJson(Map<String, dynamic> json) {
+    return SyncStatusModel(
+      reachable: json['reachable'] as bool,
+      serverTime: (json['serverTime'] ?? json['server_time']) as String,
+      openConflicts: ((json['openConflicts'] ?? json['open_conflicts']) as num).toInt(),
+      maxBatch: ((json['maxBatch'] ?? json['max_batch']) as num).toInt(),
+      contractVersion: (json['contractVersion'] ?? json['contract_version']) as String,
+    );
+  }
+
+  Map<String, dynamic> toJson() {
+    final map = <String, dynamic>{};
+    map['reachable'] = reachable;
+    map['serverTime'] = serverTime;
+    map['openConflicts'] = openConflicts;
+    map['maxBatch'] = maxBatch;
+    map['contractVersion'] = contractVersion;
+    return map;
+  }
+
+  SyncStatusModel copyWith({
+    bool? reachable,
+    String? serverTime,
+    int? openConflicts,
+    int? maxBatch,
+    String? contractVersion,
+  }) {
+    return SyncStatusModel(
+      reachable: reachable ?? this.reachable,
+      serverTime: serverTime ?? this.serverTime,
+      openConflicts: openConflicts ?? this.openConflicts,
+      maxBatch: maxBatch ?? this.maxBatch,
+      contractVersion: contractVersion ?? this.contractVersion,
+    );
+  }
+
+  static List<SyncStatusModel> listFromJson(dynamic json) =>
+      (json as List<dynamic>? ?? const <dynamic>[])
+          .map((e) => SyncStatusModel.fromJson(e as Map<String, dynamic>))
           .toList();
 }
 
@@ -2619,6 +3811,8 @@ class TractShareModel {
   final int opens;
   final String orgUnitId;
   final String createdAt;
+  final String? shareLink;
+  final String shareText;
 
   const TractShareModel({
     required this.id,
@@ -2630,6 +3824,8 @@ class TractShareModel {
     required this.opens,
     required this.orgUnitId,
     required this.createdAt,
+    this.shareLink,
+    required this.shareText,
   });
 
   factory TractShareModel.fromJson(Map<String, dynamic> json) {
@@ -2643,6 +3839,8 @@ class TractShareModel {
       opens: (json['opens'] as num).toInt(),
       orgUnitId: (json['org_unit_id'] ?? json['orgUnitId']) as String,
       createdAt: (json['created_at'] ?? json['createdAt']) as String,
+      shareLink: (json['share_link'] ?? json['shareLink']) as String?,
+      shareText: (json['share_text'] ?? json['shareText']) as String,
     );
   }
 
@@ -2657,6 +3855,8 @@ class TractShareModel {
     map['opens'] = opens;
     map['org_unit_id'] = orgUnitId;
     map['created_at'] = createdAt;
+    if (shareLink != null) map['share_link'] = shareLink;
+    map['share_text'] = shareText;
     return map;
   }
 
@@ -2670,6 +3870,8 @@ class TractShareModel {
     int? opens,
     String? orgUnitId,
     String? createdAt,
+    String? shareLink,
+    String? shareText,
   }) {
     return TractShareModel(
       id: id ?? this.id,
@@ -2681,6 +3883,8 @@ class TractShareModel {
       opens: opens ?? this.opens,
       orgUnitId: orgUnitId ?? this.orgUnitId,
       createdAt: createdAt ?? this.createdAt,
+      shareLink: shareLink ?? this.shareLink,
+      shareText: shareText ?? this.shareText,
     );
   }
 
@@ -2900,6 +4104,52 @@ class UnitStatsModel {
           .toList();
 }
 
+/// `UnlockResultModel` from the OpenAPI schema.
+class UnlockResultModel {
+  final String userId;
+  final bool ok;
+  final double clearedFailures;
+
+  const UnlockResultModel({
+    required this.userId,
+    required this.ok,
+    required this.clearedFailures,
+  });
+
+  factory UnlockResultModel.fromJson(Map<String, dynamic> json) {
+    return UnlockResultModel(
+      userId: (json['userId'] ?? json['user_id']) as String,
+      ok: json['ok'] as bool,
+      clearedFailures: ((json['clearedFailures'] ?? json['cleared_failures']) as num).toDouble(),
+    );
+  }
+
+  Map<String, dynamic> toJson() {
+    final map = <String, dynamic>{};
+    map['userId'] = userId;
+    map['ok'] = ok;
+    map['clearedFailures'] = clearedFailures;
+    return map;
+  }
+
+  UnlockResultModel copyWith({
+    String? userId,
+    bool? ok,
+    double? clearedFailures,
+  }) {
+    return UnlockResultModel(
+      userId: userId ?? this.userId,
+      ok: ok ?? this.ok,
+      clearedFailures: clearedFailures ?? this.clearedFailures,
+    );
+  }
+
+  static List<UnlockResultModel> listFromJson(dynamic json) =>
+      (json as List<dynamic>? ?? const <dynamic>[])
+          .map((e) => UnlockResultModel.fromJson(e as Map<String, dynamic>))
+          .toList();
+}
+
 /// `UpdateConvertDto` from the OpenAPI schema.
 class UpdateConvertDto {
   final String? fullName;
@@ -2917,6 +4167,7 @@ class UpdateConvertDto {
   final String? clientUuid;
   final String? stage;
   final String? status;
+  final int? version;
 
   const UpdateConvertDto({
     this.fullName,
@@ -2934,6 +4185,7 @@ class UpdateConvertDto {
     this.clientUuid,
     this.stage,
     this.status,
+    this.version,
   });
 
   factory UpdateConvertDto.fromJson(Map<String, dynamic> json) {
@@ -2953,6 +4205,7 @@ class UpdateConvertDto {
       clientUuid: (json['clientUuid'] ?? json['client_uuid']) as String?,
       stage: json['stage'] as String?,
       status: json['status'] as String?,
+      version: (json['version'] as num?)?.toInt(),
     );
   }
 
@@ -2987,6 +4240,7 @@ class UpdateConvertDto {
     String? clientUuid,
     String? stage,
     String? status,
+    int? version,
   }) {
     return UpdateConvertDto(
       fullName: fullName ?? this.fullName,
@@ -3004,6 +4258,7 @@ class UpdateConvertDto {
       clientUuid: clientUuid ?? this.clientUuid,
       stage: stage ?? this.stage,
       status: status ?? this.status,
+      version: version ?? this.version,
     );
   }
 
@@ -3027,6 +4282,7 @@ class UpdateMemberDto {
   final String? orgUnitId;
   final String? clientUuid;
   final bool? isActive;
+  final int? version;
 
   const UpdateMemberDto({
     this.fullName,
@@ -3041,6 +4297,7 @@ class UpdateMemberDto {
     this.orgUnitId,
     this.clientUuid,
     this.isActive,
+    this.version,
   });
 
   factory UpdateMemberDto.fromJson(Map<String, dynamic> json) {
@@ -3057,6 +4314,7 @@ class UpdateMemberDto {
       orgUnitId: (json['orgUnitId'] ?? json['org_unit_id']) as String?,
       clientUuid: (json['clientUuid'] ?? json['client_uuid']) as String?,
       isActive: (json['isActive'] ?? json['is_active']) as bool?,
+      version: (json['version'] as num?)?.toInt(),
     );
   }
 
@@ -3088,6 +4346,7 @@ class UpdateMemberDto {
     String? orgUnitId,
     String? clientUuid,
     bool? isActive,
+    int? version,
   }) {
     return UpdateMemberDto(
       fullName: fullName ?? this.fullName,
@@ -3102,6 +4361,7 @@ class UpdateMemberDto {
       orgUnitId: orgUnitId ?? this.orgUnitId,
       clientUuid: clientUuid ?? this.clientUuid,
       isActive: isActive ?? this.isActive,
+      version: version ?? this.version,
     );
   }
 

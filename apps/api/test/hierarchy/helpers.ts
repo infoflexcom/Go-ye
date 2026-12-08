@@ -87,7 +87,7 @@ export async function login(
   // The provider instance the running app actually used (not a fresh module copy).
   // It is bound to the SMS_PROVIDER token, so look it up by that token.
   const provider = await import('../../src/auth/sms.provider');
-  const sms = ctx.app.get<InstanceType<typeof provider.MockSmsProvider>>(
+  const sms = ctx.app.get<InstanceType<typeof provider.ChannelSmsProvider>>(
     provider.SMS_PROVIDER,
   );
   const code = sms.lastCodeFor(user.phone!);

@@ -3,13 +3,43 @@ import { NestFactory } from '@nestjs/core';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 import { writeFileSync } from 'node:fs';
 import { join } from 'node:path';
+import helmet from 'helmet';
 import { AppModule } from './app.module';
 import { DatabaseErrorFilter } from './common/errors';
+import { assertConfiguration, corsOrigins } from './common/security';
 
 export async function createApp() {
+  // Before anything else: a production boot with a dev JWT secret or a superuser
+  // database URL must not proceed at all (Phase 4.4).
+  assertConfiguration();
+
   const app = await NestFactory.create(AppModule, {
     logger: ['error', 'warn', 'log'],
   });
+
+  // Helmet's defaults are the ones that matter for an API: no sniffing, no
+  // framing, no referrer leakage. CSP is left to the web deployment, which serves
+  // the only HTML; the API itself returns JSON.
+  app.use(
+    helmet({
+      contentSecurityPolicy: false,
+      crossOriginResourcePolicy: { policy: 'same-site' },
+    }),
+  );
+
+  // Behind a proxy (the pilot's Nginx/Caddy) the client IP lives in
+  // X-Forwarded-For; without this every request looks like 10.0.0.1 and the
+  // per-IP throttles and lockouts become one shared bucket.
+  if (process.env.TRUST_PROXY) {
+    const express = app.getHttpAdapter().getInstance() as {
+      set: (k: string, v: unknown) => void;
+    };
+    const hops = Number(process.env.TRUST_PROXY);
+    express.set(
+      'trust proxy',
+      Number.isFinite(hops) ? hops : process.env.TRUST_PROXY,
+    );
+  }
 
   app.useGlobalPipes(
     new ValidationPipe({
@@ -20,7 +50,21 @@ export async function createApp() {
     }),
   );
   app.useGlobalFilters(new DatabaseErrorFilter());
-  app.enableCors({ origin: true, credentials: true });
+  // Native clients send no Origin and are unaffected; a browser origin must be
+  // named in CORS_ORIGINS in production (see corsOrigins()).
+  app.enableCors({
+    origin: corsOrigins(),
+    credentials: true,
+    methods: ['GET', 'POST', 'PATCH', 'PUT', 'DELETE', 'OPTIONS'],
+    allowedHeaders: [
+      'authorization',
+      'content-type',
+      'accept',
+      'x-client-uuid',
+      'if-none-match',
+    ],
+    maxAge: 600,
+  });
 
   const config = new DocumentBuilder()
     .setTitle('Go-Ye API')

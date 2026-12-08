@@ -23,6 +23,92 @@
         ]
       }
     },
+    "/notifications/usage": {
+      "get": {
+        "operationId": "NotificationsController_usage",
+        "summary": "Monthly message spend and remaining cap per channel (Admin)",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MessageUsageReportModel"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "notifications"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/notifications/devices": {
+      "post": {
+        "operationId": "NotificationsController_register",
+        "summary": "Register (or refresh) this device for push",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RegisterDeviceDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Registered."
+          }
+        },
+        "tags": [
+          "notifications"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/notifications/devices/{token}": {
+      "delete": {
+        "operationId": "NotificationsController_unregister",
+        "summary": "Forget this device (sign-out)",
+        "parameters": [
+          {
+            "name": "token",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Removed; no body."
+          }
+        },
+        "tags": [
+          "notifications"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
     "/auth/otp/request": {
       "post": {
         "operationId": "AuthController_requestOtp",
@@ -878,6 +964,43 @@
         ]
       }
     },
+    "/converts/batch": {
+      "post": {
+        "operationId": "ConvertsController_batch",
+        "summary": "Store up to 200 offline converts in one transaction (Phase 4.2). Each row reports its own outcome; replaying a batch is idempotent.",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BatchConvertsDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SyncBatchResultModel"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "converts"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
     "/converts/{id}/promote": {
       "post": {
         "operationId": "ConvertsController_promote",
@@ -1583,6 +1706,69 @@
         ]
       }
     },
+    "/security/settings": {
+      "get": {
+        "operationId": "SecurityController_settings",
+        "summary": "Security settings in force, plus any production-boot problems",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SecuritySettingsModel"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "security"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/security/users/{id}/unlock": {
+      "post": {
+        "operationId": "SecurityController_unlock",
+        "summary": "Clear a lockout after the user has been identified offline",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnlockResultModel"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "security"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
     "/dashboards/me": {
       "get": {
         "operationId": "DashboardsController_me",
@@ -2060,6 +2246,360 @@
           "tracts"
         ]
       }
+    },
+    "/sync/status": {
+      "get": {
+        "operationId": "SyncController_status",
+        "summary": "Reachability, server clock, batch size and open conflict count",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SyncStatusModel"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "sync"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/sync/conflicts": {
+      "get": {
+        "operationId": "SyncController_list",
+        "summary": "Edits that overwrote a newer row, newest first (RLS-scoped)",
+        "parameters": [
+          {
+            "name": "entity",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "enum": [
+                "converts",
+                "members"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "maximum": 200,
+              "default": 50,
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/SyncConflictModel"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "sync"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/privacy/consent-text": {
+      "get": {
+        "operationId": "PrivacyController_consentText",
+        "summary": "The consent wording currently in force (shown before any form)",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConsentTextModel"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "privacy"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/privacy/retention": {
+      "get": {
+        "operationId": "PrivacyController_retention",
+        "summary": "Retention policy as data, so the app can state it honestly",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/RetentionPolicyModel"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "privacy"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/privacy/retention/candidates": {
+      "get": {
+        "operationId": "PrivacyController_retentionCandidates",
+        "summary": "How many rows the next retention run would remove, per table",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/RetentionCandidateModel"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "privacy"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/privacy/{entity}/{id}/consent": {
+      "get": {
+        "operationId": "PrivacyController_consent",
+        "summary": "Consent state and full history for one person",
+        "parameters": [
+          {
+            "name": "entity",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConsentModel"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "privacy"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      },
+      "post": {
+        "operationId": "PrivacyController_recordConsent",
+        "summary": "Record a consent event (granted / withdrawn / reaffirmed)",
+        "parameters": [
+          {
+            "name": "entity",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ConsentRecordDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Event recorded; the record flag is updated in the same transaction."
+          }
+        },
+        "tags": [
+          "privacy"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/privacy/{entity}/{id}/export": {
+      "get": {
+        "operationId": "PrivacyController_exportPerson",
+        "summary": "Everything held about one person, as one JSON document",
+        "parameters": [
+          {
+            "name": "entity",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PersonExportModel"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "privacy"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/privacy/{entity}/{id}/erase": {
+      "post": {
+        "operationId": "PrivacyController_erase",
+        "summary": "One-tap \"remove my data\": clears every identifying field, keeps the counts and the audit row",
+        "parameters": [
+          {
+            "name": "entity",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EraseDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErasureResultModel"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "privacy"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
     }
   },
   "info": {
@@ -2115,6 +2655,164 @@
           "database",
           "schema",
           "timestamp"
+        ]
+      },
+      "ChannelStatusModel": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "sms",
+              "whatsapp",
+              "push",
+              "email"
+            ]
+          },
+          "provider": {
+            "type": "string",
+            "example": "termii"
+          },
+          "configured": {
+            "type": "boolean",
+            "example": true
+          },
+          "monthlyCap": {
+            "type": "number",
+            "example": 2000
+          },
+          "sentThisMonth": {
+            "type": "number",
+            "example": 137
+          },
+          "remaining": {
+            "type": "number",
+            "example": 1863,
+            "nullable": true
+          },
+          "allowsMessages": {
+            "type": "boolean",
+            "example": true
+          }
+        },
+        "required": [
+          "kind",
+          "provider",
+          "configured",
+          "monthlyCap",
+          "sentThisMonth",
+          "remaining",
+          "allowsMessages"
+        ]
+      },
+      "MessageUsageRowModel": {
+        "type": "object",
+        "properties": {
+          "channel": {
+            "type": "string",
+            "example": "sms"
+          },
+          "kind": {
+            "type": "string",
+            "example": "otp"
+          },
+          "month": {
+            "type": "string",
+            "example": "2026-12"
+          },
+          "used": {
+            "type": "number",
+            "example": 137
+          },
+          "rejected": {
+            "type": "number",
+            "example": 2
+          }
+        },
+        "required": [
+          "channel",
+          "kind",
+          "month",
+          "used",
+          "rejected"
+        ]
+      },
+      "MessageTotalsModel": {
+        "type": "object",
+        "properties": {
+          "used": {
+            "type": "number",
+            "example": 140
+          },
+          "cap": {
+            "type": "number",
+            "example": 27500
+          },
+          "rejected": {
+            "type": "number",
+            "example": 2
+          }
+        },
+        "required": [
+          "used",
+          "cap",
+          "rejected"
+        ]
+      },
+      "MessageUsageReportModel": {
+        "type": "object",
+        "properties": {
+          "month": {
+            "type": "string",
+            "example": "2026-12"
+          },
+          "generatedAt": {
+            "type": "string"
+          },
+          "channels": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ChannelStatusModel"
+            }
+          },
+          "byKind": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MessageUsageRowModel"
+            }
+          },
+          "totals": {
+            "$ref": "#/components/schemas/MessageTotalsModel"
+          }
+        },
+        "required": [
+          "month",
+          "generatedAt",
+          "channels",
+          "byKind",
+          "totals"
+        ]
+      },
+      "RegisterDeviceDto": {
+        "type": "object",
+        "properties": {
+          "token": {
+            "type": "string",
+            "description": "FCM registration token from the device"
+          },
+          "platform": {
+            "type": "string",
+            "enum": [
+              "android",
+              "ios",
+              "windows"
+            ],
+            "example": "android"
+          }
+        },
+        "required": [
+          "token",
+          "platform"
         ]
       },
       "RequestOtpDto": {
@@ -2790,6 +3488,11 @@
             "type": "string",
             "example": "active"
           },
+          "version": {
+            "type": "integer",
+            "example": 1,
+            "description": "Edit version (Phase 4.2); echo it back on update to detect conflicts"
+          },
           "owner_org_unit_id": {
             "type": "string",
             "format": "uuid"
@@ -2839,6 +3542,7 @@
           "full_name",
           "stage",
           "status",
+          "version",
           "owner_org_unit_id",
           "decision_date",
           "consent_given",
@@ -2987,6 +3691,86 @@
           "ownerOrgUnitId"
         ]
       },
+      "BatchConvertsDto": {
+        "type": "object",
+        "properties": {
+          "records": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            },
+            "description": "Up to 200 offline records. Each is validated and stored independently."
+          }
+        },
+        "required": [
+          "records"
+        ]
+      },
+      "BatchItemResultModel": {
+        "type": "object",
+        "properties": {
+          "index": {
+            "type": "integer",
+            "example": 0,
+            "description": "Position in the request"
+          },
+          "clientUuid": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "ok": {
+            "type": "boolean",
+            "example": true
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "ownerOrgUnitId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "error": {
+            "type": "string",
+            "example": "This unit is outside your scope."
+          }
+        },
+        "required": [
+          "index",
+          "clientUuid",
+          "ok"
+        ]
+      },
+      "SyncBatchResultModel": {
+        "type": "object",
+        "properties": {
+          "received": {
+            "type": "integer",
+            "example": 12
+          },
+          "stored": {
+            "type": "integer",
+            "example": 11
+          },
+          "failed": {
+            "type": "integer",
+            "example": 1
+          },
+          "results": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BatchItemResultModel"
+            }
+          }
+        },
+        "required": [
+          "received",
+          "stored",
+          "failed",
+          "results"
+        ]
+      },
       "UpdateConvertDto": {
         "type": "object",
         "properties": {
@@ -3057,7 +3841,7 @@
           },
           "clientUuid": {
             "type": "string",
-            "description": "Offline-generated id for idempotent sync",
+            "description": "Idempotency key of the queued offline write, for the conflict record",
             "format": "uuid"
           },
           "stage": {
@@ -3077,6 +3861,11 @@
               "inactive",
               "removed"
             ]
+          },
+          "version": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "Version the edit is based on (Phase 4.2). When the server is ahead the edit still wins, and the overwritten values are recorded as a conflict."
           }
         }
       },
@@ -3321,6 +4110,11 @@
             "type": "boolean",
             "example": true
           },
+          "version": {
+            "type": "integer",
+            "example": 1,
+            "description": "Edit version (Phase 4.2); echo it back on update to detect conflicts"
+          },
           "created_at": {
             "type": "string",
             "example": "2026-01-31T10:00:00.000Z"
@@ -3331,6 +4125,7 @@
           "full_name",
           "org_unit_id",
           "is_active",
+          "version",
           "created_at"
         ]
       },
@@ -3482,6 +4277,11 @@
           },
           "isActive": {
             "type": "boolean"
+          },
+          "version": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "Version the edit is based on (Phase 4.2). The edit still wins; the overwritten values are recorded as a conflict."
           }
         }
       },
@@ -3766,6 +4566,95 @@
           "convertsThisWeek"
         ]
       },
+      "SecuritySettingModel": {
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string",
+            "example": "lockout_threshold"
+          },
+          "value": {
+            "type": "string",
+            "example": "5"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "key",
+          "value",
+          "updatedAt"
+        ]
+      },
+      "SecurityProblemModel": {
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string",
+            "example": "JWT_SECRET"
+          },
+          "problem": {
+            "type": "string",
+            "example": "is not set"
+          },
+          "fatalInProduction": {
+            "type": "boolean",
+            "example": true
+          }
+        },
+        "required": [
+          "key",
+          "problem",
+          "fatalInProduction"
+        ]
+      },
+      "SecuritySettingsModel": {
+        "type": "object",
+        "properties": {
+          "settings": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SecuritySettingModel"
+            }
+          },
+          "problems": {
+            "description": "Configuration problems found at boot (fatal ones stop production).",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SecurityProblemModel"
+            }
+          }
+        },
+        "required": [
+          "settings",
+          "problems"
+        ]
+      },
+      "UnlockResultModel": {
+        "type": "object",
+        "properties": {
+          "userId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "ok": {
+            "type": "boolean",
+            "example": true
+          },
+          "clearedFailures": {
+            "type": "number",
+            "description": "Failed logins that were cleared by the unlock.",
+            "example": 5
+          }
+        },
+        "required": [
+          "userId",
+          "ok",
+          "clearedFailures"
+        ]
+      },
       "StageCountModel": {
         "type": "object",
         "properties": {
@@ -4024,6 +4913,17 @@
           "created_at": {
             "type": "string",
             "format": "date-time"
+          },
+          "share_link": {
+            "type": "string",
+            "nullable": true,
+            "example": "https://wa.me/2348012345678?text=Who%20is%20Jesus%3F…",
+            "description": "Deep link that opens WhatsApp/SMS with the message pre-filled (Phase 4.1)"
+          },
+          "share_text": {
+            "type": "string",
+            "example": "Who is Jesus? — https://goye.app/t/AbC123",
+            "description": "The pre-filled message, for clients that cannot open a deep link"
           }
         },
         "required": [
@@ -4035,7 +4935,8 @@
           "share_token",
           "opens",
           "org_unit_id",
-          "created_at"
+          "created_at",
+          "share_text"
         ]
       },
       "TractChannelStatModel": {
@@ -4199,6 +5100,396 @@
         },
         "required": [
           "channel"
+        ]
+      },
+      "SyncStatusModel": {
+        "type": "object",
+        "properties": {
+          "reachable": {
+            "type": "boolean",
+            "example": true,
+            "description": "True when the API can be reached"
+          },
+          "serverTime": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "openConflicts": {
+            "type": "integer",
+            "example": 3,
+            "description": "Conflicts recorded in the caller's subtree in the last 30 days"
+          },
+          "maxBatch": {
+            "type": "integer",
+            "example": 25,
+            "description": "Largest page the API will serve"
+          },
+          "contractVersion": {
+            "type": "string",
+            "example": "v1",
+            "description": "Contract version the client should match"
+          }
+        },
+        "required": [
+          "reachable",
+          "serverTime",
+          "openConflicts",
+          "maxBatch",
+          "contractVersion"
+        ]
+      },
+      "SyncConflictModel": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "entity": {
+            "type": "string",
+            "enum": [
+              "converts",
+              "members"
+            ]
+          },
+          "entity_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "client_version": {
+            "type": "integer",
+            "nullable": true,
+            "example": 2
+          },
+          "server_version": {
+            "type": "integer",
+            "example": 4
+          },
+          "fields": {
+            "type": "object",
+            "additionalProperties": {
+              "$ref": "#/components/schemas/FieldConflictModel"
+            },
+            "description": "Differing fields, keyed by column name"
+          },
+          "actor_user_id": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "entity",
+          "entity_id",
+          "client_version",
+          "server_version",
+          "fields",
+          "actor_user_id",
+          "created_at"
+        ]
+      },
+      "ConsentTextModel": {
+        "type": "object",
+        "properties": {
+          "version": {
+            "type": "string",
+            "example": "2026-12-v1"
+          },
+          "text": {
+            "type": "string",
+            "description": "The exact wording the person agreed to; stored with every event"
+          }
+        },
+        "required": [
+          "version",
+          "text"
+        ]
+      },
+      "RetentionPolicyModel": {
+        "type": "object",
+        "properties": {
+          "table_name": {
+            "type": "string",
+            "example": "converts"
+          },
+          "retain_days": {
+            "type": "number",
+            "example": 2555
+          },
+          "only_inactive": {
+            "type": "boolean",
+            "example": true
+          },
+          "rationale": {
+            "type": "string"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "table_name",
+          "retain_days",
+          "only_inactive",
+          "rationale",
+          "updated_at"
+        ]
+      },
+      "RetentionCandidateModel": {
+        "type": "object",
+        "properties": {
+          "table": {
+            "type": "string",
+            "example": "otp_codes"
+          },
+          "retainDays": {
+            "type": "number",
+            "example": 1
+          },
+          "candidates": {
+            "type": "number",
+            "example": 0
+          }
+        },
+        "required": [
+          "table",
+          "retainDays",
+          "candidates"
+        ]
+      },
+      "ConsentEventModel": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "action": {
+            "type": "string",
+            "enum": [
+              "granted",
+              "withdrawn",
+              "reaffirmed"
+            ]
+          },
+          "text_version": {
+            "type": "string",
+            "example": "2026-12-v1"
+          },
+          "actor_user_id": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "note": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "id",
+          "action",
+          "text_version",
+          "actor_user_id",
+          "created_at"
+        ]
+      },
+      "ConsentModel": {
+        "type": "object",
+        "properties": {
+          "entity": {
+            "type": "string",
+            "enum": [
+              "converts",
+              "members"
+            ]
+          },
+          "entityId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "granted": {
+            "type": "boolean",
+            "example": true
+          },
+          "timestamp": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "textVersion": {
+            "type": "string",
+            "example": "2026-12-v1"
+          },
+          "text": {
+            "type": "string"
+          },
+          "history": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ConsentEventModel"
+            }
+          }
+        },
+        "required": [
+          "entity",
+          "entityId",
+          "granted",
+          "timestamp",
+          "textVersion",
+          "text",
+          "history"
+        ]
+      },
+      "ConsentRecordDto": {
+        "type": "object",
+        "properties": {
+          "action": {
+            "type": "string",
+            "enum": [
+              "granted",
+              "withdrawn",
+              "reaffirmed"
+            ],
+            "example": "withdrawn"
+          },
+          "note": {
+            "type": "string",
+            "maxLength": 500,
+            "example": "Asked us to stop calling"
+          }
+        },
+        "required": [
+          "action"
+        ]
+      },
+      "PersonExportModel": {
+        "type": "object",
+        "properties": {
+          "entity": {
+            "type": "string",
+            "enum": [
+              "converts",
+              "members"
+            ]
+          },
+          "exportedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "textVersion": {
+            "type": "string",
+            "example": "2026-12-v1"
+          },
+          "person": {
+            "type": "object",
+            "additionalProperties": true
+          },
+          "consent": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ConsentEventModel"
+            }
+          },
+          "stageHistory": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            }
+          },
+          "followupTasks": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            }
+          },
+          "followupLogs": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            }
+          },
+          "memberRecord": {
+            "type": "object",
+            "nullable": true,
+            "additionalProperties": true
+          },
+          "erasureRequests": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            }
+          }
+        },
+        "required": [
+          "entity",
+          "exportedAt",
+          "textVersion",
+          "person",
+          "consent",
+          "stageHistory",
+          "followupTasks",
+          "followupLogs",
+          "memberRecord",
+          "erasureRequests"
+        ]
+      },
+      "EraseDto": {
+        "type": "object",
+        "properties": {
+          "reason": {
+            "type": "string",
+            "maxLength": 500,
+            "example": "Called the parish office and asked"
+          }
+        }
+      },
+      "ErasureResultModel": {
+        "type": "object",
+        "properties": {
+          "ok": {
+            "type": "boolean",
+            "example": true
+          },
+          "requestId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "method": {
+            "type": "string",
+            "enum": [
+              "anonymised",
+              "deleted"
+            ],
+            "example": "anonymised"
+          },
+          "clearedFields": {
+            "example": [
+              "full_name",
+              "phone",
+              "address"
+            ],
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "ok",
+          "requestId",
+          "method",
+          "clearedFields"
         ]
       }
     }

@@ -29,6 +29,7 @@ export async function buildFixture(db: Client): Promise<{
   await db.query(`
     TRUNCATE unit_stats, sync_events, audit_logs, tract_shares, tracts, stage_history,
              followup_logs, followup_tasks, members, converts, refresh_tokens, otp_codes,
+             device_tokens, message_usage, consent_events, erasure_requests,
              users, org_units RESTART IDENTITY CASCADE
   `);
   await db.query("SELECT set_config('app.defer_stats', 'on', false)");

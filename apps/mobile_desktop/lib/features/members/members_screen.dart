@@ -9,6 +9,7 @@ import '../../theme/app_theme.dart';
 import '../shell/sync_badge.dart';
 import 'member_form_sheet.dart';
 import 'member_import_sheet.dart';
+import '../privacy/privacy_sheet.dart';
 import 'members_repository.dart';
 
 /// 3.3 — the member register.
@@ -207,6 +208,20 @@ class _MemberCard extends ConsumerWidget {
             PopupMenuButton<String>(
               tooltip: 'Member actions',
               onSelected: (String action) async {
+                if (action == 'privacy') {
+                  // Members hold the same personal data as converts, so the same
+                  // three rights must be reachable from the member register.
+                  await showModalBottomSheet<void>(
+                    context: context,
+                    isScrollControlled: true,
+                    builder: (BuildContext context) => PrivacySheet(
+                      entity: 'members',
+                      id: row.id,
+                      name: row.fullName,
+                    ),
+                  );
+                  return;
+                }
                 if (action == 'deactivate') {
                   final bool? ok = await showDialog<bool>(
                     context: context,
@@ -240,6 +255,10 @@ class _MemberCard extends ConsumerWidget {
                 const PopupMenuItem<String>(
                   value: 'deactivate',
                   child: Text('Deactivate'),
+                ),
+                const PopupMenuItem<String>(
+                  value: 'privacy',
+                  child: Text('Privacy & data'),
                 ),
               ],
             ),

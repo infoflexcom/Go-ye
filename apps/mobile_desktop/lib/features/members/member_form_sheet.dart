@@ -127,6 +127,9 @@ class _MemberFormSheetState extends ConsumerState<MemberFormSheet> {
           department: _department.text.trim().isEmpty
               ? null
               : _department.text.trim(),
+          // Phase 4.2: claim the version this form was filled from, so an edit
+          // that overwrote someone else's is recorded rather than lost.
+          version: widget.existing!.version,
         ),
       );
       if (!mounted) return;

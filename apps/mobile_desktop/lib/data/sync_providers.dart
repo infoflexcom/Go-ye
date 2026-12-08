@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:io';
 import 'dart:math';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:goye_api/goye_api.dart';
 
@@ -44,6 +45,77 @@ Future<void> pushPendingWrite(Ref ref, PendingWrite write) async {
     }
     rethrow;
   }
+}
+
+/// Bundles queued convert inserts into one `/converts/batch` request (4.2).
+///
+/// A phone back from a week offline has up to a hundred records; replaying them
+/// one HTTP request at a time over a weak link is how a sync never completes. The
+/// API answers per row, so a rejected record is reported by index and dropped
+/// while the rest land — the queue keeps order because the batch is sent in
+/// [PendingWrite.createdAt] order and applied in that order server-side.
+///
+/// Returns the clientUuids the server accepted, plus the ones it refused outright
+/// (a validation failure the client must stop retrying).
+Future<BatchPushResult> pushConvertBatch(
+  Ref ref,
+  List<PendingWrite> writes,
+) async {
+  final ApiClient api = ref.read(apiClientProvider);
+  final String? token = ref.read(sessionProvider).accessToken;
+  final Object? response = await api.transport.send(
+    ApiRequest(
+      method: 'POST',
+      url: '/converts/batch',
+      baseUrl: api.baseUrl,
+      headers: <String, String>{
+        'accept': 'application/json',
+        'content-type': 'application/json',
+        if (token != null) 'authorization': 'Bearer $token',
+      },
+      body: <String, Object?>{
+        'records': writes.map((PendingWrite w) => w.payload).toList(),
+      },
+      expectStatus: null,
+    ),
+  );
+  final Map<String, Object?> body =
+      (response as Map?)?.cast<String, Object?>() ?? <String, Object?>{};
+  final List<String> stored = <String>[];
+  final List<String> rejected = <String>[];
+  final List<String> errors = <String>[];
+  final List<Object?> results =
+      (body['results'] as List?) ?? const <Object?>[];
+  for (final Object? raw in results) {
+    final Map<String, Object?> row =
+        (raw as Map?)?.cast<String, Object?>() ?? <String, Object?>{};
+    final String? uuid = row['clientUuid'] as String?;
+    if (row['ok'] == true) {
+      if (uuid != null) stored.add(uuid);
+    } else if (uuid != null) {
+      rejected.add(uuid);
+      errors.add('${row['error'] ?? 'rejected'}');
+    }
+  }
+  return BatchPushResult(stored: stored, rejected: rejected, errors: errors);
+}
+
+/// What one `/converts/batch` call did, per row.
+@immutable
+class BatchPushResult {
+  const BatchPushResult({
+    required this.stored,
+    required this.rejected,
+    required this.errors,
+  });
+
+  final List<String> stored;
+
+  /// Rows the server refused on their merits: retrying them forever would block
+  /// every later write, so the queue drops exactly these.
+  final List<String> rejected;
+
+  final List<String> errors;
 }
 
 /// The one sync queue for the app.
@@ -99,19 +171,70 @@ final NotifierProvider<LastSync, AsyncValue<SyncOutcome>> lastSyncProvider =
 /// providers are rebuilt/disposed by design, and an imperative "flush now"
 /// action should not carry the lifetime of a dependency.
 class SyncRunner extends Notifier<SyncOutcome?> {
-  @override
-  SyncOutcome? build() => null;
+  Timer? _retryTimer;
+  bool _disposed = false;
 
+  @override
+  SyncOutcome? build() {
+    ref.onDispose(() {
+      _disposed = true;
+      _retryTimer?.cancel();
+    });
+    return null;
+  }
+
+  /// Runs one flush and, if the queue is waiting on a backoff, arms exactly one
+  /// timer for when it is due.
+  ///
+  /// One timer, not a periodic poll: a device that has been offline for hours
+  /// should wake up when the next retry is due, not every few seconds. The timer
+  /// is replaced rather than stacked, so repeated connectivity events cannot
+  /// multiply attempts (the bug the queue's `_running` guard only half fixed).
   Future<SyncOutcome> flush() async {
     final SyncQueue queue = ref.read(syncQueueProvider);
     ref.read(lastSyncProvider.notifier).set(const AsyncValue<SyncOutcome>.loading());
-    final SyncOutcome outcome = await queue.flush();
+    // Batching is worth it only when there is a backlog; a single queued write
+    // (the common case, made while online) must not pay for a batch round trip.
+    final SyncOutcome outcome = queue.pending > 1
+        ? await queue.flushBatched(
+            pushBatch: (List<PendingWrite> writes) async {
+              final BatchPushResult result = await pushConvertBatch(ref, writes);
+              return BatchPushOutcome(
+                stored: result.stored.toSet(),
+                errors: <String, String>{
+                  for (int i = 0; i < result.rejected.length; i++)
+                    result.rejected[i]: i < result.errors.length
+                        ? result.errors[i]
+                        : 'rejected',
+                },
+              );
+            },
+          )
+        : await queue.flush();
     ref
         .read(lastSyncProvider.notifier)
         .set(AsyncValue<SyncOutcome>.data(outcome));
     ref.read(pendingSyncCountProvider.notifier).refresh(outcome.pending);
+    if (outcome.pending == 0) {
+      ref.read(offlineProvider.notifier).setOffline(false);
+    }
+    _armRetry(outcome);
     state = outcome;
     return outcome;
+  }
+
+  void _armRetry(SyncOutcome outcome) {
+    _retryTimer?.cancel();
+    final DateTime? due = outcome.retryAfter;
+    if (due == null || outcome.pending == 0) return;
+    final Duration wait = due.difference(DateTime.now());
+    _retryTimer = Timer(
+      wait.isNegative ? Duration.zero : wait,
+      () {
+        if (_disposed) return;
+        unawaited(flush());
+      },
+    );
   }
 
   /// True when the API answers at all (a 401 still means reachable).

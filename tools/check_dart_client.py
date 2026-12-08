@@ -322,7 +322,9 @@ def main() -> int:
         if not m:
             continue
         cls = m.group(1)
-        fields = re.findall(r"^  final [\w<>?, ]+ (\w+);", block, re.M)
+        # The type may itself contain spaces (`List<Map<String, dynamic>>`), so
+        # match lazily up to the field name rather than a word-character class.
+        fields = re.findall(r"^  final .+? (\w+);", block, re.M)
         ctor = block.split("const ", 1)[-1].split("});", 1)[0]
         for fld in fields:
             if f"this.{fld}" not in ctor:
@@ -341,7 +343,7 @@ def main() -> int:
         ctor = block.split("const ", 1)[-1].split("});", 1)[0]
         required_params = re.findall(r"required this\.(\w+)", ctor)
         for rp in required_params:
-            if not re.search(rf"final [\w<>?]+ {rp};", block):
+            if not re.search(rf"final .+? {rp};", block):
                 problems.append(f"{m.group(1)}: required param {rp} has no field")
 
     # 3. Every operation returns a type whose decoder matches.

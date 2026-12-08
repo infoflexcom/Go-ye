@@ -1,11 +1,16 @@
-import { Injectable, Logger } from '@nestjs/common';
+import { Inject, Injectable, Logger } from '@nestjs/common';
+import { MessagingService } from '../integrations/messaging.service';
 
 /**
- * SMS delivery abstraction.
+ * SMS delivery for authentication codes.
  *
- * Phase 2 ships a MOCK provider: it records the code so the OTP flow is fully
- * testable without paid credits. Twilio/Termii are wired in Phase 4 (integration
- * & security) behind this same interface — no call site changes.
+ * Phase 2 shipped a mock provider. Phase 4 routes codes through
+ * [MessagingService] so every outbound SMS counts against the monthly cap and
+ * appears in the usage report; the vendor itself (Termii, Twilio, or the mock)
+ * is chosen from configuration in `IntegrationsModule`.
+ *
+ * The interface is unchanged on purpose: `AuthService` and the test helpers call
+ * `send`/`lastCodeFor`, so swapping vendors touches no call site.
  */
 export interface SmsProvider {
   send(to: string, message: string): Promise<void>;
@@ -17,23 +22,57 @@ export interface SmsProvider {
 export const SMS_PROVIDER = 'SMS_PROVIDER';
 
 @Injectable()
-export class MockSmsProvider implements SmsProvider {
-  private readonly logger = new Logger(MockSmsProvider.name);
-  private readonly sent: Array<{ to: string; message: string; code?: string }> =
-    [];
+export class ChannelSmsProvider implements SmsProvider {
+  private readonly logger = new Logger(ChannelSmsProvider.name);
+  /** Codes the mock captured, keyed by phone. Empty in production. */
+  private readonly mockCodes = new Map<string, string>();
+
+  constructor(
+    @Inject(MessagingService) private readonly messaging: MessagingService,
+  ) {}
 
   async send(to: string, message: string): Promise<void> {
-    const match = message.match(/\b(\d{6})\b/);
-    this.sent.push({ to, message, code: match?.[1] });
-    // Never log a real code in production; in dev this is the whole point.
-    this.logger.log(`[MOCK SMS] to=${to} code=${match?.[1] ?? 'n/a'}`);
+    const code = message.match(/\b(\d{6})\b/)?.[1];
+    try {
+      const result = await this.messaging.send({
+        to,
+        body: message,
+        kind: 'otp',
+        channel: 'sms',
+      });
+      if (!result.accepted) {
+        // Login must not hang on a dead vendor; the user retries.
+        this.logger.warn(`OTP delivery failed: ${result.error ?? 'unknown'}`);
+        return;
+      }
+      if (this.messaging.channel('sms')?.providerName === 'mock' && code) {
+        this.mockCodes.set(to, code);
+        // Dev only: the code has to be readable somewhere, and this branch only
+        // runs when the mock channel is configured.
+        this.logger.log(`[MOCK SMS] code issued for a login attempt`);
+      }
+    } catch (err) {
+      // MessageBlocked (cap reached / no channel) lands here. Authentication
+      // still answers as if a code was sent, so the endpoint cannot be used to
+      // probe whether the cap is exhausted.
+      this.logger.warn(`OTP not sent: ${(err as Error).message}`);
+    }
   }
 
   lastCodeFor(phone: string): string | undefined {
-    return [...this.sent].reverse().find((s) => s.to === phone)?.code;
+    const captured = this.mockCodes.get(phone);
+    if (captured) return captured;
+    // Fall back to the mock channel's own record (the fixture logs in as many
+    // users, and the channel keeps every body it captured).
+    const channel = this.messaging.channel('sms') as
+      { lastCodeFor?: (to: string) => string | undefined } | undefined;
+    return channel?.lastCodeFor?.(phone);
   }
 
   clear(): void {
-    this.sent.length = 0;
+    this.mockCodes.clear();
+    const channel = this.messaging.channel('sms') as
+      { clear?: () => void } | undefined;
+    channel?.clear?.();
   }
 }

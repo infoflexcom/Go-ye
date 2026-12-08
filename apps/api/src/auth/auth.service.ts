@@ -1,5 +1,6 @@
 import {
   BadRequestException,
+  ForbiddenException,
   Inject,
   Injectable,
   UnauthorizedException,
@@ -19,6 +20,9 @@ import {
 const OTP_TTL_MINUTES = Number(process.env.OTP_TTL_MINUTES ?? 10);
 const OTP_MAX_ATTEMPTS = Number(process.env.OTP_MAX_ATTEMPTS ?? 5);
 const REFRESH_TTL_DAYS = Number(process.env.REFRESH_TTL_DAYS ?? 30);
+/** Wrong passwords before an account is locked, and for how long (Phase 4.4). */
+const LOCKOUT_THRESHOLD = Number(process.env.LOCKOUT_THRESHOLD ?? 5);
+const LOCKOUT_MINUTES = Number(process.env.LOCKOUT_MINUTES ?? 15);
 
 export interface TokenPair {
   accessToken: string;
@@ -150,12 +154,71 @@ export class AuthService {
       );
       return res.rows[0];
     });
-    // Same error for unknown email and wrong password.
+    // Same error for unknown email and wrong password (no account enumeration).
     if (!user || !user.is_active || !user.password_hash) {
       throw new UnauthorizedException('Invalid credentials.');
     }
+
+    // Lockout is checked before the hash comparison: a locked account does not
+    // spend 100 ms of bcrypt per guess, and the answer is the same either way.
+    const locked = await this.db.asSystem(async (c) => {
+      const res = await c.query<{ locked: boolean; until: string | null }>(
+        `SELECT locked_until IS NOT NULL AND locked_until > now() AS locked,
+                locked_until::text AS until
+           FROM users WHERE id = $1`,
+        [user.id],
+      );
+      return res.rows[0];
+    });
+    if (locked?.locked) {
+      throw new ForbiddenException(
+        `Account locked after too many failed attempts. Try again later, or ask an Admin to unlock it.`,
+      );
+    }
+
     const ok = await bcrypt.compare(password, user.password_hash);
-    if (!ok) throw new UnauthorizedException('Invalid credentials.');
+    if (!ok) {
+      // Counted in the database so a restart cannot reset a brute-force attempt.
+      await this.db.asSystemWrite(async (c) => {
+        await c.query(
+          `UPDATE users
+              SET failed_logins = failed_logins + 1,
+                  locked_until = CASE
+                    WHEN failed_logins + 1 >= $2::int
+                      THEN now() + ($3::int || ' minutes')::interval
+                    ELSE locked_until
+                  END
+            WHERE id = $1`,
+          [user.id, LOCKOUT_THRESHOLD, LOCKOUT_MINUTES],
+        );
+        await c
+          .query(
+            `INSERT INTO audit_logs (actor_user_id, action, entity, entity_id, details)
+           VALUES (NULL, 'login_failed', 'users', $1,
+                   jsonb_build_object('threshold', $2::int))`,
+            [user.id, LOCKOUT_THRESHOLD],
+          )
+          .catch(() => undefined);
+      });
+      throw new UnauthorizedException('Invalid credentials.');
+    }
+
+    // A good password clears the counter and the lock.
+    await this.db.asSystemWrite(async (c) => {
+      await c.query(
+        `UPDATE users SET failed_logins = 0, locked_until = NULL,
+                          last_login_at = now()
+          WHERE id = $1`,
+        [user.id],
+      );
+      await c
+        .query(
+          `INSERT INTO audit_logs (actor_user_id, action, entity, entity_id, details)
+         VALUES ($1, 'login_succeeded', 'users', $1, '{}'::jsonb)`,
+          [user.id],
+        )
+        .catch(() => undefined);
+    });
 
     return this.buildAuthResult({
       id: user.id,

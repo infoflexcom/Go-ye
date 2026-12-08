@@ -658,7 +658,7 @@ describe('Hierarchy & access control (real Postgres)', () => {
     await http().post('/auth/otp/request').send({ phone }).expect(200);
 
     const provider = await import('../../src/auth/sms.provider');
-    const sms = app.get<InstanceType<typeof provider.MockSmsProvider>>(
+    const sms = app.get<InstanceType<typeof provider.ChannelSmsProvider>>(
       provider.SMS_PROVIDER,
     );
     const code = sms.lastCodeFor(phone)!;

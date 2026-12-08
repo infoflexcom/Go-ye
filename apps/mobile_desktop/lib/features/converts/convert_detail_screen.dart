@@ -5,6 +5,7 @@ import 'package:goye_api/goye_api.dart';
 import '../../common/ui_states.dart';
 import '../../data/session.dart' show apiClientProvider;
 import '../../theme/app_theme.dart';
+import '../privacy/privacy_sheet.dart';
 import 'converts_repository.dart';
 import 'converts_screen.dart' show stageColor;
 
@@ -18,6 +19,7 @@ class ConvertDetailScreen extends ConsumerStatefulWidget {
   static const Key stageKey = Key('convert-detail-stage');
   static const Key historyKey = Key('convert-detail-history');
   static const Key promoteKey = Key('convert-detail-promote');
+  static const Key privacyKey = Key('convert-detail-privacy');
 
   @override
   ConsumerState<ConvertDetailScreen> createState() =>
@@ -108,7 +110,25 @@ class _ConvertDetailScreenState extends ConsumerState<ConvertDetailScreen> {
     final bool planted = _convert.stage == convertStages.last;
 
     return Scaffold(
-      appBar: AppBar(title: Text(_convert.fullName)),
+      appBar: AppBar(
+        title: Text(_convert.fullName),
+        actions: <Widget>[
+          IconButton(
+            key: ConvertDetailScreen.privacyKey,
+            tooltip: 'Privacy: export, withdraw consent or remove my data',
+            icon: const Icon(Icons.privacy_tip_outlined),
+            onPressed: () => showModalBottomSheet<void>(
+              context: context,
+              isScrollControlled: true,
+              builder: (BuildContext context) => PrivacySheet(
+                entity: 'converts',
+                id: _convert.id,
+                name: _convert.fullName,
+              ),
+            ),
+          ),
+        ],
+      ),
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: <Widget>[

@@ -1,0 +1,133 @@
+# Go-Ye — NDPR / GDPR Compliance Checklist
+
+**Scope:** the Go-Ye app (Android, iOS, Windows), the API and the database.
+**Regimes:** Nigeria Data Protection Act 2023 (and the NDPR it replaced), and the
+EU GDPR for any data subject in the EU.
+**Status as of Phase 4:** items marked ✅ are implemented and tested; ⚠️ needs a
+human decision before the pilot; ⬜ is out of scope for Phase 4.
+
+A compliance checklist that only says ✅ is not trustworthy. Each row names the
+artefact that proves it, and a test or endpoint where that is possible.
+
+---
+
+## 1. Lawful basis and consent
+
+| # | Requirement | Where | Status |
+|---|---|---|---|
+| 1.1 | Consent obtained **before** storing a convert | `POST /converts` DTO (`IsIn([true])`) + DB `CHECK (consent_given = true)` | ✅ |
+| 1.2 | Consent wording shown and stored with the record | `CONSENT_TEXT` / `CONSENT_TEXT_VERSION` in `src/privacy/privacy.service.ts`, served at `GET /privacy/consent-text`; `converts.consent_timestamp` | ✅ |
+| 1.3 | Consent can be withdrawn, and withdrawal stops processing | `POST /privacy/converts/:id/consent {action:'withdrawn'}` → status `inactive` + pending reminders cancelled. Test: *shows the consent a record was collected under, then its history* | ✅ |
+| 1.4 | Proof of consent kept separately from the record | `consent_events` (append-only; wording version per row) | ✅ |
+| 1.5 | Member register consent (the person agreed to be a member) | Recorded by the creating worker; `consent_events` accepts `members` too | ⚠️ The paper member form still needs a consent line — Director's decision |
+| 1.6 | Children under 18 need guardian consent | Policy in `docs/PRIVACY_POLICY.md` §6 | ⚠️ No field enforces it yet; proposed `guardian_consent` boolean before pilot |
+
+## 2. Individual rights
+
+| # | Requirement | Where | Status |
+|---|---|---|---|
+| 2.1 | Right of access / portability: export everything about a person | `GET /privacy/:entity/:id/export` — record + consent history + stage history + follow-up tasks and logs + linked member row. Test: *exports everything held about one person* | ✅ |
+| 2.2 | Right to rectification | `PATCH /converts/:id`, `PATCH /members/:id`, versioned and audited (D-24) | ✅ |
+| 2.3 | Right to erasure | `POST /privacy/:entity/:id/erase` — anonymises in place, clears 9 fields, keeps counts and audit. Test: *erases every identifying field but leaves the counts intact* | ✅ |
+| 2.4 | Erasure is one tap for the data subject | App: record → Privacy → *Remove my data* (confirmation names the person) | ✅ |
+| 2.5 | Erasure is immediate, not queued for approval | The endpoint completes it in the request; `erasure_requests.status = 'completed'` | ✅ |
+| 2.6 | You can see what was removed | `erasure_requests.cleared_fields` (JSON array) | ✅ |
+| 2.7 | Withdrawal is distinct from erasure | Two separate endpoints, two separate semantics (§1.3 vs 2.3) | ✅ |
+| 2.8 | Answering a request within 30 days | Operational commitment, logged in the parish office | ⚠️ Needs a named contact per country (Director) |
+
+## 3. Storage limitation and retention
+
+| # | Requirement | Where | Status |
+|---|---|---|---|
+| 3.1 | Retention periods defined per table, in writing | `retention_policy` table + `docs/PRIVACY_POLICY.md` §3 | ✅ |
+| 3.2 | Retention periods are reviewable as data | `GET /privacy/retention` | ✅ |
+| 3.3 | A retention run is predictable before it deletes | `GET /privacy/retention/candidates` (counts only) | ✅ |
+| 3.4 | Retention is executed on a schedule | `docs/COMPLIANCE.md` §7 procedure (manual monthly run from a database copy, human-confirmed) | ⚠️ A cron job lands in Phase 6 (Deployment) |
+| 3.5 | No data kept "just in case" | Each table's `rationale` states its purpose | ✅ |
+
+## 4. Security of processing (art. 32)
+
+| # | Requirement | Where | Status |
+|---|---|---|---|
+| 4.1 | Access control by hierarchy, enforced in the database | PostgreSQL RLS on every table; `path <@` rule; the hierarchy suite tries cross-unit access as each role | ✅ |
+| 4.2 | Two independent implementations of the access rule | API guard + RLS (never only the UI) | ✅ |
+| 4.3 | Encryption in transit | TLS terminated at the reverse proxy (Phase 6) | ⚠️ Dev/CI run plain HTTP; the deployment doc must not skip this |
+| 4.4 | Encryption at rest | Postgres volume encryption (deployment) | ⚠️ Phase 6 |
+| 4.5 | Encrypted local store on device | `LocalStore` interface ready; SQLCipher swap is D-18 | ⚠️ **Known gap** — see A-20. The store holds cache and queue data only, wiped at sign-out |
+| 4.6 | No personal data in logs | Only hashes and counts are logged; `message_usage` stores a recipient hash, never the number. Tests assert the usage report contains no phone number | ✅ |
+| 4.7 | Tokens are hashed at rest | `refresh_tokens.token_hash`, `otp_codes.code_hash` (SHA-256 + pepper) | ✅ |
+| 4.8 | Account lockout and rate limiting | OTP request/verify/login/refresh throttles; OTP attempt counter (`OTP_MAX_ATTEMPTS`) | ✅ |
+| 4.9 | Audit of who viewed or changed personal data | `audit_logs` + `consent_events` + `sync_conflicts` + `erasure_requests` | ✅ (viewing audit: see 4.10) |
+| 4.10 | Read-access audit for personal data | Not implemented — writes and consent are audited, reads are not | ⚠️ Deliberate: logging every read is itself a personal-data store. Proposal in `docs/SECURITY.md` §5 |
+| 4.11 | Password storage | bcrypt (10 rounds) for admin accounts | ✅ |
+| 4.12 | Secrets not in code | `.env.example` documents every variable; CI has no production secret | ✅ |
+
+## 5. Transparency
+
+| # | Requirement | Where | Status |
+|---|---|---|---|
+| 5.1 | Privacy policy published and reachable in the app | `docs/PRIVACY_POLICY.md`; in-app Settings → Privacy | ✅ |
+| 5.2 | The policy matches the code | The closing section of the policy lists the endpoints that enforce it | ✅ |
+| 5.3 | The wording the person agreed to is the wording stored | `consent_events.text_version`; `GET /privacy/consent-text` returns the same version | ✅ |
+| 5.4 | Native-language policy | EN/Yoruba/Hausa/Igbo/French/Pidgin | ⚠️ English only; translation review tracked in `docs/TRANSLATION_REVIEW.md` |
+
+## 6. Accountability and governance
+
+| # | Requirement | Where | Status |
+|---|---|---|---|
+| 6.1 | Records of processing activities | This document + `docs/ARCHITECTURE.md` data model | ✅ |
+| 6.2 | A named data protection contact | `privacy@rccg.example` placeholder | ⚠️ **Director must supply the real address before pilot** |
+| 6.3 | Data processing agreement with the builder (Infoflex) | Contractual | ⚠️ Director/legal |
+| 6.4 | Sub-processors listed | SMS (Termii/Twilio), WhatsApp (Meta), push (Google FCM), email (SMTP), hosting | ⚠️ Deploy-time; the app is fully functional with all providers mocked |
+| 6.5 | Breach notification within 72 hours | Procedure below | ⚠️ Needs the Director's contact tree |
+| 6.6 | Staff training on handling personal data | Phase 7 | ⬜ |
+| 6.7 | Data protection impact assessment | This checklist plus `docs/SECURITY.md` | ⚠️ Sign-off before pilot |
+
+## 7. Operating procedures
+
+### 7.1 Monthly retention run (human-confirmed)
+
+1. Take a database backup and record its id.
+2. As Admin, call `GET /privacy/retention/candidates` and compare with last month.
+3. If the counts look right, run the retention SQL for the tables that are due
+   (the statements live beside `CANDIDATE_SQL` in `privacy.service.ts`).
+4. Record the run in the parish office log: date, tables, row counts, backup id.
+
+Never automate step 3 until Phase 6 has a tested job and an alert on failure.
+
+### 7.2 Data-subject request (any right)
+
+1. The worker opens the person's record → **Privacy**.
+2. Access or portability: *Export my data*, then hand over the JSON (or print it).
+3. Erasure: *Remove my data*, confirm, and read back what was cleared.
+4. Note the date and the request in the parish office log. The API has already
+   written the audit row; the log is for the 30-day clock.
+5. If the person is not in the local unit's scope, escalate to the unit above —
+   never ask the person to tell a worker their data twice.
+
+### 7.3 Breach
+
+1. Contain: revoke the leaking account (`PATCH /users/:id` deactivate) and rotate
+   `JWT_SECRET` (all sessions die immediately).
+2. Assess: use `audit_logs` + `consent_events` to establish which records and how
+   many people.
+3. Notify: the Directorate's data protection contact within 72 hours of becoming
+   aware; NDPC if the breach is likely to result in risk to data subjects.
+4. Record: what happened, what was contained, what changed. Add it to this file.
+
+## 8. What is deliberately **not** in Phase 4
+
+| Item | Why | Where it lands |
+|---|---|---|
+| Encryption at rest / TLS configuration | Infrastructure, not application code | Phase 6 (Deployment) |
+| Automated retention job | Needs a scheduler and alerting to be safe | Phase 6 |
+| SMS/WhatsApp data-processing agreements | Commercial | Director + legal |
+| Staff training | People, not software | Phase 7 |
+
+## 9. Sign-off
+
+| Role | Name | Date |
+|---|---|---|
+| Director, RCCG Evangelism Directorate | | |
+| Data protection contact | | |
+| Infoflex lead | | |

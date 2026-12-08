@@ -3,6 +3,9 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
+import { AuditService } from '../common/audit.service';
+import { ConflictsService } from '../common/conflicts.service';
+import { PoolClient } from 'pg';
 import { DbService, RequestUser } from '../db/db.service';
 import { FollowupService } from '../followup/followup.service';
 import {
@@ -11,6 +14,42 @@ import {
   PromoteConvertDto,
   UpdateConvertDto,
 } from './converts.dto';
+
+/** Largest batch the API accepts; the client splits its queue to match. */
+export const MAX_BATCH = 200;
+
+export interface BatchItemResult {
+  index: number;
+  clientUuid: string | null;
+  ok: boolean;
+  id?: string;
+  ownerOrgUnitId?: string;
+  error?: string;
+}
+
+export interface BatchResult {
+  received: number;
+  stored: number;
+  failed: number;
+  results: BatchItemResult[];
+}
+
+const UUID_RE =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+
+function isUuid(value: unknown): boolean {
+  return typeof value === 'string' && UUID_RE.test(value);
+}
+
+/** Turns a driver error into something a client can show, without internals. */
+function batchError(err: unknown): string {
+  const code = (err as { code?: string })?.code;
+  if (code === '42501') return 'This unit is outside your scope.';
+  if (code === '23514') return (err as Error).message;
+  if (code === '23503') return 'Referenced unit does not exist.';
+  if (code === '23502') return 'A required field is missing.';
+  return 'Could not store this record.';
+}
 
 export interface ConvertRow {
   id: string;
@@ -30,6 +69,8 @@ export interface ConvertRow {
   assigned_followup_user_id: string | null;
   stage: string;
   status: string;
+  /** Monotonic edit version (Phase 4.2); clients echo it back to detect conflicts. */
+  version: number;
   created_at: string;
   updated_at: string;
 }
@@ -45,7 +86,8 @@ const selectColumns = (alias: string) => `
   ${alias}.consent_given, ${alias}.consent_timestamp,
   ${alias}.owner_org_unit_id, o.name AS owner_unit_name,
   ${alias}.assigned_parish_id, ${alias}.assigned_followup_user_id,
-  ${alias}.stage, ${alias}.status, ${alias}.created_at, ${alias}.updated_at
+  ${alias}.stage, ${alias}.status, ${alias}.version, ${alias}.created_at,
+  ${alias}.updated_at
 `;
 
 @Injectable()
@@ -55,6 +97,11 @@ export class ConvertsService {
     // Optional so the unit tests can construct the service without a follow-up
     // module; the running app always injects it (see ConvertsModule).
     private readonly followup?: FollowupService,
+    // Records an edit that overwrote a newer row (Phase 4.2). Optional so the
+    // unit tests can construct the service with two arguments.
+    private readonly conflicts?: ConflictsService,
+    // Read/write audit of personal data (Phase 4.4); optional for unit tests.
+    private readonly audit?: AuditService,
   ) {}
 
   async list(user: RequestUser, query: ListConvertsQuery) {
@@ -105,7 +152,17 @@ export class ConvertsService {
       );
       if (!res.rows[0])
         throw new NotFoundException('Convert not found, or not in your scope.');
-      return res.rows[0] as ConvertRow;
+      const row = res.rows[0] as ConvertRow;
+      // Recorded in the same transaction as the read: an audit trail written
+      // afterwards cannot prove the read happened if the process dies in between.
+      await this.audit?.recordIn(c, {
+        actorUserId: user.id,
+        action: 'view_convert',
+        entity: 'converts',
+        entityId: id,
+        details: { unitId: row.owner_org_unit_id },
+      });
+      return row;
     });
   }
 
@@ -122,53 +179,172 @@ export class ConvertsService {
         'Consent is mandatory before storing a convert.',
       );
     }
-    return this.db.asUser(user.id, async (c) => {
-      // One statement: insert (idempotent on client_uuid) and return the joined
-      // row. Reading back in a second transaction would not see the new row.
-      const res = await c.query(
-        `WITH inserted AS (
-           INSERT INTO converts
-             (full_name, phone, gender, age_range, address, decision_date, language, notes,
-              consent_given, consent_timestamp, registered_by_user_id, owner_org_unit_id,
-              assigned_parish_id, assigned_followup_user_id, client_uuid)
-           VALUES ($1,$2,$3,$4,$5,COALESCE($6::date, CURRENT_DATE),$7,$8,true,now(),$9,$10,$11,$12,$13)
-           ON CONFLICT (client_uuid) DO UPDATE SET updated_at = now()
-           RETURNING *
-         )
-         SELECT ${selectColumns('i')}
-           FROM inserted i
-           JOIN org_units o ON o.id = i.owner_org_unit_id`,
-        [
-          dto.fullName,
-          dto.phone ?? null,
-          dto.gender ?? null,
-          dto.ageRange ?? null,
-          dto.address ?? null,
-          dto.decisionDate ?? null,
-          dto.language ?? 'EN',
-          dto.notes ?? null,
-          user.id,
-          dto.ownerOrgUnitId,
-          dto.assignedParishId ?? null,
-          dto.assignedFollowupUserId ?? null,
-          dto.clientUuid ?? null,
-        ],
+    return this.db.asUser(user.id, (c) => this.insertOne(user, dto, c));
+  }
+
+  /**
+   * Large-batch sync (Phase 4.2): up to 200 records in ONE request.
+   *
+   * A phone coming back from a week offline has a queue of records; replaying
+   * them one request at a time over a 2G link is how a sync never finishes. The
+   * batch is processed in a single transaction, item by item, so each row either
+   * lands or is reported — one bad row does not roll back the fifty good ones
+   * behind it, and the response tells the client exactly which to keep retrying.
+   *
+   * Idempotency is per row (`client_uuid`), so replaying a batch that was already
+   * partly applied is safe and returns the same ids.
+   */
+  async createBatch(
+    user: RequestUser,
+    items: CreateConvertDto[],
+  ): Promise<BatchResult> {
+    if (items.length === 0) {
+      throw new BadRequestException('Nothing to sync.');
+    }
+    if (items.length > MAX_BATCH) {
+      throw new BadRequestException(
+        `Send at most ${MAX_BATCH} records per batch; split the queue.`,
       );
-      const row = res.rows[0] as ConvertRow;
-      // Module C: the Day 1 / 3 / 7 reminders exist from the moment the convert
-      // does. Scheduled inside the same transaction, so a convert can never be
-      // saved without its follow-up ladder.
-      if (row && this.followup) {
-        await this.followup.scheduleForConvert(
-          row.id,
-          row.owner_org_unit_id,
-          row.assigned_followup_user_id ?? user.id,
-          new Date(row.decision_date),
-          c,
-        );
+    }
+    return this.db.asUser(user.id, async (c) => {
+      const results: BatchItemResult[] = [];
+      for (let index = 0; index < items.length; index++) {
+        const dto = items[index];
+        // Guard the shape first: a row that is not an object, or has no unit,
+        // would throw below and take the whole batch down with it.
+        if (!dto || typeof dto !== 'object') {
+          results.push({
+            index,
+            clientUuid: null,
+            ok: false,
+            error: 'Not a record.',
+          });
+          continue;
+        }
+        if (!dto.ownerOrgUnitId || !isUuid(dto.ownerOrgUnitId)) {
+          results.push({
+            index,
+            clientUuid: dto.clientUuid ?? null,
+            ok: false,
+            error: 'ownerOrgUnitId is missing or not a UUID.',
+          });
+          continue;
+        }
+        if (dto.clientUuid && !isUuid(dto.clientUuid)) {
+          results.push({
+            index,
+            clientUuid: null,
+            ok: false,
+            error: 'clientUuid is not a UUID.',
+          });
+          continue;
+        }
+        if (!dto.fullName || String(dto.fullName).trim().length < 2) {
+          results.push({
+            index,
+            clientUuid: dto.clientUuid ?? null,
+            ok: false,
+            error: 'A record needs a name of at least 2 characters.',
+          });
+          continue;
+        }
+        if (!dto.consentGiven) {
+          results.push({
+            index,
+            clientUuid: dto.clientUuid ?? null,
+            ok: false,
+            error: 'Consent is mandatory before storing a convert.',
+          });
+          continue;
+        }
+        // A savepoint per row: a duplicate or an RLS refusal on one record must
+        // not abort the transaction that carries the rest of the queue.
+        await c.query('SAVEPOINT batch_item');
+        try {
+          const row = await this.insertOne(user, dto, c);
+          results.push({
+            index,
+            clientUuid: dto.clientUuid ?? null,
+            ok: true,
+            id: row.id,
+            ownerOrgUnitId: row.owner_org_unit_id,
+          });
+          await c.query('RELEASE SAVEPOINT batch_item');
+        } catch (err) {
+          await c.query('ROLLBACK TO SAVEPOINT batch_item');
+          results.push({
+            index,
+            clientUuid: dto.clientUuid ?? null,
+            ok: false,
+            error: batchError(err),
+          });
+        }
       }
-      return row;
+      return {
+        received: items.length,
+        stored: results.filter((r) => r.ok).length,
+        failed: results.filter((r) => !r.ok).length,
+        results,
+      };
     });
+  }
+
+  /**
+   * One convert, inside the caller's transaction.
+   *
+   * Shared by create and createBatch so a batch can never drift from the single
+   * path (the follow-up ladder and the idempotency key are the parts that matter).
+   */
+  private async insertOne(
+    user: RequestUser,
+    dto: CreateConvertDto,
+    c: PoolClient,
+  ): Promise<ConvertRow> {
+    // One statement: insert (idempotent on client_uuid) and return the joined
+    // row. Reading back in a second transaction would not see the new row.
+    const res = await c.query(
+      `WITH inserted AS (
+         INSERT INTO converts
+           (full_name, phone, gender, age_range, address, decision_date, language, notes,
+            consent_given, consent_timestamp, registered_by_user_id, owner_org_unit_id,
+            assigned_parish_id, assigned_followup_user_id, client_uuid)
+         VALUES ($1,$2,$3,$4,$5,COALESCE($6::date, CURRENT_DATE),$7,$8,true,now(),$9,$10,$11,$12,$13)
+         ON CONFLICT (client_uuid) DO UPDATE SET updated_at = now()
+         RETURNING *
+       )
+       SELECT ${selectColumns('i')}
+         FROM inserted i
+         JOIN org_units o ON o.id = i.owner_org_unit_id`,
+      [
+        dto.fullName,
+        dto.phone ?? null,
+        dto.gender ?? null,
+        dto.ageRange ?? null,
+        dto.address ?? null,
+        dto.decisionDate ?? null,
+        dto.language ?? 'EN',
+        dto.notes ?? null,
+        user.id,
+        dto.ownerOrgUnitId,
+        dto.assignedParishId ?? null,
+        dto.assignedFollowupUserId ?? null,
+        dto.clientUuid ?? null,
+      ],
+    );
+    const row = res.rows[0] as ConvertRow;
+    // Module C: the Day 1 / 3 / 7 reminders exist from the moment the convert
+    // does. Scheduled inside the same transaction, so a convert can never be
+    // saved without its follow-up ladder.
+    if (row && this.followup) {
+      await this.followup.scheduleForConvert(
+        row.id,
+        row.owner_org_unit_id,
+        row.assigned_followup_user_id ?? user.id,
+        new Date(row.decision_date),
+        c,
+      );
+    }
+    return row;
   }
 
   /**
@@ -181,6 +357,11 @@ export class ConvertsService {
     dto: UpdateConvertDto,
   ): Promise<ConvertRow> {
     return this.db.asUser(user.id, async (c) => {
+      // Pre-image first: the conflict record has to describe the row the device
+      // overwrote, and by the time the UPDATE returns that row is gone.
+      const before = await c.query<
+        Record<string, unknown> & { version: number }
+      >(`SELECT *, version FROM converts WHERE id = $1`, [id]);
       const res = await c.query(
         `WITH updated AS (
            UPDATE converts SET
@@ -216,11 +397,36 @@ export class ConvertsService {
           dto.assignedFollowupUserId ?? null,
         ],
       );
-      if (!res.rows[0])
+      const updated = res.rows[0] as ConvertRow | undefined;
+      if (!updated)
         throw new NotFoundException(
           'Convert not found, or not editable by you.',
         );
-      return res.rows[0] as ConvertRow;
+      if (before.rows[0] && this.conflicts) {
+        await this.conflicts.recordIfStale(c, {
+          entity: 'converts',
+          entityId: id,
+          orgUnitId: updated.owner_org_unit_id,
+          user,
+          baseVersion: dto.version,
+          current: before.rows[0],
+          incoming: {
+            full_name: dto.fullName,
+            phone: dto.phone,
+            gender: dto.gender,
+            age_range: dto.ageRange,
+            address: dto.address,
+            language: dto.language,
+            notes: dto.notes,
+            stage: dto.stage,
+            status: dto.status,
+            assigned_parish_id: dto.assignedParishId,
+            assigned_followup_user_id: dto.assignedFollowupUserId,
+          },
+          clientUuid: dto.clientUuid,
+        });
+      }
+      return updated;
     });
   }
 

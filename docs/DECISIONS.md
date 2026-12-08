@@ -192,3 +192,116 @@ pub.dev plugins the sandbox cannot fetch.
 **Consequence:** CSV *and* Excel exports work identically on Android, iOS and
 Windows, and the trade-off is one extra step (open the file from Files/Explorer) that
 a plugin can remove later without touching the API.
+
+## D-24 — Edits are last-write-wins with a version bump, and every overwrite is recorded
+
+`converts` and `members` carry `version integer` (bumped by trigger, never by
+timestamp). A client that has read a row sends `version` back on PATCH.
+**Why:** the Master Spec asks for last-write-wins *with audit*. Refusing the write
+would strand a record on one phone; accepting it silently loses what the office
+had typed. The version is an integer rather than `updated_at` because two replayed
+offline writes can land in the same millisecond, and a timestamp comparison then
+says "no conflict" to an edit that really did clobber another.
+**Consequence:** when the server is ahead, the arriving values still win, and the
+overwritten ones are written to `sync_conflicts` in the same transaction, per
+field. A client that sends no `version` (every pre-4.2 build) is never accused of
+a conflict, because it never claimed a base. Admin sees all conflicts, a leader
+sees their subtree's (RLS).
+
+## D-25 — Batch sync is one endpoint with per-row outcomes, not a transaction that can fail whole
+
+`POST /converts/batch` takes up to 200 records and processes them in one
+transaction with a SAVEPOINT per row.
+**Why:** a device back from a week offline has a queue; replaying it one request
+at a time over a weak link is how sync never finishes. But a batch that fails as a
+unit is worse than slow — one malformed row (a phone with letters, a missing
+consent) would keep the other 199 records off the server forever. The row is
+validated in the service, not by the validation pipe: `@ValidateNested` on the
+batch rejected the WHOLE request with a 400 (observed while writing the test),
+which is exactly the poison-pill case.
+**Consequence:** the response lists every row by index with `ok`/`error`, and the
+client drops only the refused ones. Replay is idempotent on `client_uuid`, so a
+batch that was half-applied can be resent safely.
+
+## D-26 — Retry backoff is stored in the queue, one timer, no polling
+
+A failed transport write leaves the item with `attempts` and a `nextAttemptAt`
+(30 s → 2 min → 10 min → 30 min, last value repeating).
+**Why:** the pre-4.2 queue retried on every connectivity event, which meant a dead
+server was hammered and a flaky link produced a burst of duplicate attempts. The
+schedule is persisted rather than recomputed so a relaunch resumes it instead of
+resetting it.
+**Consequence:** `SyncRunner` arms exactly one timer for the next due item and
+reports `waiting`; the badge says "3 waiting — retrying in 2 min" instead of
+spinning. A partial run (some pushed, some pending) is now its own state
+(`isPartial`), because it used to read as success.
+
+## D-27 — Consent is an append-only event log; withdrawal is not erasure
+
+`consent_events` holds one immutable row per grant, withdrawal or reaffirmation,
+with the exact wording version shown at the time. The `converts`/`members` row
+carries the current summary.
+**Why:** consent to text A is not consent to text B, so the wording is stored, not
+referenced. A regulator's question is "when did she agree, and to what", which the
+summary flag cannot answer. Withdrawal and erasure are also different promises: "stop
+contacting me" cancels pending reminders and makes the record inactive, while "remove
+my data" clears the identifying fields. Collapsing them would either keep contacting
+someone who asked you to stop, or delete a record that the person only wanted to stop
+hearing about.
+**Consequence:** the consent log never shrinks; retention treats it as an audit table
+(7 years). `GET /privacy/consent-text` serves the version so the app, the policy
+document and the stored row cannot disagree.
+
+## D-28 — Erasure anonymises in place, and the person leaves the active counts
+
+`POST /privacy/:entity/:id/erase` clears the named PII columns, sets the status to
+`removed`/inactive, cancels pending reminders, records a `consent_events` withdrawal
+and writes an `erasure_requests` row naming every cleared field.
+**Why:** a DELETE would take the follow-up history with it (cascade) and silently
+change every ancestor's total, which is a reporting defect, not a privacy win. The
+test asserts the row survives with its history intact while the reported count drops
+by exactly one — because a parish pastor's follow-up list must not still contain
+someone who asked to be removed.
+**Consequence:** a second erasure request is a `400`; the audit trail is written once
+and cannot be rewritten by a second tap.
+
+## D-29 — Lockout is counted in the database, not in memory
+
+`users.failed_logins` and `users.locked_until` carry the state; five failures set a
+15-minute deadline, the check runs before the bcrypt comparison, and a correct
+password after expiry clears both.
+**Why:** an in-memory counter is reset by a deploy and is per-instance, so two API
+containers each grant five more guesses; a Redis counter adds a hard dependency to
+the login path and survives only as long as the cache. The database is already on
+that path — the login has to read the user row anyway — so the counter costs no extra
+round trip. The deadline is time-boxed on purpose: the target is making a password
+guess expensive, not punishing a pastor who mistypes.
+**Consequence:** the lock is visible to support ("locked until 14:32") without a log
+search, and an Admin can clear it (`POST /security/users/:id/unlock`) after
+identifying the person offline — audited as `login_locked` with `unlocked: true`.
+
+## D-30 — Audit single-record reads and writes, never list endpoints
+
+`audit_logs` gets a row when one person's record is opened, exported or changed. A
+list response writes nothing.
+**Why:** a 200-row parish register would write 200 rows per screen, which makes the
+audit log a second copy of the personal data with weaker protection and no reader.
+The question the log exists to answer — "who opened this person's record?" — is
+answered completely by the single-record path, and the retention policy already ages
+the table at 7 years.
+**Consequence:** the count of list screens is not recoverable from the trail. If a
+future review needs "which accounts were browsing", that is an access-log (HTTP)
+question, not a personal-data one, and belongs in the platform log, not here.
+
+## D-31 — The API refuses to boot on unsafe production configuration
+
+`assertConfiguration()` runs before the HTTP server listens and throws in
+production on a dev/short/missing `JWT_SECRET`, a `postgres` superuser
+`DATABASE_URL`, or a missing `DATABASE_ADMIN_URL`.
+**Why:** the dangerous deployment is not the malicious one, it is the accidental one
+— a copied `.env`, a secret that never got rotated. A warning is invisible: the
+container is healthy, every request succeeds, and every token is forgeable. Failing
+the boot makes the problem a deploy failure with a log line naming the variable.
+**Consequence:** dev and CI keep booting with warnings only (the same binary has to
+run on a laptop), and the live state is readable from `GET /security/settings` so a
+failed deploy can be diagnosed without shell access.

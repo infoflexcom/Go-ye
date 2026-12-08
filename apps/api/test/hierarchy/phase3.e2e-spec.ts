@@ -612,6 +612,13 @@ describe('Core modules (real Postgres)', () => {
         .expect(201);
       expect(share.body.trackable_link).toContain('https://goye.app/t/');
       expect(share.body.opens).toBe(0);
+      // Phase 4.1: the same response carries a ready-to-open WhatsApp deep link
+      // and the pre-filled text, so the app never assembles a share itself.
+      expect(share.body.share_link).toMatch(/^https:\/\/wa\.me\/\?text=/);
+      expect(decodeURIComponent(share.body.share_link)).toContain(
+        share.body.trackable_link,
+      );
+      expect(share.body.share_text).toContain(share.body.trackable_link);
       token = share.body.share_token;
     });
 

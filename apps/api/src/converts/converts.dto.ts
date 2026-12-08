@@ -1,12 +1,16 @@
 import { ApiProperty, ApiPropertyOptional, PartialType } from '@nestjs/swagger';
 import {
+  ArrayMaxSize,
+  IsArray,
   IsBoolean,
   IsDateString,
   IsIn,
+  IsInt,
   IsOptional,
   IsString,
   IsUUID,
   MaxLength,
+  Min,
   MinLength,
   ValidateIf,
 } from 'class-validator';
@@ -123,6 +127,48 @@ export class UpdateConvertDto extends PartialType(CreateConvertDto) {
   @IsOptional()
   @IsIn(['active', 'inactive', 'removed'])
   status?: string;
+
+  @ApiPropertyOptional({
+    type: 'integer',
+    minimum: 1,
+    description:
+      'Version the edit is based on (Phase 4.2). When the server is ahead the ' +
+      'edit still wins, and the overwritten values are recorded as a conflict.',
+  })
+  @IsOptional()
+  @IsInt()
+  @Min(1)
+  version?: number;
+
+  @ApiPropertyOptional({
+    format: 'uuid',
+    description:
+      'Idempotency key of the queued offline write, for the conflict record',
+  })
+  @IsOptional()
+  @IsUUID()
+  clientUuid?: string;
+}
+
+/**
+ * A batch row is validated by the SERVICE, not by the pipe — deliberately.
+ *
+ * With `@ValidateNested` one malformed record (a phone with letters, a missing
+ * consent) rejected the entire batch with a 400, which is the worst possible
+ * answer for a device holding a week of records: the good rows never land and the
+ * bad one is retried forever. The service stores what is valid and reports each
+ * bad row by index, and the client drops exactly those from its queue.
+ */
+export class BatchConvertsDto {
+  @ApiProperty({
+    type: 'array',
+    items: { type: 'object' },
+    description:
+      'Up to 200 offline records. Each is validated and stored independently.',
+  })
+  @IsArray()
+  @ArrayMaxSize(200)
+  records: CreateConvertDto[];
 }
 
 export class ListConvertsQuery {

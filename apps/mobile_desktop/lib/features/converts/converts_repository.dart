@@ -36,6 +36,7 @@ class ConvertRow {
     this.ownerUnitName,
     this.assignedParishId,
     this.pending = false,
+    this.version,
   });
 
   final String id;
@@ -53,6 +54,10 @@ class ConvertRow {
 
   /// Saved on this device, not yet acknowledged by the server.
   final bool pending;
+
+  /// Server edit version the row was read at (Phase 4.2). Echoed back on every
+  /// update so the API can tell "I am overwriting a newer row" from a clean edit.
+  final int? version;
 
   int get stageIndex => convertStages.indexOf(stage).clamp(0, 4);
 
@@ -205,9 +210,11 @@ class ConvertsRepository {
   /// Advances a convert along the pipeline. The server owns stage_history, so a
   /// stage change is a PATCH with the new stage.
   Future<void> changeStage(ConvertRow convert, String newStage) async {
+    // `version` is the row's version when the screen drew it. Sending it is what
+    // lets the server record an overwritten edit instead of silently losing it.
     await _api.convertsControllerUpdate(
       id: convert.id,
-      body: UpdateConvertDto(stage: newStage),
+      body: UpdateConvertDto(stage: newStage, version: convert.version),
     );
   }
 
@@ -255,6 +262,7 @@ class ConvertsRepository {
     'owner_unit_name': c.ownerUnitName,
     'assigned_parish_id': c.assignedParishId,
     'pending': c.pending,
+    'version': c.version,
   };
 
   ConvertRow _fromCache(Map<String, dynamic> json) => ConvertRow(

@@ -2,8 +2,10 @@ import {
   BadRequestException,
   Injectable,
   NotFoundException,
+  Optional,
 } from '@nestjs/common';
 import * as bcrypt from 'bcryptjs';
+import { AuditService } from '../common/audit.service';
 import { DbService, RequestUser } from '../db/db.service';
 import { CreateUserDto, ListUsersQuery, UpdateUserDto } from './users.dto';
 
@@ -20,7 +22,10 @@ const publicFields = (alias: string) => `
 
 @Injectable()
 export class UsersService {
-  constructor(private readonly db: DbService) {}
+  constructor(
+    private readonly db: DbService,
+    @Optional() private readonly audit?: AuditService,
+  ) {}
 
   async list(user: RequestUser, query: ListUsersQuery) {
     return this.db.asUser(user.id, async (c) => {
@@ -124,6 +129,19 @@ export class UsersService {
         `SELECT ${publicFields('u')} FROM users u WHERE u.id = $1`,
         [id],
       );
+      // A role change or a password reset is the most consequential write on a
+      // user record, so it is named in the trail even though `details` carries
+      // only which fields moved — never the new values.
+      await this.audit?.recordIn(c, {
+        actorUserId: user.id,
+        action: dto.role ? 'role_changed' : 'edit_member',
+        entity: 'users',
+        entityId: id,
+        details: {
+          fields: Object.keys(dto).filter((k) => k !== 'password'),
+          passwordReset: Boolean(dto.password),
+        },
+      });
       return row.rows[0];
     });
   }

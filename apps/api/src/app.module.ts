@@ -7,10 +7,14 @@ import { ConvertsModule } from './converts/converts.module';
 import { DashboardsModule } from './dashboards/dashboards.module';
 import { FollowupModule } from './followup/followup.module';
 import { DbModule } from './db/db.module';
+import { CommonModule } from './common/common.module';
 import { HealthController } from './health/health.controller';
+import { IntegrationsModule } from './integrations/integrations.module';
 import { MembersModule } from './members/members.module';
 import { OrgUnitsModule } from './org-units/org-units.module';
+import { PrivacyModule } from './privacy/privacy.module';
 import { StatsModule } from './stats/stats.module';
+import { SyncModule } from './sync/sync.module';
 import { TractsModule } from './tracts/tracts.module';
 import { UsersModule } from './users/users.module';
 
@@ -19,7 +23,9 @@ import { UsersModule } from './users/users.module';
     ConfigModule.forRoot({ isGlobal: true }),
     // Global default: 100 requests / minute / IP. Login routes tighten this.
     ThrottlerModule.forRoot([{ ttl: 60_000, limit: 100 }]),
+    CommonModule,
     DbModule,
+    IntegrationsModule,
     AuthModule,
     OrgUnitsModule,
     UsersModule,
@@ -30,6 +36,8 @@ import { UsersModule } from './users/users.module';
     DashboardsModule,
     FollowupModule,
     TractsModule,
+    SyncModule,
+    PrivacyModule,
   ],
   controllers: [HealthController],
 })

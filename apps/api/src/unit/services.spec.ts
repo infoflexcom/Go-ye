@@ -107,11 +107,20 @@ describe('ConvertsService', () => {
   });
 
   it('updates a convert in one statement that returns the joined row', async () => {
-    // Read-after-write in one statement: nesting asUser() would open a second
-    // connection that cannot see this transaction's uncommitted row.
-    const db = dbFor((sql) =>
-      /UPDATE converts/.test(sql) ? [{ id: 'c-1', stage: 'Baptised' }] : [],
-    );
+    // The UPDATE reads back in the same statement: nesting asUser() would open a
+    // second connection that cannot see this transaction's uncommitted row.
+    // Phase 4.2 added a pre-image SELECT before it (the conflict audit needs the
+    // values being overwritten), so the update itself is still one statement.
+    const db = dbFor((sql) => {
+      if (
+        /^SELECT \*, version FROM converts WHERE id = \$1$/.test(sql.trim())
+      ) {
+        return [{ id: 'c-1', version: 3, stage: 'New Convert' }];
+      }
+      return /UPDATE converts/.test(sql)
+        ? [{ id: 'c-1', stage: 'Baptised' }]
+        : [];
+    });
     const service = new ConvertsService(db);
 
     const updated: any = await service.update(USER, 'c-1', {
@@ -119,9 +128,10 @@ describe('ConvertsService', () => {
     } as any);
 
     expect(updated.id).toBe('c-1');
-    expect(db.calls).toHaveLength(1);
-    expect(db.calls[0].sql).toMatch(/WITH updated AS/);
-    expect(db.calls[0].params).toContain('Baptised');
+    expect(db.calls).toHaveLength(2);
+    expect(db.calls[0].sql).toMatch(/SELECT \*, version FROM converts/);
+    expect(db.calls[1].sql).toMatch(/WITH updated AS/);
+    expect(db.calls[1].params).toContain('Baptised');
   });
 
   it('an update that matches no visible row is a 404', async () => {

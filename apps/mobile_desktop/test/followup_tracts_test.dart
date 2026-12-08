@@ -260,6 +260,12 @@ void main() {
             'opens': 0,
             'org_unit_id': 'unit-parish',
             'created_at': '2026-12-07T10:00:00.000Z',
+            // Phase 4.1: the API pre-renders the message and the deep link, so
+            // the app copies the server's text verbatim.
+            'share_link':
+                'https://wa.me/?text=Server%20message%20https%3A%2F%2Fgoye.test%2Ft%2Fabc123',
+            'share_text':
+                'Server message\n\nWho is Jesus? \u2014 https://goye.test/t/abc123',
           },
         },
       );
@@ -283,6 +289,8 @@ void main() {
       // The message the user is about to paste carries the trackable link, not
       // the plain library URL: that link is what the analytics count.
       expect(clipboard.last, contains('https://goye.test/t/abc123'));
+      // And it is the server's rendering, not the app's own fallback.
+      expect(clipboard.last, startsWith('Server message'));
     });
 
     testWidgets('Admin sees drafts and a publish action', (tester) async {

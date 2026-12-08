@@ -178,6 +178,14 @@ class Strings {
           GoYeLanguage.fr: 'Tracts',
           GoYeLanguage.pcm: 'Tracts',
         },
+        'messages': <GoYeLanguage, String>{
+          GoYeLanguage.en: 'Messages',
+          GoYeLanguage.yo: 'Àwọn ìfiránṣẹ́',
+          GoYeLanguage.ha: 'Saƙonni',
+          GoYeLanguage.ig: 'Ozi',
+          GoYeLanguage.fr: 'Messages',
+          GoYeLanguage.pcm: 'Messages',
+        },
         'units': <GoYeLanguage, String>{
           GoYeLanguage.en: 'Units',
           GoYeLanguage.yo: 'Àwọn ẹ̀ka',

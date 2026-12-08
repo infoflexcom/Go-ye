@@ -24,6 +24,7 @@ class MemberRow {
     this.dateJoined,
     this.ownerUnitName,
     this.pending = false,
+    this.version,
   });
 
   final String id;
@@ -38,6 +39,9 @@ class MemberRow {
   final String? department;
   final String? dateJoined;
   final String? ownerUnitName;
+
+  /// Server edit version the row was read at (Phase 4.2), echoed back on update.
+  final int? version;
 
   /// Saved on this device, not yet acknowledged by the server.
   final bool pending;
@@ -55,6 +59,7 @@ class MemberRow {
     department: m.department,
     dateJoined: m.dateJoined,
     ownerUnitName: m.ownerUnitName,
+    version: m.version?.toInt(),
   );
 }
 
@@ -269,6 +274,7 @@ class MembersRepository {
     'date_joined': m.dateJoined,
     'owner_unit_name': m.ownerUnitName,
     'pending': m.pending,
+    'version': m.version,
   };
 
   MemberRow _fromCache(Map<String, dynamic> json) => MemberRow(
@@ -285,6 +291,7 @@ class MembersRepository {
     dateJoined: json['date_joined'] as String?,
     ownerUnitName: json['owner_unit_name'] as String?,
     pending: json['pending'] as bool? ?? false,
+    version: (json['version'] as num?)?.toInt(),
   );
 
   /// +234 801 234 5678, 08012345678 and 2348012345678 are one number.

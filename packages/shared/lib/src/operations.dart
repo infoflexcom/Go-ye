@@ -233,6 +233,28 @@ extension GoYeApi on ApiClient {
     );
   }
 
+  /// Store up to 200 offline converts in one transaction (Phase 4.2). Each row reports its own outcome; replaying a batch is idempotent.
+  Future<ApiResponse<SyncBatchResultModel>> convertsControllerBatch({
+    required BatchConvertsDto body,
+    String? bearerToken,
+  }) {
+    return call<SyncBatchResultModel>((
+      String baseUrl,
+      Map<String, String> headers,
+    ) => ApiRequest(
+      method: 'POST',
+      url: '/converts/batch',
+      baseUrl: baseUrl,
+      headers: headers,
+      query: null,
+      body: body.toJson(),
+      expectStatus: 201,
+    ),
+      bearerToken: bearerToken,
+      decode: (json) => SyncBatchResultModel.fromJson(json as Map<String, dynamic>),
+    );
+  }
+
   /// One convert
   Future<ApiResponse<ConvertModel>> convertsControllerGet({
     required String id, // path
@@ -683,6 +705,69 @@ extension GoYeApi on ApiClient {
     );
   }
 
+  /// Register (or refresh) this device for push
+  Future<ApiResponse<dynamic>> notificationsControllerRegister({
+    required RegisterDeviceDto body,
+    String? bearerToken,
+  }) {
+    return call<dynamic>((
+      String baseUrl,
+      Map<String, String> headers,
+    ) => ApiRequest(
+      method: 'POST',
+      url: '/notifications/devices',
+      baseUrl: baseUrl,
+      headers: headers,
+      query: null,
+      body: body.toJson(),
+      expectStatus: 201,
+    ),
+      bearerToken: bearerToken,
+    );
+  }
+
+  /// Forget this device (sign-out)
+  Future<ApiResponse<dynamic>> notificationsControllerUnregister({
+    required String token, // path
+    String? bearerToken,
+  }) {
+    return call<dynamic>((
+      String baseUrl,
+      Map<String, String> headers,
+    ) => ApiRequest(
+      method: 'DELETE',
+      url: '/notifications/devices/$token',
+      baseUrl: baseUrl,
+      headers: headers,
+      query: null,
+      body: null,
+      expectStatus: 204,
+    ),
+      bearerToken: bearerToken,
+    );
+  }
+
+  /// Monthly message spend and remaining cap per channel (Admin)
+  Future<ApiResponse<MessageUsageReportModel>> notificationsControllerUsage({
+    String? bearerToken,
+  }) {
+    return call<MessageUsageReportModel>((
+      String baseUrl,
+      Map<String, String> headers,
+    ) => ApiRequest(
+      method: 'GET',
+      url: '/notifications/usage',
+      baseUrl: baseUrl,
+      headers: headers,
+      query: null,
+      body: null,
+      expectStatus: 200,
+    ),
+      bearerToken: bearerToken,
+      decode: (json) => MessageUsageReportModel.fromJson(json as Map<String, dynamic>),
+    );
+  }
+
   /// List every org unit inside the caller's subtree (Admin: all)
   Future<ApiResponse<List<OrgUnitModel>>> orgUnitsControllerList({
     String? bearerToken,
@@ -838,6 +923,205 @@ extension GoYeApi on ApiClient {
     );
   }
 
+  /// The consent wording currently in force (shown before any form)
+  Future<ApiResponse<ConsentTextModel>> privacyControllerConsentText({
+    String? bearerToken,
+  }) {
+    return call<ConsentTextModel>((
+      String baseUrl,
+      Map<String, String> headers,
+    ) => ApiRequest(
+      method: 'GET',
+      url: '/privacy/consent-text',
+      baseUrl: baseUrl,
+      headers: headers,
+      query: null,
+      body: null,
+      expectStatus: 200,
+    ),
+      bearerToken: bearerToken,
+      decode: (json) => ConsentTextModel.fromJson(json as Map<String, dynamic>),
+    );
+  }
+
+  /// Retention policy as data, so the app can state it honestly
+  Future<ApiResponse<List<RetentionPolicyModel>>> privacyControllerRetention({
+    String? bearerToken,
+  }) {
+    return call<List<RetentionPolicyModel>>((
+      String baseUrl,
+      Map<String, String> headers,
+    ) => ApiRequest(
+      method: 'GET',
+      url: '/privacy/retention',
+      baseUrl: baseUrl,
+      headers: headers,
+      query: null,
+      body: null,
+      expectStatus: 200,
+    ),
+      bearerToken: bearerToken,
+      decode: (json) => RetentionPolicyModel.listFromJson(json),
+    );
+  }
+
+  /// How many rows the next retention run would remove, per table
+  Future<ApiResponse<List<RetentionCandidateModel>>> privacyControllerRetentionCandidates({
+    String? bearerToken,
+  }) {
+    return call<List<RetentionCandidateModel>>((
+      String baseUrl,
+      Map<String, String> headers,
+    ) => ApiRequest(
+      method: 'GET',
+      url: '/privacy/retention/candidates',
+      baseUrl: baseUrl,
+      headers: headers,
+      query: null,
+      body: null,
+      expectStatus: 200,
+    ),
+      bearerToken: bearerToken,
+      decode: (json) => RetentionCandidateModel.listFromJson(json),
+    );
+  }
+
+  /// Consent state and full history for one person
+  Future<ApiResponse<ConsentModel>> privacyControllerConsent({
+    required String entity, // path
+    required String id, // path
+    String? bearerToken,
+  }) {
+    return call<ConsentModel>((
+      String baseUrl,
+      Map<String, String> headers,
+    ) => ApiRequest(
+      method: 'GET',
+      url: '/privacy/$entity/$id/consent',
+      baseUrl: baseUrl,
+      headers: headers,
+      query: null,
+      body: null,
+      expectStatus: 200,
+    ),
+      bearerToken: bearerToken,
+      decode: (json) => ConsentModel.fromJson(json as Map<String, dynamic>),
+    );
+  }
+
+  /// Record a consent event (granted / withdrawn / reaffirmed)
+  Future<ApiResponse<dynamic>> privacyControllerRecordConsent({
+    required String entity, // path
+    required String id, // path
+    required ConsentRecordDto body,
+    String? bearerToken,
+  }) {
+    return call<dynamic>((
+      String baseUrl,
+      Map<String, String> headers,
+    ) => ApiRequest(
+      method: 'POST',
+      url: '/privacy/$entity/$id/consent',
+      baseUrl: baseUrl,
+      headers: headers,
+      query: null,
+      body: body.toJson(),
+      expectStatus: 201,
+    ),
+      bearerToken: bearerToken,
+    );
+  }
+
+  /// One-tap "remove my data": clears every identifying field, keeps the counts and the audit row
+  Future<ApiResponse<ErasureResultModel>> privacyControllerErase({
+    required String entity, // path
+    required String id, // path
+    required EraseDto body,
+    String? bearerToken,
+  }) {
+    return call<ErasureResultModel>((
+      String baseUrl,
+      Map<String, String> headers,
+    ) => ApiRequest(
+      method: 'POST',
+      url: '/privacy/$entity/$id/erase',
+      baseUrl: baseUrl,
+      headers: headers,
+      query: null,
+      body: body.toJson(),
+      expectStatus: 201,
+    ),
+      bearerToken: bearerToken,
+      decode: (json) => ErasureResultModel.fromJson(json as Map<String, dynamic>),
+    );
+  }
+
+  /// Everything held about one person, as one JSON document
+  Future<ApiResponse<PersonExportModel>> privacyControllerExportPerson({
+    required String entity, // path
+    required String id, // path
+    String? bearerToken,
+  }) {
+    return call<PersonExportModel>((
+      String baseUrl,
+      Map<String, String> headers,
+    ) => ApiRequest(
+      method: 'GET',
+      url: '/privacy/$entity/$id/export',
+      baseUrl: baseUrl,
+      headers: headers,
+      query: null,
+      body: null,
+      expectStatus: 200,
+    ),
+      bearerToken: bearerToken,
+      decode: (json) => PersonExportModel.fromJson(json as Map<String, dynamic>),
+    );
+  }
+
+  /// Security settings in force, plus any production-boot problems
+  Future<ApiResponse<SecuritySettingsModel>> securityControllerSettings({
+    String? bearerToken,
+  }) {
+    return call<SecuritySettingsModel>((
+      String baseUrl,
+      Map<String, String> headers,
+    ) => ApiRequest(
+      method: 'GET',
+      url: '/security/settings',
+      baseUrl: baseUrl,
+      headers: headers,
+      query: null,
+      body: null,
+      expectStatus: 200,
+    ),
+      bearerToken: bearerToken,
+      decode: (json) => SecuritySettingsModel.fromJson(json as Map<String, dynamic>),
+    );
+  }
+
+  /// Clear a lockout after the user has been identified offline
+  Future<ApiResponse<UnlockResultModel>> securityControllerUnlock({
+    required String id, // path
+    String? bearerToken,
+  }) {
+    return call<UnlockResultModel>((
+      String baseUrl,
+      Map<String, String> headers,
+    ) => ApiRequest(
+      method: 'POST',
+      url: '/security/users/$id/unlock',
+      baseUrl: baseUrl,
+      headers: headers,
+      query: null,
+      body: null,
+      expectStatus: 201,
+    ),
+      bearerToken: bearerToken,
+      decode: (json) => UnlockResultModel.fromJson(json as Map<String, dynamic>),
+    );
+  }
+
   /// My dashboard: own unit's direct AND subtree totals (Admin: global grand totals)
   Future<ApiResponse<UnitStatsModel>> statsControllerMe({
     String? bearerToken,
@@ -900,6 +1184,53 @@ extension GoYeApi on ApiClient {
     ),
       bearerToken: bearerToken,
       decode: (json) => VerifyCacheModel.fromJson(json as Map<String, dynamic>),
+    );
+  }
+
+  /// Edits that overwrote a newer row, newest first (RLS-scoped)
+  Future<ApiResponse<List<SyncConflictModel>>> syncControllerList({
+    String? entity, // query
+    int? limit, // query
+    String? bearerToken,
+  }) {
+    return call<List<SyncConflictModel>>((
+      String baseUrl,
+      Map<String, String> headers,
+    ) => ApiRequest(
+      method: 'GET',
+      url: '/sync/conflicts',
+      baseUrl: baseUrl,
+      headers: headers,
+      query: buildQuery(<String, String?>{
+        'entity': entity?.toString(),
+        'limit': limit?.toString(),
+      }),
+      body: null,
+      expectStatus: 200,
+    ),
+      bearerToken: bearerToken,
+      decode: (json) => SyncConflictModel.listFromJson(json),
+    );
+  }
+
+  /// Reachability, server clock, batch size and open conflict count
+  Future<ApiResponse<SyncStatusModel>> syncControllerStatus({
+    String? bearerToken,
+  }) {
+    return call<SyncStatusModel>((
+      String baseUrl,
+      Map<String, String> headers,
+    ) => ApiRequest(
+      method: 'GET',
+      url: '/sync/status',
+      baseUrl: baseUrl,
+      headers: headers,
+      query: null,
+      body: null,
+      expectStatus: 200,
+    ),
+      bearerToken: bearerToken,
+      decode: (json) => SyncStatusModel.fromJson(json as Map<String, dynamic>),
     );
   }
 

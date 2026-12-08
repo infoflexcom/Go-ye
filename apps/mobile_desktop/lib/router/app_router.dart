@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import '../common/language.dart';
 import '../data/session.dart';
+import '../features/admin/messages_screen.dart';
 import '../features/auth/login_screen.dart';
 import '../features/converts/converts_screen.dart';
 import '../features/dashboard/dashboard_screen.dart';
@@ -41,6 +42,9 @@ abstract final class GoYeRoutes {
 
   static const String tracts = 'tracts';
   static const String tractsPath = '/tracts';
+
+  static const String messages = 'messages';
+  static const String messagesPath = '/admin/messages';
 }
 
 /// One bottom-bar / sidebar entry.
@@ -119,6 +123,15 @@ List<GoYeDestination> goYeDestinations(SessionState session) {
       selectedIcon: Icons.menu_book,
       key: 'tracts',
     ),
+    // Outbound message spend is HQ business: the screen is Admin-only and the
+    // API rejects it for everyone else, so hiding it is courtesy, not security.
+    if (session.isAdmin)
+      const GoYeDestination(
+        path: GoYeRoutes.messagesPath,
+        icon: Icons.sms_outlined,
+        selectedIcon: Icons.sms,
+        key: 'messages',
+      ),
   ];
 }
 
@@ -197,6 +210,12 @@ final Provider<GoRouter> appRouterProvider = Provider<GoRouter>((Ref ref) {
             path: GoYeRoutes.tractsPath,
             builder: (BuildContext context, GoRouterState state) =>
                 const TractsScreen(),
+          ),
+          GoRoute(
+            name: GoYeRoutes.messages,
+            path: GoYeRoutes.messagesPath,
+            builder: (BuildContext context, GoRouterState state) =>
+                const MessagesScreen(),
           ),
         ],
       ),

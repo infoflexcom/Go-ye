@@ -3,6 +3,8 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
+import { AuditService } from '../common/audit.service';
+import { ConflictsService } from '../common/conflicts.service';
 import { DbService, RequestUser } from '../db/db.service';
 import { MemberModel } from '../common/api-models';
 import {
@@ -13,7 +15,13 @@ import {
 
 @Injectable()
 export class MembersService {
-  constructor(private readonly db: DbService) {}
+  constructor(
+    private readonly db: DbService,
+    // Records an overwritten edit (Phase 4.2); optional for the unit tests.
+    private readonly conflicts?: ConflictsService,
+    // Read/write audit of personal data (Phase 4.4); optional for unit tests.
+    private readonly audit?: AuditService,
+  ) {}
 
   async list(user: RequestUser, query: ListMembersQuery) {
     const page = Math.max(1, Number(query.page) || 1);
@@ -50,7 +58,15 @@ export class MembersService {
       const res = await c.query('SELECT * FROM members WHERE id = $1', [id]);
       if (!res.rows[0])
         throw new NotFoundException('Member not found, or not in your scope.');
-      return res.rows[0];
+      const row = res.rows[0];
+      await this.audit?.recordIn(c, {
+        actorUserId: user.id,
+        action: 'view_member',
+        entity: 'members',
+        entityId: id,
+        details: { unitId: row.org_unit_id },
+      });
+      return row;
     });
   }
 
@@ -83,7 +99,7 @@ export class MembersService {
          ON CONFLICT (client_uuid) DO UPDATE SET updated_at = now()
          RETURNING id, full_name, phone, email, gender, date_of_birth, address,
                    marital_status, department, date_joined, org_unit_id, is_active,
-                   created_at`,
+                   version, created_at`,
         [
           dto.fullName,
           dto.phone ?? null,
@@ -207,6 +223,11 @@ export class MembersService {
 
   async update(user: RequestUser, id: string, dto: UpdateMemberDto) {
     return this.db.asUser(user.id, async (c) => {
+      // Pre-image for the conflict record (Phase 4.2), same reason as converts:
+      // after the UPDATE the overwritten values no longer exist.
+      const before = await c.query<
+        Record<string, unknown> & { version: number }
+      >(`SELECT *, version FROM members WHERE id = $1`, [id]);
       const res = await c.query(
         `UPDATE members SET
            full_name = COALESCE($2, full_name),
@@ -231,11 +252,33 @@ export class MembersService {
           dto.isActive ?? null,
         ],
       );
-      if (!res.rows[0])
+      const updated = res.rows[0];
+      if (!updated)
         throw new NotFoundException(
           'Member not found, or not editable by you.',
         );
-      return res.rows[0];
+      if (before.rows[0] && this.conflicts) {
+        await this.conflicts.recordIfStale(c, {
+          entity: 'members',
+          entityId: id,
+          orgUnitId: updated.org_unit_id,
+          user,
+          baseVersion: dto.version,
+          current: before.rows[0],
+          incoming: {
+            full_name: dto.fullName,
+            phone: dto.phone,
+            email: dto.email,
+            gender: dto.gender,
+            address: dto.address,
+            marital_status: dto.maritalStatus,
+            department: dto.department,
+            is_active: dto.isActive,
+          },
+          clientUuid: dto.clientUuid,
+        });
+      }
+      return updated;
     });
   }
 }

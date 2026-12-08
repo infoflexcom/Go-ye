@@ -26,3 +26,6 @@ apps/api/dist/
 # Python build artefacts (tools/)
 __pycache__/
 *.pyc
+
+# local embedded Postgres used only for sandbox test runs
+.tmp-pg/

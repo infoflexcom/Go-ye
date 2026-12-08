@@ -33,6 +33,14 @@ export class ConvertModel {
   @ApiProperty({ example: 'active' })
   status: string;
 
+  @ApiProperty({
+    type: 'integer',
+    example: 1,
+    description:
+      'Edit version (Phase 4.2); echo it back on update to detect conflicts',
+  })
+  version: number;
+
   @ApiProperty({ format: 'uuid' })
   owner_org_unit_id: string;
 
@@ -103,6 +111,14 @@ export class MemberModel {
 
   @ApiProperty({ example: true })
   is_active: boolean;
+
+  @ApiProperty({
+    type: 'integer',
+    example: 1,
+    description:
+      'Edit version (Phase 4.2); echo it back on update to detect conflicts',
+  })
+  version: number;
 
   @ApiProperty({ example: '2026-01-31T10:00:00.000Z' })
   created_at: string;
@@ -755,6 +771,21 @@ export class TractShareModel {
 
   @ApiProperty({ format: 'date-time' })
   created_at: string;
+
+  @ApiPropertyOptional({
+    nullable: true,
+    example: 'https://wa.me/2348012345678?text=Who%20is%20Jesus%3F…',
+    description:
+      'Deep link that opens WhatsApp/SMS with the message pre-filled (Phase 4.1)',
+  })
+  share_link?: string | null;
+
+  @ApiProperty({
+    example: 'Who is Jesus? — https://goye.app/t/AbC123',
+    description:
+      'The pre-filled message, for clients that cannot open a deep link',
+  })
+  share_text: string;
 }
 
 export class TractChannelStatModel {
@@ -801,4 +832,364 @@ export class TractAnalyticsModel {
 
   @ApiProperty({ type: [TractStatModel] })
   byTract: TractStatModel[];
+}
+
+/** One outbound channel and what it has used this month (Phase 4.1). */
+export class ChannelStatusModel {
+  @ApiProperty({ enum: ['sms', 'whatsapp', 'push', 'email'] })
+  kind: string;
+
+  @ApiProperty({ example: 'termii' })
+  provider: string;
+
+  @ApiProperty({ example: true })
+  configured: boolean;
+
+  @ApiProperty({ example: 2000 })
+  monthlyCap: number;
+
+  @ApiProperty({ example: 137 })
+  sentThisMonth: number;
+
+  @ApiProperty({ example: 1863, nullable: true })
+  remaining: number | null;
+
+  @ApiProperty({ example: true })
+  allowsMessages: boolean;
+}
+
+export class MessageUsageRowModel {
+  @ApiProperty({ example: 'sms' })
+  channel: string;
+
+  @ApiProperty({ example: 'otp' })
+  kind: string;
+
+  @ApiProperty({ example: '2026-12' })
+  month: string;
+
+  @ApiProperty({ example: 137 })
+  used: number;
+
+  @ApiProperty({ example: 2 })
+  rejected: number;
+}
+
+export class MessageTotalsModel {
+  @ApiProperty({ example: 140 })
+  used: number;
+
+  @ApiProperty({ example: 27_500 })
+  cap: number;
+
+  @ApiProperty({ example: 2 })
+  rejected: number;
+}
+
+export class MessageUsageReportModel {
+  @ApiProperty({ example: '2026-12' })
+  month: string;
+
+  @ApiProperty()
+  generatedAt: string;
+
+  @ApiProperty({ type: [ChannelStatusModel] })
+  channels: ChannelStatusModel[];
+
+  @ApiProperty({ type: [MessageUsageRowModel] })
+  byKind: MessageUsageRowModel[];
+
+  @ApiProperty({ type: MessageTotalsModel })
+  totals: MessageTotalsModel;
+}
+
+/** One field that differed when an offline edit overwrote a newer row (4.2). */
+export class FieldConflictModel {
+  @ApiProperty({ description: 'What the device sent', nullable: true })
+  device: unknown;
+
+  @ApiProperty({ description: 'What the server had', nullable: true })
+  server: unknown;
+}
+
+export class SyncConflictModel {
+  @ApiProperty({ format: 'uuid' })
+  id: string;
+
+  @ApiProperty({ enum: ['converts', 'members'] })
+  entity: string;
+
+  @ApiProperty({ format: 'uuid' })
+  entity_id: string;
+
+  @ApiProperty({ type: 'integer', nullable: true, example: 2 })
+  client_version: number | null;
+
+  @ApiProperty({ type: 'integer', example: 4 })
+  server_version: number;
+
+  @ApiProperty({
+    type: 'object',
+    additionalProperties: { $ref: '#/components/schemas/FieldConflictModel' },
+    description: 'Differing fields, keyed by column name',
+  })
+  fields: Record<string, FieldConflictModel>;
+
+  @ApiProperty({ format: 'uuid', nullable: true })
+  actor_user_id: string | null;
+
+  @ApiProperty({ format: 'date-time' })
+  created_at: string;
+}
+
+/** What the device needs to describe its own sync state honestly (4.2). */
+export class SyncStatusModel {
+  @ApiProperty({
+    example: true,
+    description: 'True when the API can be reached',
+  })
+  reachable: boolean;
+
+  @ApiProperty({ format: 'date-time' })
+  serverTime: string;
+
+  @ApiProperty({
+    type: 'integer',
+    example: 3,
+    description:
+      "Conflicts recorded in the caller's subtree in the last 30 days",
+  })
+  openConflicts: number;
+
+  @ApiProperty({
+    type: 'integer',
+    example: 25,
+    description: 'Largest page the API will serve',
+  })
+  maxBatch: number;
+
+  @ApiProperty({
+    example: 'v1',
+    description: 'Contract version the client should match',
+  })
+  contractVersion: string;
+}
+
+/** One row of a batch sync result (Phase 4.2). */
+export class BatchItemResultModel {
+  @ApiProperty({
+    type: 'integer',
+    example: 0,
+    description: 'Position in the request',
+  })
+  index: number;
+
+  @ApiProperty({ format: 'uuid', nullable: true })
+  clientUuid: string | null;
+
+  @ApiProperty({ example: true })
+  ok: boolean;
+
+  @ApiPropertyOptional({ format: 'uuid' })
+  id?: string;
+
+  @ApiPropertyOptional({ format: 'uuid' })
+  ownerOrgUnitId?: string;
+
+  @ApiPropertyOptional({ example: 'This unit is outside your scope.' })
+  error?: string;
+}
+
+export class SyncBatchResultModel {
+  @ApiProperty({ type: 'integer', example: 12 })
+  received: number;
+
+  @ApiProperty({ type: 'integer', example: 11 })
+  stored: number;
+
+  @ApiProperty({ type: 'integer', example: 1 })
+  failed: number;
+
+  @ApiProperty({ type: [BatchItemResultModel] })
+  results: BatchItemResultModel[];
+}
+
+// ------------------------------------------------------------------ privacy 4.3
+
+export class ConsentTextModel {
+  @ApiProperty({ example: '2026-12-v1' })
+  version: string;
+
+  @ApiProperty({
+    description:
+      'The exact wording the person agreed to; stored with every event',
+  })
+  text: string;
+}
+
+export class ConsentEventModel {
+  @ApiProperty({ format: 'uuid' })
+  id: string;
+
+  @ApiProperty({ enum: ['granted', 'withdrawn', 'reaffirmed'] })
+  action: string;
+
+  @ApiProperty({ example: '2026-12-v1' })
+  text_version: string;
+
+  @ApiProperty({ format: 'uuid', nullable: true })
+  actor_user_id: string | null;
+
+  @ApiProperty({ format: 'date-time' })
+  created_at: string;
+
+  @ApiPropertyOptional({ nullable: true })
+  note?: string | null;
+}
+
+export class ConsentModel {
+  @ApiProperty({ enum: ['converts', 'members'] })
+  entity: string;
+
+  @ApiProperty({ format: 'uuid' })
+  entityId: string;
+
+  @ApiProperty({ example: true })
+  granted: boolean;
+
+  @ApiProperty({ format: 'date-time', nullable: true })
+  timestamp: string | null;
+
+  @ApiProperty({ example: '2026-12-v1' })
+  textVersion: string;
+
+  @ApiProperty()
+  text: string;
+
+  @ApiProperty({ type: [ConsentEventModel] })
+  history: ConsentEventModel[];
+}
+
+export class PersonExportModel {
+  @ApiProperty({ enum: ['converts', 'members'] })
+  entity: string;
+
+  @ApiProperty({ format: 'date-time' })
+  exportedAt: string;
+
+  @ApiProperty({ example: '2026-12-v1' })
+  textVersion: string;
+
+  @ApiProperty({ type: 'object', additionalProperties: true })
+  person: Record<string, unknown>;
+
+  @ApiProperty({ type: [ConsentEventModel] })
+  consent: ConsentEventModel[];
+
+  @ApiProperty({ type: 'array', items: { type: 'object' } })
+  stageHistory: unknown[];
+
+  @ApiProperty({ type: 'array', items: { type: 'object' } })
+  followupTasks: unknown[];
+
+  @ApiProperty({ type: 'array', items: { type: 'object' } })
+  followupLogs: unknown[];
+
+  @ApiProperty({ nullable: true, type: 'object', additionalProperties: true })
+  memberRecord: unknown | null;
+
+  @ApiProperty({ type: 'array', items: { type: 'object' } })
+  erasureRequests: unknown[];
+}
+
+export class ErasureResultModel {
+  @ApiProperty({ example: true })
+  ok: boolean;
+
+  @ApiProperty({ format: 'uuid' })
+  requestId: string;
+
+  @ApiProperty({ enum: ['anonymised', 'deleted'], example: 'anonymised' })
+  method: string;
+
+  @ApiProperty({ type: [String], example: ['full_name', 'phone', 'address'] })
+  clearedFields: string[];
+}
+
+export class RetentionPolicyModel {
+  @ApiProperty({ example: 'converts' })
+  table_name: string;
+
+  @ApiProperty({ example: 2555 })
+  retain_days: number;
+
+  @ApiProperty({ example: true })
+  only_inactive: boolean;
+
+  @ApiProperty()
+  rationale: string;
+
+  @ApiProperty({ format: 'date-time' })
+  updated_at: string;
+}
+
+export class RetentionCandidateModel {
+  @ApiProperty({ example: 'otp_codes' })
+  table: string;
+
+  @ApiProperty({ example: 1 })
+  retainDays: number;
+
+  @ApiProperty({ example: 0 })
+  candidates: number;
+}
+
+/** Phase 4.4 — one server-side security setting, as Admin sees it. */
+export class SecuritySettingModel {
+  @ApiProperty({ example: 'lockout_threshold' })
+  key: string;
+
+  @ApiProperty({ example: '5' })
+  value: string;
+
+  @ApiProperty({ format: 'date-time' })
+  updatedAt: string;
+}
+
+export class SecurityProblemModel {
+  @ApiProperty({ example: 'JWT_SECRET' })
+  key: string;
+
+  @ApiProperty({ example: 'is not set' })
+  problem: string;
+
+  @ApiProperty({ example: true })
+  fatalInProduction: boolean;
+}
+
+export class SecuritySettingsModel {
+  @ApiProperty({ type: [SecuritySettingModel] })
+  settings: SecuritySettingModel[];
+
+  @ApiProperty({
+    description:
+      'Configuration problems found at boot (fatal ones stop production).',
+    type: [SecurityProblemModel],
+  })
+  problems: SecurityProblemModel[];
+}
+
+/** The outcome of an Admin unlocking an account. */
+export class UnlockResultModel {
+  @ApiProperty({ format: 'uuid' })
+  userId: string;
+
+  @ApiProperty({ example: true })
+  ok: boolean;
+
+  @ApiProperty({
+    description: 'Failed logins that were cleared by the unlock.',
+    example: 5,
+  })
+  clearedFailures: number;
 }

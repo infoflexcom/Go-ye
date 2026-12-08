@@ -22,6 +22,7 @@ class PendingWrite {
     required this.createdAt,
     this.attempts = 0,
     this.lastError,
+    this.nextAttemptAt,
   });
 
   /// Queue-local id (never sent to the server).
@@ -37,6 +38,11 @@ class PendingWrite {
   final int attempts;
   final String? lastError;
 
+  /// When to try this item again after a transport failure. Backoff is stored,
+  /// not recomputed from `attempts` at read time, so a restart resumes the same
+  /// schedule instead of hammering a server that was down a minute ago.
+  final DateTime? nextAttemptAt;
+
   Map<String, Object?> toJson() => <String, Object?>{
     'id': id,
     'entity': entity,
@@ -47,6 +53,7 @@ class PendingWrite {
     'createdAt': createdAt.toIso8601String(),
     'attempts': attempts,
     'lastError': lastError,
+    'nextAttemptAt': nextAttemptAt?.toIso8601String(),
   };
 
   factory PendingWrite.fromJson(Map<String, Object?> json) => PendingWrite(
@@ -59,9 +66,16 @@ class PendingWrite {
     createdAt: DateTime.parse(json['createdAt']! as String),
     attempts: (json['attempts'] as num?)?.toInt() ?? 0,
     lastError: json['lastError'] as String?,
+    nextAttemptAt: json['nextAttemptAt'] == null
+        ? null
+        : DateTime.tryParse(json['nextAttemptAt']! as String),
   );
 
-  PendingWrite copyWith({int? attempts, String? lastError}) => PendingWrite(
+  PendingWrite copyWith({
+    int? attempts,
+    String? lastError,
+    DateTime? nextAttemptAt,
+  }) => PendingWrite(
     id: id,
     entity: entity,
     method: method,
@@ -71,7 +85,12 @@ class PendingWrite {
     createdAt: createdAt,
     attempts: attempts ?? this.attempts,
     lastError: lastError ?? this.lastError,
+    nextAttemptAt: nextAttemptAt ?? this.nextAttemptAt,
   );
+
+  /// True while the backoff for this item has not elapsed.
+  bool isWaiting(DateTime now) =>
+      nextAttemptAt != null && nextAttemptAt!.isAfter(now);
 }
 
 /// The result of one push attempt, so the UI can say what is really happening.
@@ -82,6 +101,8 @@ class SyncOutcome {
     required this.failed,
     required this.pending,
     this.reason,
+    this.retryAfter,
+    this.waiting = 0,
   });
 
   final int pushed;
@@ -93,7 +114,18 @@ class SyncOutcome {
   /// Why the attempt stopped early (offline, auth, validation).
   final String? reason;
 
+  /// When the queue will try the head item again (null = nothing waiting).
+  final DateTime? retryAfter;
+
+  /// Items still inside their backoff window, i.e. not attempted this run.
+  final int waiting;
+
   bool get isSuccess => failed == 0;
+
+  /// True when some writes landed and some did not: the state a "partial sync"
+  /// banner has to describe, and the one that used to be indistinguishable from
+  /// a clean run because only the pushed count survived.
+  bool get isPartial => pushed > 0 && (pending > 0 || failed > 0);
 }
 
 /// Serialises [PendingWrite]s onto disk and replays them in order.
@@ -109,12 +141,32 @@ class SyncQueue {
     this._store, {
     required Future<void> Function(PendingWrite write) push,
     String queueKey = 'sync_queue',
+    this.now = DateTime.now,
+    List<Duration>? backoff,
   }) : _push = push,
-       _queueKey = queueKey;
+       _queueKey = queueKey,
+       _backoff = backoff ??
+           const <Duration>[
+             Duration(seconds: 30),
+             Duration(minutes: 2),
+             Duration(minutes: 10),
+             Duration(minutes: 30),
+           ];
 
   final LocalStore _store;
   final Future<void> Function(PendingWrite write) _push;
   final String _queueKey;
+
+  /// Injected so tests can advance the clock instead of sleeping.
+  final DateTime Function() now;
+
+  /// Retry ladder after a transport failure. The last value repeats: a device
+  /// that has been offline for a day should not be retrying every 30 seconds.
+  final List<Duration> _backoff;
+
+  /// Delay before attempt N+1. `clamp` returns num, hence the cast.
+  Duration backoffFor(int attempts) =>
+      _backoff[attempts.clamp(0, _backoff.length - 1).toInt()];
 
   final List<PendingWrite> _items = <PendingWrite>[];
   final StreamController<int> _pendingController =
@@ -184,6 +236,11 @@ class SyncQueue {
 
   /// Drains the queue. Safe to call repeatedly; a second concurrent call is a
   /// no-op, which matters because reconnect events can fire in bursts.
+  ///
+  /// Items inside their backoff window are skipped, not failed: a device that
+  /// has just lost signal must not mark every pending row as an error. When every
+  /// remaining item is waiting, the run reports `waiting` and stops, so the UI can
+  /// say "retrying in 2 minutes" instead of spinning.
   Future<SyncOutcome> flush() async {
     await load();
     if (_running) {
@@ -198,31 +255,49 @@ class SyncQueue {
     int pushed = 0;
     int failed = 0;
     String? reason;
+    DateTime? retryAfter;
+    int waiting = 0;
     try {
       // Sort is defensive: a restored queue could arrive out of order.
       _items.sort(
         (PendingWrite a, PendingWrite b) => a.createdAt.compareTo(b.createdAt),
       );
-      while (_items.isNotEmpty) {
-        final PendingWrite head = _items.first;
+      // Walk a copy: items may be removed while iterating, and skipping a
+      // backed-off item must not reorder the ones behind it.
+      for (final PendingWrite head in List<PendingWrite>.of(_items)) {
+        final DateTime clock = now();
+        if (head.isWaiting(clock)) {
+          waiting++;
+          retryAfter ??= head.nextAttemptAt;
+          continue;
+        }
         try {
           await _push(head);
-          _items.removeAt(0);
+          _items.remove(head);
           pushed++;
         } on PendingWriteRejected catch (e) {
-          _items.removeAt(0);
+          _items.remove(head);
           failed++;
           debugPrint(
             'sync: dropping rejected ${head.entity}/${head.clientUuid}: '
             '${e.message}',
           );
         } catch (e) {
-          // Transport or auth problem: keep the item and stop. Resuming later
-          // preserves the order the user created records in.
-          _items[0] = head.copyWith(
-            attempts: head.attempts + 1,
-            lastError: e.toString(),
-          );
+          // Transport or auth problem: keep the item, schedule the retry and
+          // stop. Resuming later preserves the order the user created records
+          // in, and the backoff stops a dead server being hammered.
+          final int attempts = head.attempts + 1;
+          final DateTime next = clock.add(backoffFor(attempts));
+          final int index = _items.indexOf(head);
+          if (index >= 0) {
+            _items[index] = head.copyWith(
+              attempts: attempts,
+              lastError: e.toString(),
+              nextAttemptAt: next,
+            );
+          }
+          waiting++;
+          retryAfter = next;
           reason = e.toString();
           break;
         }
@@ -237,6 +312,128 @@ class SyncQueue {
       failed: failed,
       pending: _items.length,
       reason: reason,
+      retryAfter: retryAfter,
+      waiting: waiting,
+    );
+  }
+
+  /// Drains the queue in batches of [batchSize], using [pushBatch] for groups of
+  /// more than one item (Phase 4.2).
+  ///
+  /// Only homogeneous runs are batched — the same entity, method and path, and
+  /// only inserts (a PATCH carries a per-row version and must not be merged with
+  /// anything). Anything else falls through to the single-item [flush] path, so
+  /// this optimises the bulk case without inventing a second set of semantics.
+  Future<SyncOutcome> flushBatched({
+    required Future<BatchPushOutcome> Function(List<PendingWrite> writes) pushBatch,
+    int batchSize = 50,
+  }) async {
+    await load();
+    if (_running) {
+      return SyncOutcome(
+        pushed: 0,
+        failed: 0,
+        pending: _items.length,
+        reason: 'already running',
+      );
+    }
+    _running = true;
+    int pushed = 0;
+    int failed = 0;
+    String? reason;
+    DateTime? retryAfter;
+    int waiting = 0;
+    try {
+      _items.sort(
+        (PendingWrite a, PendingWrite b) => a.createdAt.compareTo(b.createdAt),
+      );
+      while (_items.isNotEmpty) {
+        final DateTime clock = now();
+        final PendingWrite head = _items.first;
+        if (head.isWaiting(clock)) {
+          waiting = _items.length;
+          retryAfter = head.nextAttemptAt;
+          break;
+        }
+        final List<PendingWrite> group = _items
+            .takeWhile(
+              (PendingWrite w) =>
+                  w.entity == head.entity &&
+                  w.method == head.method &&
+                  w.path == head.path &&
+                  !w.isWaiting(clock),
+            )
+            .take(batchSize)
+            .toList();
+
+        if (group.length == 1 || head.method != 'POST') {
+          try {
+            await _push(head);
+            _items.remove(head);
+            pushed++;
+          } on PendingWriteRejected catch (e) {
+            _items.remove(head);
+            failed++;
+            debugPrint('sync: dropping rejected ${head.entity}/${head.clientUuid}: ${e.message}');
+          } catch (e) {
+            final int attempts = head.attempts + 1;
+            final DateTime next = clock.add(backoffFor(attempts));
+            _items[0] = head.copyWith(
+              attempts: attempts,
+              lastError: e.toString(),
+              nextAttemptAt: next,
+            );
+            waiting = _items.length;
+            retryAfter = next;
+            reason = e.toString();
+            break;
+          }
+          await _persist();
+          continue;
+        }
+
+        try {
+          final BatchPushOutcome result = await pushBatch(group);
+          for (final PendingWrite w in group) {
+            _items.remove(w);
+            if (result.stored.contains(w.clientUuid)) {
+              pushed++;
+            } else {
+              failed++;
+              debugPrint('sync: dropping ${w.entity}/${w.clientUuid}: ${result.errorFor(w.clientUuid)}');
+            }
+          }
+          await _persist();
+        } catch (e) {
+          // The batch failed as a whole (transport): keep every row, schedule
+          // one retry for the head and stop, exactly like the single path.
+          final int attempts = head.attempts + 1;
+          final DateTime next = clock.add(backoffFor(attempts));
+          final int index = _items.indexOf(head);
+          if (index >= 0) {
+            _items[index] = head.copyWith(
+              attempts: attempts,
+              lastError: e.toString(),
+              nextAttemptAt: next,
+            );
+          }
+          waiting = _items.length;
+          retryAfter = next;
+          reason = e.toString();
+          break;
+        }
+      }
+    } finally {
+      _running = false;
+      await _persist();
+    }
+    return SyncOutcome(
+      pushed: pushed,
+      failed: failed,
+      pending: _items.length,
+      reason: reason,
+      retryAfter: retryAfter,
+      waiting: waiting,
     );
   }
 
@@ -251,6 +448,17 @@ class SyncQueue {
   }
 }
 
+/// The outcome of one batch push, keyed by clientUuid.
+@immutable
+class BatchPushOutcome {
+  const BatchPushOutcome({required this.stored, this.errors = const <String, String>{}});
+
+  final Set<String> stored;
+  final Map<String, String> errors;
+
+  String errorFor(String clientUuid) => errors[clientUuid] ?? 'rejected';
+}
+
 /// Thrown by the push callback when the server permanently refuses a write.
 class PendingWriteRejected implements Exception {
   PendingWriteRejected(this.statusCode, this.message);
@@ -262,11 +470,28 @@ class PendingWriteRejected implements Exception {
 }
 
 /// Human-readable label for the sync chip.
+///
+/// Order matters: an unsaveable change is the only thing the user must act on,
+/// then "some landed, some did not" (the partial state that used to read as
+/// success), then a plain wait, and only then "all synced".
 String describeOutcome(SyncOutcome outcome) {
-  if (!outcome.isSuccess) {
+  if (outcome.failed > 0) {
     return '${outcome.failed} change(s) could not be saved';
   }
+  if (outcome.isPartial) {
+    return '${outcome.pushed} saved, ${outcome.pending} still waiting';
+  }
   if (outcome.pending > 0) {
+    final DateTime? retry = outcome.retryAfter;
+    if (retry != null) {
+      final int seconds = retry.difference(DateTime.now()).inSeconds;
+      if (seconds > 0) {
+        final String in = seconds >= 60
+            ? '${(seconds / 60).ceil()} min'
+            : '$seconds s';
+        return '${outcome.pending} waiting — retrying in $in';
+      }
+    }
     return '${outcome.pending} change(s) waiting to sync';
   }
   return 'All changes synced';

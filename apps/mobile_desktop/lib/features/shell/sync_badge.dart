@@ -30,7 +30,10 @@ class SyncBadge extends ConsumerWidget {
     } else if (pending > 0) {
       color = const Color(0xFFB26A00);
       icon = Icons.sync;
-      label = '$pending to sync';
+      // Mid-run the queue is often non-empty while it drains; saying "syncing"
+      // then is true, where "N to sync" reads like the run is stuck.
+      final bool running = last.isLoading;
+      label = running ? 'Syncing $pending…' : '$pending to sync';
     } else {
       color = GoYeColors.green;
       icon = Icons.cloud_done;
