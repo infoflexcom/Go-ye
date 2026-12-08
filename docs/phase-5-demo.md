@@ -73,6 +73,34 @@ fix is the `isSelf` row — shown first, counted in the total, not navigable.
 That bug is now a test that fails if it comes back, and it is the reason §4 of the
 pilot plan makes a human compare two printouts.
 
+The `isSelf` test itself was dead on arrival: it asserted things about "Country A"
+while running as an area leader whose unit was a parish, and no route existed for
+the country's children. The list was always empty, so everything after the first
+`expect` was unreachable — and it had never executed, because the suite was
+committed after the last green run. The helper now derives the session, the scope
+route and the drill-down routes from one `scopeUnitId`, so a test cannot disagree
+with itself about which unit it is testing.
+
+### 1.2 Two offline bugs the socket tests found
+
+`offline_sync_test.dart` runs a real `HttpServer` on a loopback port and refuses
+connections by closing it, rather than mocking a transport failure.
+
+- **A 401 deleted the record.** The push callback treated every 4xx except 408/429
+  as permanent and dropped the write. An expired session is the commonest failure in
+  a parish; that branch threw away work a soul-winner had already typed. Permanent is
+  now the explicit set `{400, 403, 404, 409, 422}`, in one predicate the test imports
+  instead of copying.
+- **A backed-off write was overtaken.** `flush()` skipped an item inside its retry
+  window and went on to the next, so a newer write could land first — reordering the
+  user's records on the server. A waiting item now stops the run, which is what a
+  retry schedule means.
+
+The test harness had its own version of the same problem: `baseUrl` read
+`HttpServer.port` lazily, and `port` throws once the server is closed, so "the phone
+is offline" crashed the harness instead of exercising the queue. The address is now
+captured when the socket binds.
+
 ---
 
 ## 2. The load test — the 2 s budget at 1M converts
@@ -212,19 +240,43 @@ All nine roles, all six languages. An overflow in Flutter is *painted*, not
 thrown, so the test installs an error handler that chains to the previous one and
 fails on `overflowed` — otherwise a truncated screen passes silently.
 
-**One real bug, found and fixed:** `windows/runner/main.cpp` asked for 1280×720
+**Two real bugs, found and fixed:** `windows/runner/main.cpp` asked for 1280×720
 logical pixels, and `Win32Window::Create` multiplies that by the DPI scale. At
 125% — a setting cheap laptops ship with — the window asked for 1600×900 on a
 1366×768 panel, and Windows put the bottom-right corner (sign-out, minimise,
 close) off-screen. It now fits the monitor's work area and centres itself.
 
-**Verified in CI only:** `android-lowend.yml` boots API 30 with `ram-size: 2048`,
-2 cores, animations off and "Don't keep activities" on.
+The first version of that fix did not compile. The runner builds with `/W4 /WX`, and
+the arithmetic mixed `double` with `Win32Window::Size`'s `unsigned int`: two C4018
+signed/unsigned comparisons and two C4244 double→unsigned conversions, each fatal.
+Fixing the types exposed two latent bugs in the same lines — `max_width - 20` wraps
+to ~4.29 billion on a monitor under 20 px wide, and a negative `double` cast to
+`unsigned` was evaluated *before* its `< 0` guard. Both now clamp instead.
+
+**The low-end layouts did not pass either, and the tag said they did.** The suite
+had never run: `flutter.yml` failed on every run between 5.1 and the end of the
+phase, six of them without naming a single test. Once the reporting was fixed, the
+real defect was a constant **159 px** overflow at 320 dp — two `SizedBox(width: 74)`
+cells plus a 16 px gap in the dashboard's drill-down row. It was in the dashboard,
+not the language row or the `NavigationBar`, both of which I guessed at first. The
+`NavigationBar` was replaced anyway (its 176 dp-per-destination minimum cannot fit a
+320 dp phone with five destinations), but that was a second bug, not the reported one.
+
+**Verified in CI:** `android-lowend.yml` boots API 30 with `ram-size: 2048`,
+2 cores, animations off and "Don't keep activities" on — **green on `004915b`**.
 `tools/android_lowend_check.sh` asserts the failures that profile produces: a
 RenderFlex overflow in logcat, any `E/flutter` line, a lowmemorykiller or OOM
 entry, the process being gone at the end, and a truncated label in the
 accessibility dump. It also verifies the emulator *has* the RAM it claims — a
 mis-sized profile would quietly turn the job into fiction.
+
+That job had failed for a reason worth recording: it passed `sdcard-size: 512` to
+`android-emulator-runner`, an input that does not exist (it is
+`sdcard-path-or-size`). The action rejected the arguments, no emulator booted, no
+app was installed — and the job's own OOM check then failed on its empty logcat,
+reporting "the system killed the app". The check also matched a bare
+`Killing <pid>:`, which ActivityManager logs for every routine stop; it now matches
+only this package, or an explicit low-memory message.
 
 ---
 
