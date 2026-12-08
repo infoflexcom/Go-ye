@@ -13,11 +13,30 @@ all seven CI workflows green, walkthrough in
 [`docs/phase-4-demo.md`](docs/phase-4-demo.md). Code signing stays deferred to
 Phase 6 (D-35).
 
-**Phase 5 — Testing & Pilot is complete** (tag `v0.4`): 5.1–5.7 delivered,
-walkthrough in [`docs/phase-5-demo.md`](docs/phase-5-demo.md), and the pilot
-documents a field team can run (`docs/PILOT_PLAN.md`,
-`docs/PILOT_FEEDBACK_TEMPLATE.md`, `docs/PILOT_REPORT_TEMPLATE.md`,
-`docs/INSTALL_ANDROID.md`).
+**Phase 5 — Testing & Pilot is complete** (tag `v0.4`, superseded by the fixes
+below): 5.1–5.7 delivered, walkthrough in
+[`docs/phase-5-demo.md`](docs/phase-5-demo.md), and the pilot documents a field
+team can run (`docs/PILOT_PLAN.md`, `docs/PILOT_FEEDBACK_TEMPLATE.md`,
+`docs/PILOT_REPORT_TEMPLATE.md`, `docs/INSTALL_ANDROID.md`).
+
+**Phase 5 post-tag hardening.** The tag was cut before the client suites had ever
+run anywhere. Making them run — and making CI say *why* when they did not — took
+longer than the phase itself and found four defects in the Phase 5 code, all of
+which the pilot would have hit in the field:
+
+| Defect | Consequence |
+|---|---|
+| `sync_providers.dart` classified every 4xx except 408/429 as permanent | a **401 deleted the user's queued record** — an expired session destroyed field work |
+| `SyncQueue.flush()` skipped a write inside its backoff window | newer writes **overtook** older ones, reordering the user's records on the server |
+| `DrilldownTable`'s `_cell()` had two hard-coded 74 px children | a constant **159 px overflow** at 320 dp — the low-end phone this phase exists for |
+| `offline_sync_test.dart`'s `baseUrl` read `HttpServer.port` lazily | reading it after `close()` threw, so "offline" tests crashed instead of exercising the queue |
+
+Three more were self-inflicted during this work and are recorded in
+`docs/DECISIONS.md` (D-45): a Gradle `productFlavors` block that made every
+`flutter build apk` require `--flavor`; `java.util.Properties()` written fully
+qualified in `.gradle.kts`, which Kotlin cannot resolve; and an
+`android-emulator-runner` input (`sdcard-size`) that does not exist, so the
+low-end job failed before booting a device and blamed its own fixture for an OOM.
 
 What Phase 5 could not prove is written down rather than glossed: the app and
 Windows builds, the Dart suites and the Android release are **CI-only** (no Dart
@@ -117,11 +136,27 @@ the app under test read different databases; and the generator emitted
 
 ## Failing tests
 
-None. `npm run test:unit` 71/71, the hierarchy suite 60/60 on real Postgres
-(3 suites), and every client workflow is green on `b4b2179`
-(API, OpenAPI + Dart client, Docker, Flutter analyze/test, Android debug,
-Android emulator sign-in, Windows release + sign-in gate). The iOS workflow
-remains an intentional stub: it cannot run without a macOS runner.
+None known — and that sentence has cost this project more time than any other.
+
+`flutter.yml` was **never green between 5.1 and the end of the phase**. Every run
+failed, and for six consecutive runs it failed *silently*: the step exit code said
+1 and the annotations said nothing, because a bare failing command under `set -e`
+aborted the per-file loop before it could annotate, and because the annotator was
+fed six files' JSON reports concatenated — `flutter test` restarts test ids at 1 in
+each process, so one file's failures overwrote another's names. The suite was
+finally green on `d015ed1`. The four defects it then exposed are listed under
+*Current phase* above.
+
+Evidence as of `d015ed1`:
+
+- `npm run test:cov -- --ci` — **304/304**, 17 suites, 90.4 / 76.82 / 90.9 / 91.65.
+- `flutter analyze --fatal-infos` + `flutter test` — **green** (run 48086073673).
+- API, OpenAPI + Dart client, Docker, Android debug, Android emulator sign-in —
+  green on the same commit.
+- `android-lowend` and `windows` — see *Known issues*; the Android input bug is
+  fixed and re-running, the Windows build failure is still undiagnosed because the
+  job-log endpoint is unreachable from this sandbox.
+- iOS remains an intentional stub: it cannot run without a macOS runner.
 
 ## Known issues / carried forward
 

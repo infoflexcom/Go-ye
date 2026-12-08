@@ -542,3 +542,47 @@ the queue, keep the DSN plumbing and the scrubber's tests.
 unreachable host, returns an event id and reports `flush() === true` while sending
 nothing. Both sides check the DSN's shape at boot and log the host they will post
 to, because the alternative is a pilot that believes it has crash reporting.
+
+## D-45 — Phase 5's tests were written, never run; the gate now has to speak
+
+**Context.** Tag `v0.4` was cut with `PROGRESS.md` stating "Failing tests: none".
+That was not a lie about a green suite — it was a claim nobody had checked. Between
+5.1 and the end of the phase, `flutter.yml` failed on every single run. Six of those
+runs failed *silently*: the step exited 1 with no annotation naming a file or a test,
+so the only guidance was "exit code 1".
+
+**Four independent reasons the report was mute**, each fixed:
+
+1. The per-file loop ran a bare command under `set -e`; the first red file aborted
+   the step before the `case` that annotates *which* file. → `cmd || rc=$?`.
+2. Annotations emitted inside `::group::` are not surfaced on the run summary. →
+   removed the grouping.
+3. `flutter test --reporter json` reports were concatenated across six files.
+   Test ids restart at 1 in each process, so one file's `testStart` name and message
+   overwrote another's: the annotator was accurate and its input was impossible.
+   → annotate and store each file's report separately.
+4. Long annotation messages are dropped whole rather than truncated. → messages are
+   capped, and the failing step prints the reason on its own run page as well.
+
+**What running the suite then found** (all four in Phase 5's own code, all fixed):
+a 401 that deleted a queued write; a backoff window that let newer writes overtake
+older ones; a 159 px constant overflow from two `SizedBox(width: 74)` children on the
+low-end phone this phase exists to serve; and a `baseUrl` helper that read
+`HttpServer.port` after `close()` and threw, so "offline" tests tested nothing.
+
+**Also self-inflicted, and worth the same honesty:** a `productFlavors` block that
+made every `flutter build apk` require `--flavor`; `java.util.Properties()` written
+fully qualified in `.gradle.kts`, which Kotlin cannot resolve; and
+`android-emulator-runner`'s `sdcard-size`, which is not an input — the low-end job
+failed before booting a device, then reported its own absent fixture as an OOM kill.
+
+**Decision.** A CI gate that fails without naming its cause is not a gate. Every
+workflow whose failure has been hard to read now prints its own reason: the Flutter
+loop annotates per file and dumps error JSON, the Windows build tees and annotates
+its last lines, and the low-end script narrows a check (`Killing <pid>:`) that fired
+on healthy runs. Where a log is unreachable, the run page carries the diagnosis.
+
+**Consequence for `PROGRESS.md`.** Evidence is dated and attributed to a commit,
+never to a tag: `v0.4` points at a commit on which the client suites never passed.
+The tag stays as the phase's scope marker; the green evidence is `d015ed1` onward,
+and the file says so.
