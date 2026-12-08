@@ -1,8 +1,36 @@
+/// Crash reporting for the app, without a vendor SDK.
+///
+/// Phase 5.3 asks for Sentry on every client. The conventional route is the
+/// `sentry_flutter` package, and it was not taken, for a reason that is about
+/// this project rather than about Sentry: the build sandbox cannot reach
+/// pub.dev, so adding a dependency with a native layer (CocoaPods, Gradle
+/// plugin, symbol upload) could not be compiled, and the last two phases each
+/// lost a day to a package that only failed in CI (D-18, D-43).
+///
+/// Sentry publishes the wire format, and it is small: one JSON envelope POSTed to
+/// `<dsn host>/api/<project id>/store/`. Reporting that way costs no dependency,
+/// keeps the app buildable everywhere it builds today, and — the part that
+/// actually matters for this pilot — lets the app **queue** a crash while offline
+/// and send it when the network returns. A crashed phone in a village is exactly
+/// the case where a crash report has to survive the trip.
+///
+/// What is reported: the exception, its stack, the app version, the platform and
+/// a device-free install id. Never a convert's name, phone number or decision
+/// date — [CrashReport.scrub] is applied to every payload, and there is a test
+/// that puts a name in and asserts it cannot come out.
+///
+/// What is NOT reported, and why: sessions. Sentry's crash-free-sessions figure
+/// is computed from session envelopes, which need the SDK's session lifecycle.
+/// Without it, the pilot's ≥99.5% target is measured from two places instead —
+/// uncaught Dart errors here, and Android vitals / TestFlight crash reports for
+/// native crashes (documented in docs/PILOT_PLAN.md). Saying that plainly is
+/// better than a green percentage nobody can trace.
+library;
+
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 import 'dart:math';
-import 'dart:ui' show PlatformDispatcher;
 
 import 'package:flutter/foundation.dart';
 
@@ -35,7 +63,6 @@ import 'local_store.dart';
 /// uncaught Dart errors here, and Android vitals / TestFlight crash reports for
 /// native crashes (documented in docs/PILOT_PLAN.md). Saying that plainly is
 /// better than a green percentage nobody can trace.
-library;
 
 /// Where a crash report is addressed. Parsed from a DSN so the same
 /// `SENTRY_DSN` environment variable configures the app and the API.

@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show FlutterExceptionHandler;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -63,7 +64,7 @@ void main() {
 
   Widget shell(SessionState session, GoYeLanguage language, double textScale) {
     return ProviderScope(
-      overrides: <Override>[
+      overrides: [
         sessionProvider.overrideWith(() => _SignedIn(session)),
         languageProvider.overrideWith(() => _LanguageFixed(language)),
         myDashboardProvider.overrideWith(
@@ -163,7 +164,8 @@ void main() {
       isNull,
       reason:
           'layout threw at ${size.width.toInt()}x${size.height.toInt()} '
-          '(${session.user.role}, ${language.apiCode}, ${scale}x text): $error',
+          '(${session.user?.role ?? 'signed-out'}, ${language.apiCode}, '
+          '${scale}x text): $error',
     );
 
     // A RenderFlex overflow is *painted*, not thrown, so takeException() is null
