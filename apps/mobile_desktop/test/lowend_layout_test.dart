@@ -4,7 +4,6 @@
 @Timeout(Duration(seconds: 30))
 library;
 
-import 'package:flutter/foundation.dart' show FlutterExceptionHandler;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -129,10 +128,6 @@ void main() {
     );
   }
 
-  /// Set by the error listener in [pumpAt]; an overflow arrives here rather than
-  /// through `tester.takeException()`.
-  FlutterErrorDetails? overflowReport;
-
   Future<void> pumpAt(
     WidgetTester tester, {
     required Size size,
@@ -140,23 +135,6 @@ void main() {
     GoYeLanguage language = GoYeLanguage.en,
     double scale = 1.0,
   }) async {
-    // An overflow does not throw: FlutterError.reportError receives it and the
-    // framework paints a bar. Capturing it here is what makes a truncated screen a
-    // test failure rather than something a human has to notice in a screenshot.
-    overflowReport = null;
-    final FlutterExceptionHandler? previous = FlutterError.onError;
-    FlutterError.onError = (FlutterErrorDetails details) {
-      if (details.exceptionAsString().contains('overflowed')) {
-        overflowReport ??= details;
-      } else {
-        // Chain to whatever was installed before (in a widget test, the binding's
-        // own handler, which is what `takeException` reads). Replacing it without
-        // chaining would swallow every other layout error instead of failing on it.
-        (previous ?? FlutterError.presentError)(details);
-      }
-    };
-    addTearDown(() => FlutterError.onError = previous);
-
     tester.view.physicalSize = size;
     tester.view.devicePixelRatio = 1.0;
     addTearDown(tester.view.resetPhysicalSize);
@@ -174,22 +152,23 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 100));
 
+    // A RenderFlex overflow does NOT throw — it calls FlutterError.reportError and
+    // paints a bar. The binding's handler records it, and `takeException()` hands
+    // it back, so this one assertion covers both "layout threw" and "layout
+    // truncated". (An earlier version replaced `FlutterError.onError` to catch it;
+    // that tripped the binding's assertion that a test overriding onError must
+    // restore it cleanly, and it was never needed — the recorded exception was
+    // already there.)
     final Object? error = tester.takeException();
     expect(
       error,
       isNull,
       reason:
-          'layout threw at ${size.width.toInt()}x${size.height.toInt()} '
+          'layout threw or overflowed at '
+          '${size.width.toInt()}x${size.height.toInt()} '
           '(${session.user?.role ?? 'signed-out'}, ${language.apiCode}, '
           '${scale}x text): $error',
     );
-
-    // A RenderFlex overflow is *painted*, not thrown, so takeException() is null
-    // even when the bar is on screen. Arming the error listener makes the
-    // framework's FlutterError.reportError (which an overflow goes through) fail
-    // the test — that is what makes this suite catch truncation rather than just
-    // crashes.
-    expect(overflowReport, isNull, reason: 'a RenderFlex overflowed');
   }
 
   group('every role lays out at every named device size', () {
