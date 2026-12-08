@@ -68,24 +68,31 @@ jobs:
           cat /tmp/analyze.log
 
       - name: Test
-        # A widget test that never settles hangs `flutter test` forever, and a hung
-        # job reports nothing: this workflow once sat on "Test" for 46 minutes with
-        # no failure and no log. `timeout` turns that into a diagnosable failure,
-        # and `--timeout` gives each test its own bound so one hung test cannot eat
-        # the budget of the rest.
+        # A hung test file must not take the job with it, and a single opaque
+        # "Test" step says nothing about WHICH file hung. Each file now gets its own
+        # bounded `flutter test` and its own annotation: a hang becomes a diagnosis
+        # instead of a silence.
         timeout-minutes: 25
         run: |
           status=0
-          flutter test --reporter json --timeout=90s > /tmp/test.json 2>/tmp/test.err || status=$?
-          # One annotation per failing test: the expanded reporter prints the
-          # exception block for the first failure only, which hides the reason
-          # for every other red test.
+          rm -f /tmp/test.json
+          for f in $(ls test/*_test.dart); do
+            echo "::group::flutter test $f"
+            # 300 s per FILE: the whole suite once finished in 96 s, so a file that
+            # needs longer than this is hanging, not slow.
+            if ! timeout 300 flutter test "$f" --reporter json --timeout=30s \
+                   > /tmp/t.json 2> /tmp/t.err; then
+              status=1
+              if [ ! -s /tmp/t.json ]; then
+                echo "::error title=flutter test $f::no report — the file hung or failed at load"
+                tail -c 1200 /tmp/t.err | tr '\n' ' '
+              fi
+            fi
+            cat /tmp/t.json >> /tmp/test.json 2>/dev/null || true
+            echo "::endgroup::"
+          done
           python3 ../../tools/flutter_test_failures.py /tmp/test.json
           if [ "$status" -ne 0 ]; then
-            echo "::error title=flutter test::the suite failed; see the per-test annotations above"
-            if [ ! -s /tmp/test.json ]; then
-              msg=$(head -c 1200 /tmp/test.err | tr '\n' ' ')
-              echo "::error title=flutter test (no report)::$msg"
-            fi
-            exit "$status"
+            echo "::error title=flutter test::at least one file failed; see the per-test annotations above"
+            exit 1
           fi
