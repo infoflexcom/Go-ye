@@ -308,6 +308,27 @@ jobs:
           if-no-files-found: error
           retention-days: 14
 
+      # Master Spec: "Bundle VC++ runtimes". Flutter's Windows engine links the
+      # MSVC runtime; a patched Windows 10/11 has it, a fresh image may not. The
+      # .iss installs redist\vc_redist.x64.exe only if it exists, so fetch it here
+      # (Microsoft's official redirect) and fail loudly when that fetch breaks
+      # rather than shipping an installer that needs the runtime it promised.
+      - name: Fetch the Visual C++ runtime for the installer
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path ../../installer/redist | Out-Null
+          $out = "../../installer/redist/vc_redist.x64.exe"
+          try {
+            Invoke-WebRequest -Uri "https://aka.ms/vs/17/release/vc_redist.x64.exe" `
+              -OutFile $out -MaximumRedirection 5 -UseBasicParsing
+          } catch {
+            Write-Host "::error title=vc_redist download failed::$($_.Exception.Message)"
+            exit 1
+          }
+          $size = (Get-Item $out).Length
+          Write-Host "vc_redist.x64.exe: $size bytes"
+          if ($size -lt 5MB) { throw "vc_redist.x64.exe is only $size bytes; not a runtime installer" }
+
       # Phase 4.6: the installer. Inno Setup is preinstalled on the Windows
       # runner image; `iscc` is called directly rather than through an action so
       # the version and output path are visible in the log.

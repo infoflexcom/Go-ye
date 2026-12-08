@@ -23,6 +23,10 @@ apps/mobile_desktop/build/
 apps/api/coverage/
 apps/api/dist/
 
+# The VC++ redistributable the Windows job downloads to bundle in the installer
+# (a ~25 MB Microsoft binary; the .iss installs it when present, skips it when not)
+installer/redist/
+
 # Python build artefacts (tools/)
 __pycache__/
 *.pyc

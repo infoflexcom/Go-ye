@@ -442,3 +442,18 @@ and the contract's nullable marker was being ignored.
 is decoded with a non-null cast. Any hand-written JSON fixture must mirror the
 OpenAPI `required` lists — a fixture that omits a required key fails as an opaque
 null cast far from the cause.
+
+## D-40 — The installer bundles the VC++ runtime; the portable zip does not
+
+The Windows job downloads Microsoft's `vc_redist.x64.exe` (official `aka.ms`
+redirect) into `installer/redist/` before Inno Setup runs, and the `.iss` runs it
+with `/install /quiet /norestart` during setup when the machine needs it.
+**Why:** Flutter's Windows engine links the MSVC runtime. A patched Windows 10/11
+has it; a fresh image may not, and without it `goye.exe` exits at launch with
+nothing a user can act on. The `.iss` already had the conditional — but only for a
+file a human had to put there by hand, which is not a build step.
+**Consequence:** `installer/redist/` is gitignored (a 25 MB Microsoft binary, not
+ours), a failed download fails the job rather than shipping an installer that
+implies a runtime it does not carry, and `check_installer.py` fails if the runtime
+is staged but never run — `deleteafterinstall` with no `[Run]` entry would fetch,
+ship and discard it.

@@ -110,6 +110,24 @@ def check_exe_name(text: str) -> None:
         problems.append(f"installer never names {exe} (the built executable)")
 
 
+def check_vc_runtime(text: str) -> None:
+    """If the installer stages the VC++ runtime, it must also run it.
+
+    `Source: ... Flags: deleteafterinstall` copies the redistributable into {tmp}
+    and deletes it at the end of the install — with no matching [Run] entry the
+    file is fetched, shipped and thrown away, and the installer silently does not
+    do the one thing it was added for.
+    """
+    workflow = WORKFLOW.read_text(encoding="utf-8")
+    if "vc_redist" not in text:
+        problems.append("installer no longer mentions the VC++ runtime")
+        return
+    if "vc_redist" not in workflow:
+        problems.append("workflow does not fetch vc_redist for the installer")
+    if 'Filename: "{tmp}\\vc_redist.x64.exe"' not in text:
+        problems.append("the VC++ runtime is staged but never run")
+
+
 def check_runner_version() -> None:
     """The exe's version resource must follow pubspec.yaml, not the template.
 
@@ -141,6 +159,7 @@ def main() -> int:
     check_version(text)
     check_exe_name(text)
     check_runner_version()
+    check_vc_runtime(text)
     if problems:
         print(f"{len(problems)} installer problem(s):")
         for p in problems:

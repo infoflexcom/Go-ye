@@ -15,6 +15,13 @@ Both contain the same program. The portable folder must stay together: `goye.exe
 cannot be moved out of it, because it loads `flutter_windows.dll` and the `data\`
 folder next to it.
 
+The installer also carries Microsoft's **Visual C++ runtime** (`vc_redist.x64.exe`)
+and installs it only when the machine does not already have a recent one. Flutter's
+Windows engine links it, and while a patched Windows 10/11 already has it, a fresh
+image may not — without it the app exits at launch with no useful message. The
+portable zip does not include the runtime (it would make "portable" a lie); on a
+machine missing it, run the redistributable first.
+
 ## If Windows shows "Windows protected your PC"
 
 A build that has not been code-signed produces this dialog. It is Windows
@@ -81,7 +88,9 @@ folder**, which opens Explorer with the file selected.
 
 ## What the pilot build does not do yet
 
-- **No auto-update.** Each new version is installed by hand. (Phase 6.)
+- **No auto-update.** Each new version is installed by hand, and the app does not
+  check on launch whether a newer one exists. (Phase 6; the Master Spec asks for
+  that check, and it waits for a release host to check *against*.)
 - **No printing** from the app; export to CSV and print from Excel. (Phase 6.)
 - **No code signature**, so SmartScreen warns once. (Phase 6.)
 - Windows on ARM runs the x64 build under emulation; the installer refuses ARM64
