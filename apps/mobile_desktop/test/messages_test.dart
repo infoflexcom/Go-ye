@@ -77,6 +77,8 @@ void main() {
     await tester.pumpAndSettle();
 
     expectText('Month 2026-12');
+    // Totals are summed across channels; the per-channel rows below use each
+    // channel's own cap, which is not the same number.
     expectText('137 of 7000 messages sent');
     expect(find.textContaining('2 message(s) refused'), findsOneWidget);
     // Per channel: used / cap, and the refusals per message kind.
@@ -129,7 +131,13 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expectText('No messages will be sent until the cap resets next month.');
+    // Both cards are empty: sms is at its cap and email allows nothing. Each
+    // says why — findsOneWidget would mean the reason is attached to the wrong
+    // card or missing from one of them.
+    expect(
+      find.text('No messages will be sent until the cap resets next month.'),
+      findsNWidgets(2),
+    );
   });
 
   testWidgets('the admin-only destination is offered to Admin and not to a parish', (

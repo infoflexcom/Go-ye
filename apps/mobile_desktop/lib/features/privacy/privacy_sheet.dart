@@ -54,7 +54,18 @@ class _PrivacySheetState extends ConsumerState<PrivacySheet> {
   /// paint.
   Strings get _t => ref.read(stringsProvider);
 
-  Future<void> _run(Future<String> Function() action) async {
+  /// Runs one privacy action and reports its outcome.
+  ///
+  /// The caller supplies [waitForDismissal]: a few actions open a dialog of
+  /// their own (the export shows the document, the confirmations ask first) and
+  /// the request's spinner must not sit under that dialog. It used to: `_busy`
+  /// stayed true until the dialog closed, so the indeterminate progress bar kept
+  /// animating and nothing in the app would ever settle — which is a bug in a
+  /// test harness and in a real desktop window alike.
+  Future<void> _run(
+    Future<String> Function() action, {
+    bool waitForDismissal = false,
+  }) async {
     setState(() {
       _busy = true;
       _error = null;
@@ -63,6 +74,7 @@ class _PrivacySheetState extends ConsumerState<PrivacySheet> {
     try {
       final String message = await action();
       if (mounted) setState(() => _result = message);
+      if (waitForDismissal) return;
     } on ApiException catch (e) {
       if (mounted) setState(() => _error = _t.errorText(e));
     } on Exception catch (e) {
@@ -81,6 +93,8 @@ class _PrivacySheetState extends ConsumerState<PrivacySheet> {
     // data leak this screen exists to prevent. The worker reads it out or copies
     // it deliberately.
     if (!mounted) return '';
+    // The work is done; from here on the dialog is what the user is looking at.
+    setState(() => _busy = false);
     await showDialog<void>(
       context: context,
       builder: (BuildContext context) => AlertDialog(
@@ -108,7 +122,7 @@ class _PrivacySheetState extends ConsumerState<PrivacySheet> {
       ),
     );
     return _t.get('exportReady');
-  });
+  }, waitForDismissal: true);
 
   Future<void> _withdraw() async {
     final Strings t = _t;
