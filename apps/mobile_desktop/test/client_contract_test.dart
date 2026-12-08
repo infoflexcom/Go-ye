@@ -17,6 +17,7 @@ void main() {
       'address': '12 Main St',
       'stage': 'New Convert',
       'status': 'active',
+      'version': 3,
       'owner_org_unit_id': 'unit-1',
       'assigned_parish_id': null,
       'assigned_followup_user_id': null,
@@ -32,6 +33,8 @@ void main() {
     expect(c.fullName, 'Ada Obi');
     expect(c.ownerOrgUnitId, 'unit-1');
     expect(c.consentGiven, isTrue);
+    // Phase 4.2's version is part of the contract; decoding must keep it.
+    expect(c.version, 3);
     expect(c.ownerUnitName, 'Grace Parish');
   });
 
@@ -41,6 +44,7 @@ void main() {
       'fullName': 'Ada Obi',
       'stage': 'New Convert',
       'status': 'active',
+      'version': 3,
       'ownerOrgUnitId': 'unit-1',
       'decisionDate': '2026-12-01T00:00:00.000Z',
       'consentGiven': true,
@@ -66,7 +70,9 @@ void main() {
       'org_unit_id': 'unit-1',
       'owner_unit_name': 'Grace Parish',
       'is_active': true,
+      'version': 2,
       'created_at': '2021-03-03T10:00:00.000Z',
+      'updated_at': '2021-03-03T10:00:00.000Z',
     });
     expect(m.fullName, 'Grace Adeyemi');
     expect(m.isActive, isTrue);

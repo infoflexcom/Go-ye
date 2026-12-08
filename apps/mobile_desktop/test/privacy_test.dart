@@ -85,8 +85,12 @@ Future<FakeTransport> pumpPrivacy(
     fakeApp(
       transport: transport,
       session: testSession(),
-      child: const Scaffold(
-        body: PrivacySheet(entity: 'converts', id: 'c1', name: 'Ada Obi'),
+      // The sheet is a modal in the real app; a Scaffold needs a MaterialApp
+      // ancestor for Directionality, which this test supplies itself.
+      child: const MaterialApp(
+        home: Scaffold(
+          body: PrivacySheet(entity: 'converts', id: 'c1', name: 'Ada Obi'),
+        ),
       ),
     ),
   );

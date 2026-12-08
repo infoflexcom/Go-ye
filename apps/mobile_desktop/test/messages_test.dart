@@ -69,7 +69,7 @@ void main() {
       fakeApp(
         transport: transport,
         session: testSession(role: 'ADMIN', unitId: null),
-        child: const MessagesScreen(),
+        child: const MaterialApp(home: MessagesScreen()),
       ),
     );
     await tester.pumpAndSettle();
@@ -96,7 +96,7 @@ void main() {
       fakeApp(
         transport: transport,
         session: testSession(role: 'ADMIN', unitId: null),
-        child: const MessagesScreen(),
+        child: const MaterialApp(home: MessagesScreen()),
       ),
     );
     await tester.pumpAndSettle();
@@ -122,7 +122,7 @@ void main() {
       fakeApp(
         transport: transport,
         session: testSession(role: 'ADMIN', unitId: null),
-        child: const MessagesScreen(),
+        child: const MaterialApp(home: MessagesScreen()),
       ),
     );
     await tester.pumpAndSettle();

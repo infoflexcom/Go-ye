@@ -127,6 +127,9 @@ Widget fakeApp({
         clipboard ?? MemoryClipboardWriter(),
       ),
     ],
+    // No MaterialApp here on purpose: most callers wrap their screen themselves,
+    // and a second one would shadow the first. A test that pumps a bare Scaffold
+    // has to provide it (see privacy_test.dart).
     child: child,
   );
 }
@@ -147,6 +150,9 @@ Map<String, Object?> convertJson({
   'address': '12 Main St',
   'stage': stage,
   'status': 'active',
+  // Phase 4.2 added `version`, and the OpenAPI contract marks it required: the
+  // generated model casts it to num, so a payload without it throws at decode.
+  'version': 1,
   'owner_org_unit_id': 'unit-parish',
   'assigned_parish_id': null,
   'assigned_followup_user_id': null,
@@ -185,5 +191,7 @@ Map<String, Object?> memberJson({
   'org_unit_id': 'unit-parish',
   'owner_unit_name': 'Grace Parish',
   'is_active': true,
+  'version': 1,
   'created_at': '2021-03-03T10:00:00.000Z',
+  'updated_at': '2021-03-03T10:00:00.000Z',
 };

@@ -56,14 +56,16 @@ void main() {
     test('placeholders are substituted, and unknown ones stay visible', () {
       const Strings strings = Strings(GoYeLanguage.en);
       final String filled = strings.get('messagesSentOf', <String, Object?>{
-        'sent': 12,
+        'used': 12,
         'cap': 50,
       });
       expect(filled, contains('12'));
       expect(filled, contains('50'));
       // A placeholder the caller forgot to fill must not vanish silently.
-      expect(strings.get('messagesSentOf', <String, Object?>{'sent': 1}),
-          contains('{cap}'));
+      expect(
+        strings.get('messagesSentOf', <String, Object?>{'used': 1}),
+        contains('{cap}'),
+      );
     });
 
     test('the short offline badge is a different string from the sentence', () {
