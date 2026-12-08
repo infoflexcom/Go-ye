@@ -70,32 +70,20 @@ class AppShell extends ConsumerWidget {
 
     return Scaffold(
       body: child,
-      bottomNavigationBar: NavigationBar(
+      bottomNavigationBar: _BottomBar(
         key: AppShell.bottomBarKey,
-        selectedIndex: barIndex < 0 ? 0 : barIndex,
-        onDestinationSelected: (int i) {
+        destinations: barDestinations,
+        overflow: overflow.isNotEmpty,
+        onOverflow: onOverflow,
+        index: barIndex < 0 ? 0 : barIndex,
+        strings: strings,
+        onSelected: (int i) {
           if (i < barDestinations.length) {
             context.go(barDestinations[i].path);
             return;
           }
           _showMore(context, overflow, strings);
         },
-        destinations: <NavigationDestination>[
-          for (final GoYeDestination d in barDestinations)
-            NavigationDestination(
-              icon: Icon(d.icon),
-              selectedIcon: Icon(d.selectedIcon),
-              label: d.label(strings),
-            ),
-          if (overflow.isNotEmpty)
-            NavigationDestination(
-              icon: Icon(
-                onOverflow ? Icons.more : Icons.more_horiz,
-              ),
-              selectedIcon: const Icon(Icons.more),
-              label: strings.get('more'),
-            ),
-        ],
       ),
     );
   }
@@ -254,6 +242,129 @@ class _Sidebar extends ConsumerWidget {
             ),
             _AccountBlock(session: session, strings: strings),
           ],
+        ),
+      ),
+    );
+  }
+}
+
+/// The phone bottom bar.
+///
+/// Replaces Material's `NavigationBar`, which enforces a hard **176 logical px
+/// minimum per destination** — with four primary destinations plus "More" that is
+/// 479 px of content, so it overflowed by 159 px on a 320 dp screen and 119 px on a
+/// 360 dp one. Those are not exotic widths: 360 dp is the commonest Android phone
+/// in Nigeria, and 320 dp is an iPhone SE. No label behaviour or padding tweak can
+/// fix a floor that is 176 px per item.
+///
+/// This bar is a `Row` of `Expanded` cells, so it always fits whatever width it is
+/// given. At ordinary text size it looks the same as before (icon over label). At
+/// 2x text the labels go away and the icons carry a tooltip — an icon the user can
+/// hit beats a label cut in half, and the destination is still named in the
+/// accessibility tree, so a screen reader is unaffected.
+class _BottomBar extends StatelessWidget {
+  const _BottomBar({
+    super.key,
+    required this.destinations,
+    required this.overflow,
+    required this.onOverflow,
+    required this.index,
+    required this.strings,
+    required this.onSelected,
+  });
+
+  final List<GoYeDestination> destinations;
+  final bool overflow;
+  final bool onOverflow;
+  final int index;
+  final Strings strings;
+  final ValueChanged<int> onSelected;
+
+  @override
+  Widget build(BuildContext context) {
+    final bool iconsOnly = textScaleOf(context) >= 1.6;
+    final int count = destinations.length + (overflow ? 1 : 0);
+    return Material(
+      color: GoYeColors.navyDark,
+      child: SafeArea(
+        top: false,
+        child: SizedBox(
+          height: iconsOnly ? 64 : 76,
+          child: Row(
+            children: <Widget>[
+              for (int i = 0; i < count; i++)
+                Expanded(
+                  child: _BottomBarItem(
+                    // `Expanded` is the whole fix: each cell takes an equal share
+                    // of whatever width exists, so there is no intrinsic minimum
+                    // left to overflow.
+                    icon: i < destinations.length
+                        ? (index == i
+                            ? destinations[i].selectedIcon
+                            : destinations[i].icon)
+                        : (onOverflow ? Icons.more : Icons.more_horiz),
+                    label: i < destinations.length
+                        ? destinations[i].label(strings)
+                        : strings.get('more'),
+                    selected: i == index || (i >= destinations.length && onOverflow),
+                    showLabel: !iconsOnly,
+                    onTap: () => onSelected(i),
+                  ),
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _BottomBarItem extends StatelessWidget {
+  const _BottomBarItem({
+    required this.icon,
+    required this.label,
+    required this.selected,
+    required this.showLabel,
+    required this.onTap,
+  });
+
+  final IconData icon;
+  final String label;
+  final bool selected;
+  final bool showLabel;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final Color tint =
+        selected ? GoYeColors.white : GoYeColors.white.withValues(alpha: 0.70);
+    return Semantics(
+      button: true,
+      selected: selected,
+      label: label,
+      child: InkWell(
+        onTap: onTap,
+        child: Tooltip(
+          message: label,
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            mainAxisSize: MainAxisSize.min,
+            children: <Widget>[
+              Icon(icon, color: tint, size: 24),
+              if (showLabel) ...<Widget>[
+                const SizedBox(height: 4),
+                // `softWrap: false` + ellipsis: even at 1x, a long label in a
+                // narrow cell must not push the column wider than its `Expanded`.
+                Text(
+                  label,
+                  maxLines: 1,
+                  softWrap: false,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(color: tint, fontSize: 12),
+                ),
+              ],
+            ],
+          ),
         ),
       ),
     );
