@@ -474,3 +474,37 @@ that forgets to set `JWT_SECRET` gets a long but well-known secret rather than a
 crash. That is a pilot trade, recorded here: Phase 6 must require `JWT_SECRET` from
 the deployment environment, and the readiness check should report which secret
 source is in use.
+
+## D-42 — The dashboard reads the roll-up, and the roll-up is widened rather than a new table
+
+Phase 5.2 measured a country dashboard at 4.4–8.2s against a 2s p95 budget, on the
+spec's 1,000,000 converts. Every figure was counted live, and the subtree is
+475,000 rows touched six times per load. The options were a materialised view per
+unit, an external cache (Redis), or the `unit_stats` table that has existed since
+Phase 2 and was already correct.
+
+**Decision:** `unit_stats`. Migrations 017/019 add the fields the screens need
+(new-this-week/month, baptised, contacted-in-24h, neglected) and `compute_unit_stats`
+computes them in the same pass that already built the totals. Reads become one
+indexed row per unit instead of six scans.
+
+**Why not a materialised view:** `REFRESH MATERIALIZED VIEW` is all-or-nothing and
+takes as long as the worst unit; the per-unit triggers that keep `unit_stats`
+current are what let a single registration update three rows in milliseconds.
+
+**Why not Redis:** it adds a deployment dependency and a second source of truth
+for the number a pilot's success criteria are measured on, to solve a problem the
+database already solved.
+
+**Consequence — staleness is now a design concern, not an accident.** The triggers
+keep the cache exact in normal traffic, but a bulk load that defers statistics, a
+restored backup or an interrupted refresh can leave it behind, and "leaders'
+totals match" is a pilot gate. So a read rebuilds its own unit when the row is
+over an hour old (`refreshIfStale`). The window is deliberately generous: one
+country takes 2.5–10s to recompute at 1M rows, so a short window would hand every
+leader a ten-second dashboard periodically — the bug the change removes.
+
+**Not taken on trust:** `phase3.e2e-spec.ts` compares each dashboard figure with
+raw SQL and still passes while reading the cache, `GET /stats/unit/:id/verify`
+remains a live-vs-cache probe, and `compute_unit_stats` is still one function so
+there is one definition of "total".

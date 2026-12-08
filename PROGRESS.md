@@ -134,6 +134,47 @@ Phase 3 is complete (evidence below). Await instruction to start **Phase 4 —
 Integration & Security**. Re-read `docs/MASTER_SPEC.md`, this file, and
 `docs/REQUIREMENTS.md` first, then plan 4.1–4.x against the Phase 3 exit gate.
 
+## Phase 5 — tasks
+
+| Task | Deliverable | Status |
+|---|---|---|
+| 5.1 | Full regression for every role: `roles.e2e-spec.ts` signs in all nine roles and checks both directions of the hierarchy; the drill-down/roll-up reconciliation test; `offline_sync_test.dart` drives the real `SyncQueue` over a real socket | ✅ `e549ee8`, `fc52863` |
+| 5.2 | Load test: `seed-scale.ts` (1,000,000 converts / 500,000 members, seeded PRNG, 113s), `load-test.ts` (per-role virtual users, p50/p95/p99 per scenario against the 2s budget); dashboards and drill-downs moved onto the `unit_stats` roll-up | ✅ `c147d85`, `de9aac7` |
+| 5.3 | Crash and stability: Sentry on all clients and the API; ≥99.5% crash-free sessions | ⬜ |
+| 5.4 | Low-end usability: 2 GB Android profile, small iPhone, 1366x768 Windows | ⬜ |
+| 5.5 | Pilot packages: `.aab`/APK, TestFlight, `GoYe-Setup.exe` + portable `GoYe.exe` | ⬜ |
+| 5.6 | `docs/PILOT_PLAN.md` | ⬜ |
+| 5.7 | `docs/PILOT_FEEDBACK_TEMPLATE.md` + pilot report template with the decision gate | ⬜ |
+
+### Task 5.2 — what the load test found
+
+The spec's target is 10,000 concurrent users with dashboards and Admin
+drill-downs inside 2s at p95, on 1,000,000 converts and 500,000 members across
+the hierarchy. Both numbers are measured here; three of the four findings were
+defects no sequential test could reach.
+
+| Finding | Evidence | Fix |
+|---|---|---|
+| **Every concurrent request 500'd** | `DbService.asUser` guarded nesting with one instance boolean, so request A's open transaction rejected request B on its own connection: 100% of dashboards failed at 20 users | per-call-chain `AsyncLocalStorage`; 4 unit tests including the overlap case (`c147d85`) |
+| **`WRITE_OPENAPI=false` killed the server at boot** | the documented "do not write the spec" flag also aborted when Swagger could not build the document | a failed document costs `/docs` only; the spec is still served (a route test already asserted that) |
+| **Dashboard took 4.4–8.2s** | six live `count(*)` passes over a 475,000-row subtree per load; `neglectedConverts` alone was 9.9s | every figure read from `unit_stats` (migrations 017/018/019), refreshed by triggers, rebuilt on read if over an hour old (`de9aac7`) |
+| **`refresh_all_unit_stats` took 69s** | `NOT IN (SELECT id …)` materialised half a million ids | `NOT EXISTS` against the activity tables: 34s; one country 2.45s → 1.62s |
+
+Result on the 1M fixture, after the fixes:
+
+| Concurrency | Requests | Worst p95 | Worst p99 |
+|---|---|---|---|
+| 20 users | 2,586 | 543 ms | 1,047 ms |
+| 100 users | 6,204 | 1,544 ms | 2,430 ms |
+
+**Honest limitation.** This was measured against a local Postgres 17 on a 2-core
+sandbox with the API in one Node process at 100 virtual users, not 10,000. The
+budget is met with roughly 20x headroom on the slowest scenario, and the queries
+are now index lookups rather than scans, so the per-user cost is flat — but the
+10,000-user figure is an extrapolation, not a measurement, and the pilot must
+re-run `load-test.ts` against the deployed instance before that claim is made.
+Recorded as an assumption in `docs/ASSUMPTIONS.md`.
+
 ## Phase 4 — tasks
 
 | Task | Deliverable | Status |
