@@ -213,6 +213,48 @@ vitals / TestFlight crash reports for native crashes — and `docs/PILOT_PLAN.md
 states the formula. Recording a green percentage with no traceable source would be
 worse than two honest ones.
 
+### Task 5.4 — the three named devices
+
+No emulator, no phone and no Windows machine exist in this sandbox, so this task
+was split by what can actually be established here:
+
+| Named device | What was verified | How |
+|---|---|---|
+| Windows laptop 1366x768 | layout, at every role and language | `test/lowend_layout_test.dart`, runs in the Flutter workflow |
+| small iPhone (320x568) | layout, including 2x text | same suite |
+| Android, 2 GB | layout at 360x640 | same suite; the *memory* half is CI-only |
+| Android, 2 GB | overflow, Dart errors, OOM, process death, cold start | `android-lowend.yml` + `tools/android_lowend_check.sh` |
+
+**1366x768 is the case that matters.** It is above the 900 px breakpoint, so the
+app renders its wide layout in only 768 px of height — the one combination a
+developer's 1440x900 window never tries. 1366x768 is still the most common laptop
+panel sold.
+
+**A Flutter overflow is not an exception.** It paints a yellow-black bar and calls
+`FlutterError.reportError`. A widget test that only reads `tester.takeException()`
+passes over a truncated screen, so the suite installs an error handler that chains
+to the previous one and fails on `overflowed`. The fixture uses six-digit totals, a
+long parish name and 100% rates for the same reason: `3` in a KPI tile proves
+nothing about `999,999`.
+
+**One real bug found and fixed:** `windows/runner/main.cpp` asked for 1280x720
+*logical* pixels and `Win32Window::Create` multiplies that by the DPI scale. At 125%
+— a setting cheap Windows laptops ship with — the window asked to be 1600x900 on a
+1366x768 panel, and Windows placed the bottom-right corner (sign-out, minimise,
+close) off-screen. It now fits the monitor's work area and centres itself.
+
+**A decision recorded rather than made:** release minification stays off. It would
+shrink the artifact for the target device, but R8 renames the symbols Phase 5.3
+uploads and there is no `mapping.txt` upload job yet — turning it on alone would
+trade a smaller download for unreadable crash reports. R8 and the mapping upload go
+in together in Phase 6.
+
+**Not verified here:** the Gradle `lowend` flavour has not been built, the C++
+change has not been compiled, and neither Dart suite has been run — there is no
+Dart SDK or Windows toolchain in this sandbox. All three are exercised by CI
+(`flutter.yml`, `windows.yml`, `android-lowend.yml`). Treating them as green would
+be the kind of claim this phase is meant to stop making.
+
 ## Phase 4 — tasks
 
 | Task | Deliverable | Status |
