@@ -36,15 +36,29 @@ Future<void> pushPendingWrite(Ref ref, PendingWrite write) async {
       ),
     );
   } on ApiException catch (e) {
-    final bool permanent = e.statusCode >= 400 &&
-        e.statusCode < 500 &&
-        e.statusCode != 408 &&
-        e.statusCode != 429;
-    if (permanent) {
+    if (isPermanentRejection(e.statusCode)) {
       throw PendingWriteRejected(e.statusCode, e.message);
     }
     rethrow;
   }
+}
+
+/// Whether a status means "this record will never be accepted", as opposed to
+/// "try again later".
+///
+/// Only the errors that say something is wrong with the *record* belong here:
+/// 400 malformed, 403 forbidden, 404 gone, 409 conflict, 422 invalid. Everything
+/// else must keep the write.
+///
+/// 401 is deliberately NOT permanent. It means the session expired — the
+/// commonest failure in the field — and dropping the row there would throw away
+/// work the user did on a phone with no signal, which is precisely the case the
+/// queue exists for. 408, 425 and 429 are retries by definition, and any 5xx is
+/// the server's problem. Phase 5.1 caught this: the test asserted a 401 keeps the
+/// row and the code dropped it.
+bool isPermanentRejection(int statusCode) {
+  const Set<int> permanent = <int>{400, 403, 404, 409, 422};
+  return permanent.contains(statusCode);
 }
 
 /// Bundles queued convert inserts into one `/converts/batch` request (4.2).

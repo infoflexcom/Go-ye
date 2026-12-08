@@ -77,6 +77,18 @@ void main() {
       // The drill-down table asks for the children of the scope the dashboard
       // reported, which is the caller's own unit unless Admin has no unit.
       'GET /dashboards/unit/$scopeUnitId/children': (ApiRequest _) => children,
+      // Tapping a child opens a drill-down for THAT unit, which fetches its own
+      // KPIs. Registering one per child means a test cannot point at a unit it
+      // forgot to route — the defect that made the isSelf test unreachable.
+      for (final Map<String, Object?> child in children)
+        'GET /dashboards/unit/${child['unitId']}': (ApiRequest _) =>
+            dashboardJson(
+              unitId: '${child['unitId']}',
+              level: '${child['level']}',
+              name: '${child['name']}',
+              directConverts: child['directConverts'] as int? ?? 0,
+              totalConverts: child['totalConverts'] as int? ?? 0,
+            ),
       if (scopeName != null)
         'GET /dashboards/unit/$scopeUnitId': (ApiRequest _) => dashboardJson(
           unitId: scopeUnitId,

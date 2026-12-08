@@ -4,6 +4,7 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:goye/data/local_store.dart';
+import 'package:goye/data/sync_providers.dart' show isPermanentRejection;
 import 'package:goye/data/sync_queue.dart';
 import 'package:goye_api/goye_api.dart';
 
@@ -168,11 +169,11 @@ void main() {
             ),
           );
         } on ApiException catch (e) {
-          final bool permanent = e.statusCode >= 400 &&
-              e.statusCode < 500 &&
-              e.statusCode != 408 &&
-              e.statusCode != 429;
-          if (permanent) {
+          // The app's own rule, imported rather than copied. The copy had drifted
+          // — it kept the old 4xx-minus-retries test, which called a 401 permanent
+          // and dropped the user's record — so this test was asserting the real
+          // behaviour and failing against its own duplicate.
+          if (isPermanentRejection(e.statusCode)) {
             throw PendingWriteRejected(e.statusCode, e.message);
           }
           rethrow;
@@ -215,7 +216,11 @@ void main() {
 
     final SyncOutcome offline = await queue.flush();
     expect(offline.pushed, 0);
-    expect(offline.failed, greaterThan(0));
+    // A refused connection is not a failed record: nothing was refused *by the
+    // server*, so the queue parks both writes and waits. `failed` counts writes
+    // the server rejected outright; `waiting` counts the ones it could not reach.
+    expect(offline.failed, 0);
+    expect(offline.waiting, greaterThan(0));
     expect(queue.pending, 2, reason: 'nothing may be lost while offline');
     expect(queue.items.first.lastError, isNotNull);
 
@@ -252,15 +257,18 @@ void main() {
     await store.open();
 
     await server.close(force: true);
-    final SyncQueue first = await liveQueue(store: store);
+    DateTime clock = DateTime(2026, 12, 7, 10);
+    final SyncQueue first = await liveQueue(store: store, now: () => clock);
     await enqueueConvert(first, uuid: 'idem-1', name: 'Chinedu Okafor');
     await first.flush();
     expect(first.pending, 1);
     first.dispose();
 
-    // A relaunch: new queue, same store, network back.
+    // A relaunch: new queue, same store, network back, and enough time later for
+    // the offline attempt's 30-second backoff to have expired.
+    clock = clock.add(const Duration(seconds: 31));
     await rebind();
-    final SyncQueue second = await liveQueue(store: store);
+    final SyncQueue second = await liveQueue(store: store, now: () => clock);
     expect(second.pending, 1);
     await second.flush();
 
@@ -363,15 +371,22 @@ void main() {
     await store.open();
     await server.close(force: true);
 
-    final SyncQueue first = await liveQueue(store: store);
+    // A clock both processes share, so the backoff the first one recorded is
+    // visible to the second. An app relaunch does not reset the retry schedule.
+    DateTime clock = DateTime(2026, 12, 7, 9);
+
+    final SyncQueue first = await liveQueue(store: store, now: () => clock);
     await enqueueConvert(first, uuid: 'crash-1', name: 'Before the crash');
     await first.flush();
     expect(first.pending, 1);
     first.dispose();
 
-    // A new process: new queue, same store, working network.
+    // A new process: new queue, same store, working network. The relaunch happens
+    // a little later than the failed attempt, which is all a real one needs — the
+    // 30-second rung has to expire or the restored write correctly waits.
+    clock = clock.add(const Duration(seconds: 31));
     await rebind();
-    final SyncQueue second = await liveQueue(store: store);
+    final SyncQueue second = await liveQueue(store: store, now: () => clock);
     expect(second.pending, 1, reason: 'the pending write must be restored');
 
     final SyncOutcome outcome = await second.flush();
