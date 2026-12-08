@@ -457,3 +457,20 @@ ours), a failed download fails the job rather than shipping an installer that
 implies a runtime it does not carry, and `check_installer.py` fails if the runtime
 is staged but never run — `deleteafterinstall` with no `[Run]` entry would fetch,
 ship and discard it.
+
+## D-41 — Compose supplies its own development secret; the production gate stays
+
+`docker-compose.yml` defaults `JWT_SECRET` to a 50-character
+`compose-only-development-secret-not-for-deployment` instead of the
+`dev-jwt-secret-change-me` constant that `src/common/security.ts` knows about.
+**Why:** the API image is a production build (`ENV NODE_ENV=production`) and
+correctly refuses to start on the development default. The alternative — letting
+compose set `NODE_ENV=development` — would have turned the security check off in
+the one place that runs the real image, which is the opposite of what a smoke test
+is for. Weakening the default check was never on the table: it is what stops a
+deployment with a copy-pasted secret from minting forgeable tokens.
+**Consequence:** the compose secret is obviously not a real one, and a deployment
+that forgets to set `JWT_SECRET` gets a long but well-known secret rather than a
+crash. That is a pilot trade, recorded here: Phase 6 must require `JWT_SECRET` from
+the deployment environment, and the readiness check should report which secret
+source is in use.

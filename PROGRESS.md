@@ -20,7 +20,7 @@ Code signing stays deferred to Phase 6 (D-35).
 | 1 | Requirements & Foundations | ✅ Complete (tag `v0.1`) |
 | 2 | System Design & Backend | ✅ Complete (tag `v0.2`) |
 | 3 | Core Modules (3.0 shell, 3.1 hierarchy mgmt, 3.2 converts, 3.3 members, 3.4 dashboards, 3.5 follow-up, 3.6 tracts) | ✅ Complete — backend, UI and the two client sign-in gates green in CI |
-| 4 | Integration & Security | 🟢 4.1–4.6 done — all seven workflows green (signing → Phase 6) |
+| 4 | Integration & Security | 🟢 4.1–4.6 done — eight workflows green (signing → Phase 6) |
 | 5 | Testing & Pilot (gate: pilot satisfactory? NO = back to Phase 3, YES = continue) | ⬜ Not started |
 | 6 | Deployment & Rollout | ⬜ Not started |
 | 7 | Training & Adoption | ⬜ Not started |
@@ -275,6 +275,19 @@ cannot tell a typo from a screen stuck on its error branch, so the tests now dum
 every visible `Text` on failure (`test/support/expect_text.dart`); and the
 dashboard export sheet overflowed by 9.5 px in an 800x600 window, which is the
 window a file-manager test runs in.
+
+### The Docker gate had never passed once
+
+`docker compose up` could not work, in any phase: the API image runs with
+`NODE_ENV=production`, and `assertConfiguration` refuses to start in production on
+`JWT_SECRET=dev-jwt-secret-change-me` — which is exactly the default compose
+supplied. The container exited before listening, so the health wait could only
+time out, and the job log lives behind a signed URL that expires, so all anyone
+could see was "step 4 failed". Reproduced by starting `dist/main.js` with the
+container's env and command; the fix is a 50-character compose-only development
+secret, and the failing step now emits the container's last log lines and
+`compose ps` as annotations. Confirmed locally: `{"status":"ok","database":"up",
+"schema":true}`.
 
 ### Known gaps still open
 
