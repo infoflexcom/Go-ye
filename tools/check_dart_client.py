@@ -280,6 +280,50 @@ def check_import_visibility() -> None:
                 )
 
 
+def check_array_element_types(models: str) -> None:
+    """A `List<T>` field must be decoded into that element type.
+
+    Phase 4.5 shipped `List<String> clearedFields` decoded as
+    `List<Map<String,dynamic>>` — the generator mapped every non-`$ref` array as if
+    it held objects. Only `dart analyze` caught it, in CI, after a full build.
+    """
+    for block in re.split(r"\n(?=class )", models):
+        m = re.match(r"class (\w+) \{", block)
+        if not m:
+            continue
+        cls = m.group(1)
+        # (field, type), not (type, field): the findall order is type-then-name,
+        # and swapping it made this check silently do nothing.
+        declared = {name: t for t, name in
+                    re.findall(r"^  final (List<[^>]+>) (\w+);", block, re.M)}
+        if not declared:
+            continue
+        body = block.split("factory ", 1)[-1].split("Map<String, dynamic> toJson", 1)[0]
+        for field, want in declared.items():
+            # The expression may wrap over lines, so match from `field:` to the
+            # end of its argument (a `),` or `,` at the same nesting level).
+            m2 = re.search(
+                rf"^\s*{field}:\s*(.+?)(?=^\s{{4,}}\w+: |^\s*\);|^\s*\),)",
+                body,
+                re.M | re.S,
+            )
+            if not m2:
+                continue
+            expr = " ".join(m2.group(1).split())
+            if want == "List<String>" and "cast<String>()" not in expr:
+                if not re.fullmatch(r"\[\]", expr):
+                    problems.append(
+                        f"{cls}.{field}: declared {want} but decoded as {expr[:70]}"
+                    )
+            if (
+                want == "List<Map<String, dynamic>>"
+                and "cast<String, dynamic>()" not in expr
+            ):
+                problems.append(
+                    f"{cls}.{field}: declared {want} but decoded as {expr[:70]}"
+                )
+
+
 def check_error_codes() -> None:
     """Every `error_<code>` the app's strings define must be a real API code.
 
@@ -418,6 +462,7 @@ def main() -> int:
 
     check_app(ops, models)
     check_error_codes()
+    check_array_element_types(models)
     check_import_visibility()
     check_test_payloads(models)
 

@@ -1583,7 +1583,7 @@ class ErasureResultModel {
       ok: json['ok'] as bool,
       requestId: (json['requestId'] ?? json['request_id']) as String,
       method: json['method'] as String,
-      clearedFields: ((json['clearedFields'] ?? json['cleared_fields']) as List<dynamic>).map((e) => (e as Map).cast<String, dynamic>()).toList(),
+      clearedFields: ((json['clearedFields'] ?? json['cleared_fields']) as List<dynamic>).cast<String>(),
     );
   }
 

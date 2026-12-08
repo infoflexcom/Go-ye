@@ -121,7 +121,16 @@ jobs:
       - name: Hierarchy suite + route completeness + coverage gate
         # The suite builds its own fixture; it needs an empty migrated schema,
         # not the demo seed. WRITE_OPENAPI=false keeps the container read-only.
-        run: npm run test:cov -- --ci --json --outputFile=coverage/test-report.json
+        #
+        # `test:cov` uses jest-coverage.json (this config collects coverage and
+        # enforces the thresholds). It used to be `npm run test:cov -- --config
+        # ./test/jest-hierarchy.json …`, which replaced the coverage config with
+        # one that does not collect coverage: every test passed, then jest exited
+        # 1 because `--outputFile=coverage/test-report.json` had no directory to
+        # write into. `--config` must not be reintroduced here.
+        run: |
+          mkdir -p coverage
+          npm run test:cov -- --ci --json --outputFile=coverage/test-report.json
 
       - name: Upload coverage
         if: always()

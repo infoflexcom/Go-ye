@@ -1,10 +1,18 @@
 {
-  "moduleFileExtensions": ["js", "json", "ts"],
+  "moduleFileExtensions": [
+    "js",
+    "json",
+    "ts"
+  ],
   "rootDir": "..",
   "testEnvironment": "node",
-  "testRegex": "test/hierarchy/.*\\.e2e-spec\\.ts$",
-  "transform": { "^.+\\.(t|j)s$": "ts-jest" },
-  "setupFiles": ["<rootDir>/test/hierarchy/setup-env.ts"],
+  "testRegex": "src/.*\\.spec\\.ts$|test/hierarchy/.*\\.e2e-spec\\.ts$",
+  "transform": {
+    "^.+\\.(t|j)s$": "ts-jest"
+  },
+  "setupFiles": [
+    "<rootDir>/test/hierarchy/setup-env.ts"
+  ],
   "collectCoverage": true,
   "coverageDirectory": "<rootDir>/coverage",
   "collectCoverageFrom": [
@@ -19,8 +27,17 @@
     "!src/main.ts",
     "!src/**/*.spec.ts"
   ],
-  "coverageReporters": ["text", "text-summary", "json-summary"],
+  "coverageReporters": [
+    "text",
+    "text-summary",
+    "json-summary"
+  ],
   "coverageThreshold": {
-    "global": { "statements": 80, "branches": 60, "functions": 70, "lines": 80 }
+    "global": {
+      "statements": 80,
+      "branches": 60,
+      "functions": 70,
+      "lines": 80
+    }
   }
 }

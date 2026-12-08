@@ -184,6 +184,14 @@ def from_json_expr(spec: dict, src: str, required: bool = False) -> str:
                 f"({src} as List<dynamic>)"
                 f".map((e) => {t}.fromJson(e as Map<String, dynamic>)).toList()"
             )
+        inner_type = inner.get("type")
+        if inner_type in ("string", "integer", "number", "boolean"):
+            # A scalar array (`string[]`) is a straight cast; mapping it as a Map
+            # produced `List<Map<String,dynamic>>` where `List<String>` was
+            # declared, which `dart analyze` rejected (CI, Phase 4.5).
+            scalar = {"string": "String", "integer": "int", "number": "double",
+                      "boolean": "bool"}[inner_type]
+            return f"({src} as List<dynamic>).cast<{scalar}>()"
         # Array of free-form objects (e.g. the CSV import's per-row errors).
         # The field is typed `List<Map<String, dynamic>>`, so the raw list has
         # to be converted — `dart analyze` rejects the bare cast.

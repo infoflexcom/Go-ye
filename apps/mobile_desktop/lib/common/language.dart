@@ -1,4 +1,4 @@
-import 'package:flutter/widgets.dart';
+import 'package:flutter/widgets.dart' show Locale;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:intl/intl.dart';
@@ -915,14 +915,6 @@ class Strings {
           GoYeLanguage.ig: 'Họrọ ngalaba onye a nọ.',
           GoYeLanguage.fr: 'Choisissez l’unité de ce converti.',
           GoYeLanguage.pcm: 'Choose the unit wey this convert belong to.',
-        },
-        'enterFullName': <GoYeLanguage, String>{
-          GoYeLanguage.en: 'Enter the person’s full name.',
-          GoYeLanguage.yo: 'Tẹ orúkọ kíkún ẹni náà.',
-          GoYeLanguage.ha: 'Shigar da cikakken sunan mutumin.',
-          GoYeLanguage.ig: 'Tinye aha zuru oke onye ahụ.',
-          GoYeLanguage.fr: 'Saisissez le nom complet de la personne.',
-          GoYeLanguage.pcm: 'Put the person full name.',
         },
         'consentAgreement': <GoYeLanguage, String>{
           GoYeLanguage.en:
@@ -3118,9 +3110,13 @@ class Strings {
   /// silently dropped, so a missing argument shows up in review instead of
   /// producing a sentence that reads almost right.
   String get(String key, [Map<String, Object?>? params]) {
-    final String raw = raw(key);
-    if (params == null || params.isEmpty || !raw.contains('{')) return raw;
-    String out = raw;
+    // Not `raw`: that is this class's method, and a local of the same name makes
+    // the call on the next line illegal.
+    final String template = raw(key);
+    if (params == null || params.isEmpty || !template.contains('{')) {
+      return template;
+    }
+    String out = template;
     params.forEach((String name, Object? value) {
       out = out.replaceAll('{$name}', '$value');
     });
@@ -3147,9 +3143,10 @@ class Strings {
   /// package's default data, and asking for them throws at runtime. The words on
   /// screen are ours either way; only the separators and the month names come
   /// from `Intl`, and a bare `en` month name is better than a crash.
-  String get _intlLocale => intlInitialised.contains(localeName)
-      ? localeName
-      : tag;
+  String get _intlLocale {
+    final String name = language.localeName;
+    return intlInitialised.contains(name) ? name : language.tag;
+  }
 
   /// Localised numbers and dates.
   ///
@@ -3231,14 +3228,4 @@ final Provider<Strings> stringsProvider = Provider<Strings>(
 /// Localised strings, e.g. `context.strings.get('signIn')`.
 extension GoYeLocalisation on BuildContext {
   Strings get strings => ProviderScope.containerOf(this).read(stringsProvider);
-}
-
-/// Localised strings, as a Riverpod extension.
-///
-/// [GoYeLocalisation] reads through `ProviderScope.containerOf` so it works
-/// inside builders and callbacks; this one subscribes, so a `widgets`-level
-/// helper that wants the *current* language can `ref.strings` and repaint when
-/// the switcher changes it.
-extension GoYeStringsRef on WidgetRef {
-  Strings get strings => watch(stringsProvider);
 }

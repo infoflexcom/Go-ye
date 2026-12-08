@@ -493,14 +493,15 @@ String describeOutcome(SyncOutcome outcome, {Strings? strings}) {
     if (retry != null) {
       final int seconds = retry.difference(DateTime.now()).inSeconds;
       if (seconds > 0) {
-        final String in = seconds >= 60
+        // Not `in`: that is a Dart keyword.
+        final String wait = seconds >= 60
             ? t.get('minutesShort', <String, Object?>{
                 'count': (seconds / 60).ceil(),
               })
             : t.get('secondsShort', <String, Object?>{'count': seconds});
         return t.get('syncWaitingRetry', <String, Object?>{
           'count': outcome.pending,
-          'in': in,
+          'in': wait,
         });
       }
     }

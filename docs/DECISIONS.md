@@ -382,3 +382,31 @@ server, which is Phase 6 work.
 `docs/INSTALL_WINDOWS.md` says exactly what to click. Updates are manual until
 Phase 6. The build is x64 only, and the installer refuses ARM64 rather than letting
 a successful install end in "this app cannot start".
+
+## D-36 — The coverage gate runs the unit specs as well as the e2e suites
+
+`test/jest-coverage.json` matches `src/**/*.spec.ts` and `test/hierarchy/*.e2e-spec.ts`
+together, and the CI step invokes it without `--config` overrides.
+**Why:** the gate was wired as `npm run test:cov -- --config ./test/jest-hierarchy.json`,
+and the `--config` won, replacing the coverage config with one that collects nothing.
+The result was a gate that could never pass *and* never measured what it claimed: the
+e2e suites drive HTTP, so services reached only from unit tests (the SMTP client, the
+error envelope) sat at 4–60% no matter how many specs were added for them. It looked
+like "coverage is low, write more tests"; it was "coverage is not looking at them".
+**Consequence:** one run now needs the database even for unit specs — the e2e suites
+migrate and seed — and it takes about 25 seconds. The alternative, two jobs, was
+rejected because a threshold that only applies to one half of the suite is a number
+nobody can act on.
+
+## D-37 — The SMTP reader owns its socket listener for the life of the session
+
+`ReplyReader` attaches `data`/`error`/`close` in its constructor and buffers replies
+until somebody awaits them, instead of attaching a listener per `next()` call.
+**Why:** the per-call listener loses a reply that arrives between two awaits. The
+greeting's reader is constructed *after* the greeting has been read, so on a fast
+server the EHLO reply lands on a socket with no reader, and the send stalls until
+the 15-second timeout. That is invisible on a slow server and permanent on a fast
+one, which is the worst kind of bug: it appears in production only.
+**Consequence:** the multi-line rule is explicit — `250-` continues, `250 ` or a bare
+`250` completes — and a `\\d{3} ?`-style prefix match is wrong because it also matches
+the continuation line and silently swallows the reply that ends it.

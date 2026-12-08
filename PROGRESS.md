@@ -236,6 +236,25 @@ the machine before it will install anything — for a pilot that trades a SmartS
 prompt for a certificate-distribution problem, so the installer is plain Inno Setup
 with the prompt documented and signing moved to Phase 6 (D-35).
 
+### What CI found that the sandbox could not
+
+The 4.5 push went red on six of eight workflows. None of it was a translation
+mistake; all of it was code that only a compiler can check:
+
+| Failure | Cause | Fix |
+|---|---|---|
+| `flutter analyze`: 9 errors in 2 files | `final String raw = raw(key)` shadowed the method it called; `'in'` is a Dart keyword and was used as a variable name; `_intlLocale` read `localeName`/`tag` off `Strings` instead of `Strings.language`; `enterFullName` was defined twice in the const map | renamed the local `template`, the variable `wait`, read through `language`, deleted the duplicate block |
+| Dart client: `List<Map>` assigned to `List<String>` | the generator mapped every non-`$ref` array as if it held objects, so `string[]` produced `List<Map<String,dynamic>>` | scalar element types get `.cast<T>()`; `check_dart_client.py` now fails on it (and the check itself had a `(type, field)` unpacking bug that made it silent until a mutation test proved it) |
+| API job: 95/95 tests pass, job fails | `npm run test:cov -- --config ./test/jest-hierarchy.json` replaced the coverage config with one that does not collect coverage, so jest could not create `coverage/test-report.json`. The coverage gate had never actually run | use the coverage config; it now runs unit **and** e2e specs (231 tests, 91%) |
+| Android build + emulator | compile failure inherited from the analyzer errors above | — |
+
+The coverage gate going green exposed a real bug that no test had covered: SMTP
+replies were read by attaching a listener *after* awaiting the previous reply, so a
+fast server's EHLO answer landed on a socket nobody was listening to and the send
+stalled for 15 seconds. The reader now owns its listener, skips `250-` continuation
+lines correctly (the old `\d{3} ?` check also swallowed the final `250 text` line),
+and 17 socket tests drive the whole conversation.
+
 ### Known gaps still open
 
 - SQLCipher, ARB localisation and OS Downloads integration are deferred (D-18/D-19/D-23).
