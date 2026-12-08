@@ -170,7 +170,11 @@ jobs:
           profile: pixel_2
           ram-size: 2048
           cores: 2
-          sdcard-size: 512
+          # The input is `sdcard-path-or-size`. `sdcard-size` is not an input of
+          # this action at all, and passing an unknown one fails the step before
+          # the emulator ever boots — the job then reports "the app was killed for
+          # OOM" when in fact no app was ever installed.
+          sdcard-path-or-size: 512M
           disable-animations: true
           emulator-boot-timeout: 900
           working-directory: apps/mobile_desktop

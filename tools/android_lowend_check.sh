@@ -139,8 +139,16 @@ fi
 
 # 3. Low-memory kills and OOM. This is the failure mode a 2 GB device has that a
 #    large one never shows: the process disappears rather than crashing.
-if grep -qiE 'lowmemorykiller|Out of memory|OutOfMemoryError|Killing [0-9]+:' "$LOGCAT" 2>/dev/null; then
-  grep -iE -m 5 'lowmemorykiller|Out of memory|OutOfMemoryError|Killing [0-9]+:' "$LOGCAT" >> "$TRACE" 2>&1
+#
+#    The patterns are deliberately narrow. An earlier version also matched a bare
+#    `Killing <pid>:`, which ActivityManager logs for every routine app it stops —
+#    including the app being replaced by the next install — so it reported OOM on a
+#    healthy run. A check that cries wolf is worse than no check: it teaches the
+#    reader to ignore the one line that matters.
+#    `$PKG` is interpolated, so the pattern is built in double quotes.
+OOM_PAT="lowmemorykiller|Out of memory|OutOfMemoryError|Killing [0-9]+: *${PKG//./\\.}(/| |$)|Killing [0-9]+:.*low memory"
+if grep -qiE "$OOM_PAT" "$LOGCAT" 2>/dev/null; then
+  grep -iE -m 5 "$OOM_PAT" "$LOGCAT" >> "$TRACE" 2>&1
   fail "the system killed the app or reported OOM — it does not fit in 2 GB"
 else
   pass "no OOM or low-memory kill"

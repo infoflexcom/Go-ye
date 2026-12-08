@@ -233,11 +233,20 @@ jobs:
           # GOYE_GATE_* is the shared test account, compiled into this gate
           # build only. The app signs in once at start-up, so the gate exercises
           # the real session path instead of clicking at screen coordinates.
+          # Tee to a file and annotate on failure. The job log endpoint is not
+          # always reachable, and a red step that says only "exit code 1" is not
+          # actionable — this step has to name its own reason.
           flutter build windows --release `
             --dart-define=GOYE_API_URL=http://127.0.0.1:3099 `
             --dart-define=GOYE_GATE_EMAIL=admin@goye.test `
-            --dart-define=GOYE_GATE_PASSWORD=GoYeAdminPass2026
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+            --dart-define=GOYE_GATE_PASSWORD=GoYeAdminPass2026 2>&1 |
+            Tee-Object -FilePath build-windows.log
+          if ($LASTEXITCODE -ne 0) {
+            $tail = (Get-Content build-windows.log -Tail 12) -join ' ~ '
+            $tail = $tail -replace '%', '%25' -replace "`r", '' -replace "`n", ' ~ '
+            Write-Host "::error title=flutter build windows::$tail"
+            exit $LASTEXITCODE
+          }
 
       - name: Verify executable and bundle layout
         shell: pwsh
