@@ -160,6 +160,11 @@ void main() {
     // restore it cleanly, and it was never needed — the recorded exception was
     // already there.)
     final Object? error = tester.takeException();
+    // When this fails, print the diagnostic that names the offending Row and its
+    // children. Without it the failure is a pixel count and a guess — which cost
+    // three CI runs before this line existed.
+    if (error != null) debugPrint('LAYOUT FAILURE at ${size.width}x${size.height} '
+        '${session.user?.role} ${language.apiCode} ${scale}x:\n$error');
     expect(
       error,
       isNull,
