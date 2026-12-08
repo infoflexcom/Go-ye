@@ -295,12 +295,15 @@ class _AccountBlock extends ConsumerWidget {
             ),
           ),
           const SizedBox(height: 10),
-          Row(
-            children: <Widget>[
-              const Icon(Icons.lock_outline, size: 16, color: Colors.white70),
-              const SizedBox(width: 6),
-              Expanded(
-                child: DropdownButtonHideUnderline(
+          // The row needs ~200 logical px at 1x just for the icon, the dropdown's
+          // chevron and the sign-out button; at 2x text the selected label alone
+          // can exceed what is left. When it cannot fit, the dropdown goes full
+          // width and the sign-out button moves to its own line — a layout that
+          // fits beats a layout that overflows by 159 px.
+          LayoutBuilder(
+            builder: (BuildContext context, BoxConstraints constraints) {
+              final bool stacked = constraints.maxWidth < 210 * textScaleOf(context);
+              final Widget languagePicker = DropdownButtonHideUnderline(
                   child: DropdownButton<GoYeLanguage>(
                     isDense: true,
                     dropdownColor: GoYeColors.navyDark,
@@ -338,17 +341,50 @@ class _AccountBlock extends ConsumerWidget {
                       }
                     },
                   ),
-                ),
-              ),
-              IconButton(
+                );
+              final Widget signOut = IconButton(
                 tooltip: strings.get('signOut'),
                 onPressed: () => ref.read(sessionProvider.notifier).signOut(),
                 icon: const Icon(Icons.logout, color: Colors.white70, size: 20),
-              ),
-            ],
+              );
+
+              if (stacked) {
+                return Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: <Widget>[
+                    Row(
+                      children: <Widget>[
+                        const Icon(Icons.lock_outline,
+                            size: 16, color: Colors.white70),
+                        const SizedBox(width: 6),
+                        Expanded(child: languagePicker),
+                      ],
+                    ),
+                    Align(alignment: Alignment.centerRight, child: signOut),
+                  ],
+                );
+              }
+              return Row(
+                children: <Widget>[
+                  const Icon(Icons.lock_outline,
+                      size: 16, color: Colors.white70),
+                  const SizedBox(width: 6),
+                  Expanded(child: languagePicker),
+                  signOut,
+                ],
+              );
+            },
           ),
         ],
       ),
     );
   }
 }
+
+/// The user's text scale, defaulting to 1 when there is no MediaQuery.
+///
+/// Layout code needs this to decide *structure*, not just size: a row that fits at
+/// 1x needs stacking at 2x, and asking the same question with the same answer is
+/// how a change to one screen stops being a bug on another.
+double textScaleOf(BuildContext context) =>
+    MediaQuery.maybeTextScalerOf(context)?.scale(1) ?? 1.0;
