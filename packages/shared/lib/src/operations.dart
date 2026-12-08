@@ -157,6 +157,28 @@ extension GoYeApi on ApiClient {
     );
   }
 
+  /// Replace an operator-issued password (clears mustChangePassword)
+  Future<ApiResponse<AuthResultModel>> authControllerChangePassword({
+    required ChangePasswordDto body,
+    String? bearerToken,
+  }) {
+    return call<AuthResultModel>((
+      String baseUrl,
+      Map<String, String> headers,
+    ) => ApiRequest(
+      method: 'POST',
+      url: '/auth/password/change',
+      baseUrl: baseUrl,
+      headers: headers,
+      query: null,
+      body: body.toJson(),
+      expectStatus: 200,
+    ),
+      bearerToken: bearerToken,
+      decode: (json) => AuthResultModel.fromJson(json as Map<String, dynamic>),
+    );
+  }
+
   /// Rotate a refresh token
   Future<ApiResponse<TokenPairModel>> authControllerRefresh({
     required RefreshDto body,

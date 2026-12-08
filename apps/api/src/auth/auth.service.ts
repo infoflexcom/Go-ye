@@ -33,6 +33,13 @@ export interface TokenPair {
 /** What login/verify hand back: tokens plus the profile the app renders. */
 export interface AuthResult extends TokenPair {
   user: SessionUser;
+  /**
+   * True when the account still has an operator-issued password (Phase 6.2).
+   * The client must route to the change-password screen and nothing else; the
+   * access token it holds is restricted to that one endpoint, so honouring the
+   * flag is a convenience, not the security boundary.
+   */
+  mustChangePassword: boolean;
 }
 
 export interface SessionUser {
@@ -42,6 +49,7 @@ export interface SessionUser {
   email: string | null;
   role: string;
   orgUnitId: string | null;
+  mustChangePassword?: boolean;
 }
 
 @Injectable()
@@ -159,8 +167,10 @@ export class AuthService {
         org_unit_id: string | null;
         password_hash: string | null;
         is_active: boolean;
+        must_change_password: boolean;
       }>(
-        'SELECT id, role, org_unit_id, password_hash, is_active FROM users WHERE lower(email) = lower($1)',
+        `SELECT id, role, org_unit_id, password_hash, is_active, must_change_password
+           FROM users WHERE lower(email) = lower($1)`,
         [email],
       );
       return res.rows[0];
@@ -239,17 +249,106 @@ export class AuthService {
         .catch(() => undefined);
     });
 
-    return this.buildAuthResult({
-      id: user.id,
-      role: user.role,
-      orgUnitId: user.org_unit_id,
+    return this.buildAuthResult(
+      {
+        id: user.id,
+        role: user.role,
+        orgUnitId: user.org_unit_id,
+      },
+      user.must_change_password,
+    );
+  }
+
+  // -------------------------------------------------- forced first change (6.2)
+  /**
+   * Sets a password the owner chose, clearing `must_change_password`.
+   *
+   * The current password is required even though the caller already holds a
+   * token: the token exists to prove the account was reachable, the password is
+   * what stops someone who merely found a browser left signed in from taking
+   * the account over. Fine to require here — the one caller is the person who
+   * just typed the bootstrap password.
+   */
+  async changePassword(
+    userId: string,
+    currentPassword: string,
+    newPassword: string,
+  ): Promise<{ changed: true; revokedOtherSessions: number }> {
+    const row = await this.db.asSystem(async (c) => {
+      const res = await c.query<{
+        password_hash: string | null;
+        is_active: boolean;
+      }>('SELECT password_hash, is_active FROM users WHERE id = $1', [userId]);
+      return res.rows[0];
     });
+    if (!row?.is_active || !row.password_hash) {
+      throw new UnauthorizedException({
+        code: 'invalid_credentials',
+        message: 'Invalid credentials.',
+      });
+    }
+
+    const ok = await bcrypt.compare(currentPassword, row.password_hash);
+    if (!ok) {
+      throw new UnauthorizedException({
+        code: 'invalid_credentials',
+        message: 'The current password is not correct.',
+      });
+    }
+    if (newPassword === currentPassword) {
+      throw new BadRequestException({
+        code: 'password_unchanged',
+        message: 'Choose a password different from the one you were given.',
+      });
+    }
+
+    const hash = await bcrypt.hash(newPassword, 10);
+    // One transaction: the password, the flag, and the revocation of every other
+    // session. A password rotation that leaves an old refresh token alive has
+    // rotated nothing where it matters — the device that was stolen stays in.
+    const revoked = await this.db.asSystemWrite(async (c) => {
+      await c.query(
+        `UPDATE users
+            SET password_hash = $2,
+                must_change_password = false,
+                password_changed_at = now(),
+                failed_logins = 0,
+                locked_until = NULL,
+                updated_at = now()
+          WHERE id = $1`,
+        [userId, hash],
+      );
+      const res = await c.query(
+        'UPDATE refresh_tokens SET revoked_at = now() WHERE user_id = $1 AND revoked_at IS NULL',
+        [userId],
+      );
+      await c
+        .query(
+          `INSERT INTO audit_logs (actor_user_id, action, entity, entity_id, details)
+           VALUES ($1, 'password_changed', 'users', $1, '{}'::jsonb)`,
+          [userId],
+        )
+        .catch(() => undefined);
+      return res.rowCount ?? 0;
+    });
+
+    return { changed: true, revokedOtherSessions: revoked };
   }
 
   // ---------------------------------------------------------------- tokens
-  async issueTokens(user: RequestUser): Promise<TokenPair> {
+  async issueTokens(
+    user: RequestUser,
+    mustChangePassword = false,
+  ): Promise<TokenPair> {
     const accessToken = await this.jwt.signAsync(
-      { sub: user.id, role: user.role, unitId: user.orgUnitId },
+      {
+        sub: user.id,
+        role: user.role,
+        unitId: user.orgUnitId,
+        // Signed, not a client hint: the guard refuses every other route while
+        // this is true (Phase 6.2).
+        pwd: mustChangePassword,
+      },
       {
         secret: process.env.JWT_SECRET ?? 'dev-jwt-secret-change-me',
         expiresIn: process.env.JWT_EXPIRES_IN ?? '15m',
@@ -320,17 +419,23 @@ export class AuthService {
   }
 
   /** Tokens plus the freshly-read profile, so the client needs no second call. */
-  private async buildAuthResult(user: RequestUser): Promise<AuthResult> {
-    const tokens = await this.issueTokens(user);
+  private async buildAuthResult(
+    user: RequestUser,
+    mustChangePassword = false,
+  ): Promise<AuthResult> {
+    const tokens = await this.issueTokens(user, mustChangePassword);
     const profile = await this.db.asUser(user.id, async (c) => {
       const res = await c.query<SessionUser>(
-        'SELECT id, name, phone, email, role, org_unit_id AS "orgUnitId" FROM users WHERE id = $1',
+        `SELECT id, name, phone, email, role, org_unit_id AS "orgUnitId",
+                must_change_password AS "mustChangePassword"
+           FROM users WHERE id = $1`,
         [user.id],
       );
       return res.rows[0];
     });
     return {
       ...tokens,
+      mustChangePassword,
       user: profile ?? {
         id: user.id,
         name: '',
@@ -338,8 +443,21 @@ export class AuthService {
         email: null,
         role: user.role,
         orgUnitId: user.orgUnitId ?? null,
+        mustChangePassword,
       },
     };
+  }
+
+  /** Re-issue a session after a password change, now unrestricted. */
+  async sessionAfterPasswordChange(userId: string): Promise<AuthResult> {
+    const user = await this.loadUser(userId);
+    if (!user) {
+      throw new UnauthorizedException({
+        code: 'session_expired',
+        message: 'Account is not active.',
+      });
+    }
+    return this.buildAuthResult(user, false);
   }
 
   // ---------------------------------------------------------------- helpers

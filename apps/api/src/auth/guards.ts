@@ -21,6 +21,17 @@ export const PUBLIC_KEY = 'isPublic';
 /** Opt a route out of the auth guard (health, login, docs). */
 export const Public = () => SetMetadata(PUBLIC_KEY, true);
 
+export const ALLOW_PASSWORD_CHANGE_KEY = 'allowPendingPasswordChange';
+/**
+ * Let a restricted session reach this route.
+ *
+ * Only the change-password endpoint and sign-out are marked. Everything else a
+ * pending-password token can touch would be a way to work around the forced
+ * change — reading the convert register is the data the rotation protects.
+ */
+export const AllowPendingPasswordChange = () =>
+  SetMetadata(ALLOW_PASSWORD_CHANGE_KEY, true);
+
 interface AuthedRequest extends Request {
   user?: RequestUser;
 }
@@ -54,13 +65,30 @@ export class JwtAuthGuard implements CanActivate {
       throw new UnauthorizedException('Missing bearer token.');
     }
 
-    let payload: { sub: string };
+    let payload: { sub: string; pwd?: boolean };
     try {
       payload = await this.jwt.verifyAsync(token, {
         secret: process.env.JWT_SECRET ?? 'dev-jwt-secret-change-me',
       });
     } catch {
       throw new UnauthorizedException('Invalid or expired token.');
+    }
+
+    // Phase 6.2: an operator-issued password may not be used to do anything but
+    // replace itself. The claim is signed, so a client cannot drop it, and the
+    // check is here rather than in each controller so a new route cannot forget.
+    if (payload.pwd) {
+      const allowed = this.reflector.getAllAndOverride<boolean>(
+        ALLOW_PASSWORD_CHANGE_KEY,
+        [context.getHandler(), context.getClass()],
+      );
+      if (!allowed) {
+        throw new ForbiddenException({
+          code: 'password_change_required',
+          message:
+            'This account must choose a new password before it can be used.',
+        });
+      }
     }
 
     const user = await this.auth.loadUser(payload.sub);

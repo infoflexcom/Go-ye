@@ -306,6 +306,15 @@ export class SessionUserModel {
 export class AuthResultModel extends TokenPairModel {
   @ApiProperty({ type: SessionUserModel })
   user: SessionUserModel;
+
+  @ApiProperty({
+    example: false,
+    description:
+      'True while the account still holds an operator-issued password. The app ' +
+      'must show the change-password screen and nothing else; the token itself is ' +
+      'restricted to POST /auth/password/change regardless.',
+  })
+  mustChangePassword: boolean;
 }
 
 export class OkModel {

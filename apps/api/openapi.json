@@ -237,6 +237,39 @@
         ]
       }
     },
+    "/auth/password/change": {
+      "post": {
+        "operationId": "AuthController_changePassword",
+        "summary": "Replace an operator-issued password (clears mustChangePassword)",
+        "description": "Phase 6.2 — the one thing a pending-password session may do.\n\nReturns a fresh, unrestricted session so the app can go straight to the\ndashboard without asking for the password it just set. Every other refresh\ntoken for the account was revoked by the change.",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChangePasswordDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthResultModel"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "auth"
+        ]
+      }
+    },
     "/auth/logout": {
       "post": {
         "operationId": "AuthController_logout",
@@ -2916,13 +2949,19 @@
           },
           "user": {
             "$ref": "#/components/schemas/SessionUserModel"
+          },
+          "mustChangePassword": {
+            "type": "boolean",
+            "example": false,
+            "description": "True while the account still holds an operator-issued password. The app must show the change-password screen and nothing else; the token itself is restricted to POST /auth/password/change regardless."
           }
         },
         "required": [
           "accessToken",
           "refreshToken",
           "expiresIn",
-          "user"
+          "user",
+          "mustChangePassword"
         ]
       },
       "PasswordLoginDto": {
@@ -2974,6 +3013,25 @@
           "accessToken",
           "refreshToken",
           "expiresIn"
+        ]
+      },
+      "ChangePasswordDto": {
+        "type": "object",
+        "properties": {
+          "currentPassword": {
+            "type": "string",
+            "description": "The password you were issued"
+          },
+          "newPassword": {
+            "type": "string",
+            "minLength": 12,
+            "description": "At least 12 characters, not a common password.",
+            "example": "the-green-palm-branch"
+          }
+        },
+        "required": [
+          "currentPassword",
+          "newPassword"
         ]
       },
       "OrgUnitModel": {

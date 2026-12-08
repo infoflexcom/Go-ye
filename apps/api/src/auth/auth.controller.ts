@@ -12,8 +12,17 @@ import {
   TokenPairModel,
 } from '../common/api-models';
 import { Throttle, ThrottlerGuard } from '@nestjs/throttler';
-import { IsEmail, IsString, Length, Matches, MinLength } from 'class-validator';
-import { Public } from './guards';
+import {
+  IsEmail,
+  IsString,
+  Length,
+  Matches,
+  MinLength,
+  ValidateIf,
+} from 'class-validator';
+import { AllowPendingPasswordChange, Public } from './guards';
+import { CurrentUser } from './guards';
+import { RequestUser } from '../db/db.service';
 import { AuthService } from './auth.service';
 
 /**
@@ -58,6 +67,47 @@ export class PasswordLoginDto {
   @IsString()
   @MinLength(1)
   password: string;
+}
+
+/**
+ * Password rules, stated once.
+ *
+ * 12 characters minimum and no character-class requirements: length is what
+ * resists guessing, and composition rules mostly produce `Password1!` and a
+ * sticky note. The blocklist covers the values an operator-placed password is
+ * most likely to be, so the forced change cannot be satisfied by re-entering
+ * the bootstrap password with a capital letter.
+ */
+const PASSWORD_MIN = 12;
+const COMMON_PASSWORDS = new Set([
+  'password1234',
+  'password12345',
+  'administrator',
+  'administrator1',
+  'goyeadmin2026',
+  'changeme1234',
+  'qwertyuiop12',
+  'letmein12345',
+]);
+
+export class ChangePasswordDto {
+  @ApiProperty({ description: 'The password you were issued' })
+  @IsString()
+  @MinLength(1)
+  currentPassword: string;
+
+  @ApiProperty({
+    minLength: PASSWORD_MIN,
+    description: `At least ${PASSWORD_MIN} characters, not a common password.`,
+    example: 'the-green-palm-branch',
+  })
+  @IsString()
+  @MinLength(PASSWORD_MIN)
+  @ValidateIf(
+    (o: ChangePasswordDto) =>
+      !COMMON_PASSWORDS.has(o.newPassword.toLowerCase()),
+  )
+  newPassword: string;
 }
 
 export class RefreshDto {
@@ -118,6 +168,34 @@ export class AuthController {
     return this.auth.refresh(dto.refreshToken);
   }
 
+  /**
+   * Phase 6.2 — the one thing a pending-password session may do.
+   *
+   * Returns a fresh, unrestricted session so the app can go straight to the
+   * dashboard without asking for the password it just set. Every other refresh
+   * token for the account was revoked by the change.
+   */
+  @AllowPendingPasswordChange()
+  @Post('password/change')
+  @HttpCode(200)
+  @Throttle({ default: { limit: LOGIN_PER_MINUTE, ttl: 60_000 } })
+  @ApiOperation({
+    summary: 'Replace an operator-issued password (clears mustChangePassword)',
+  })
+  @ApiOkResponse({ type: AuthResultModel })
+  async changePassword(
+    @CurrentUser() user: RequestUser,
+    @Body() dto: ChangePasswordDto,
+  ): Promise<AuthResultModel> {
+    await this.auth.changePassword(
+      user.id,
+      dto.currentPassword,
+      dto.newPassword,
+    );
+    return this.auth.sessionAfterPasswordChange(user.id);
+  }
+
+  @AllowPendingPasswordChange()
   @Public()
   @Post('logout')
   @HttpCode(204)

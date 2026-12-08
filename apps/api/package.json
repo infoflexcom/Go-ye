@@ -1,7 +1,7 @@
 {
   "name": "goye-api",
   "version": "0.1.0",
-  "description": "Go-Ye API (NestJS) — RCCG Soul-Winning & Follow-Up Portal",
+  "description": "Go-Ye API (NestJS) \u2014 RCCG Soul-Winning & Follow-Up Portal",
   "license": "UNLICENSED",
   "private": true,
   "scripts": {
@@ -21,7 +21,9 @@
     "db:seed": "tsx src/db/scripts/seed.ts",
     "openapi": "nest build && node dist/scripts/write-openapi.js",
     "test:unit": "jest src/unit",
-    "db:seed:scale": "tsx src/db/scripts/seed-scale.ts"
+    "db:seed:scale": "tsx src/db/scripts/seed-scale.ts",
+    "bootstrap:admin": "tsx src/db/scripts/bootstrap-admin.ts",
+    "db:import-org": "tsx src/db/scripts/import-org-structure.ts"
   },
   "dependencies": {
     "@nestjs/common": "^10.4.0",

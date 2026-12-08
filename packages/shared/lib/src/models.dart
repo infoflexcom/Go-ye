@@ -9,12 +9,14 @@ class AuthResultModel {
   final String refreshToken;
   final int expiresIn;
   final SessionUserModel user;
+  final bool mustChangePassword;
 
   const AuthResultModel({
     required this.accessToken,
     required this.refreshToken,
     required this.expiresIn,
     required this.user,
+    required this.mustChangePassword,
   });
 
   factory AuthResultModel.fromJson(Map<String, dynamic> json) {
@@ -23,6 +25,7 @@ class AuthResultModel {
       refreshToken: (json['refreshToken'] ?? json['refresh_token']) as String,
       expiresIn: ((json['expiresIn'] ?? json['expires_in']) as num).toInt(),
       user: SessionUserModel.fromJson(json['user'] as Map<String, dynamic>),
+      mustChangePassword: (json['mustChangePassword'] ?? json['must_change_password']) as bool,
     );
   }
 
@@ -32,6 +35,7 @@ class AuthResultModel {
     map['refreshToken'] = refreshToken;
     map['expiresIn'] = expiresIn;
     map['user'] = user.toJson();
+    map['mustChangePassword'] = mustChangePassword;
     return map;
   }
 
@@ -40,12 +44,14 @@ class AuthResultModel {
     String? refreshToken,
     int? expiresIn,
     SessionUserModel? user,
+    bool? mustChangePassword,
   }) {
     return AuthResultModel(
       accessToken: accessToken ?? this.accessToken,
       refreshToken: refreshToken ?? this.refreshToken,
       expiresIn: expiresIn ?? this.expiresIn,
       user: user ?? this.user,
+      mustChangePassword: mustChangePassword ?? this.mustChangePassword,
     );
   }
 
@@ -208,6 +214,46 @@ class CallerModel {
   static List<CallerModel> listFromJson(dynamic json) =>
       (json as List<dynamic>? ?? const <dynamic>[])
           .map((e) => CallerModel.fromJson(e as Map<String, dynamic>))
+          .toList();
+}
+
+/// `ChangePasswordDto` from the OpenAPI schema.
+class ChangePasswordDto {
+  final String currentPassword;
+  final String newPassword;
+
+  const ChangePasswordDto({
+    required this.currentPassword,
+    required this.newPassword,
+  });
+
+  factory ChangePasswordDto.fromJson(Map<String, dynamic> json) {
+    return ChangePasswordDto(
+      currentPassword: (json['currentPassword'] ?? json['current_password']) as String,
+      newPassword: (json['newPassword'] ?? json['new_password']) as String,
+    );
+  }
+
+  Map<String, dynamic> toJson() {
+    final map = <String, dynamic>{};
+    map['currentPassword'] = currentPassword;
+    map['newPassword'] = newPassword;
+    return map;
+  }
+
+  ChangePasswordDto copyWith({
+    String? currentPassword,
+    String? newPassword,
+  }) {
+    return ChangePasswordDto(
+      currentPassword: currentPassword ?? this.currentPassword,
+      newPassword: newPassword ?? this.newPassword,
+    );
+  }
+
+  static List<ChangePasswordDto> listFromJson(dynamic json) =>
+      (json as List<dynamic>? ?? const <dynamic>[])
+          .map((e) => ChangePasswordDto.fromJson(e as Map<String, dynamic>))
           .toList();
 }
 
