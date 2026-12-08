@@ -79,9 +79,13 @@ jobs:
             echo "--- flutter test $f"
             # 300 s per FILE: the whole suite once finished in 96 s, so a file that
             # needs longer is hanging, not slow.
+            # `|| rc=$?` and not a bare call: the step runs under `set -e`, so a
+            # bare failing command aborts the whole loop at the first red file —
+            # before the `case` below can emit the annotation that says WHICH file.
+            # That is why three runs reported nothing but "exit code 1".
+            rc=0
             timeout 300 flutter test "$f" --reporter json --timeout=30s \
-              > /tmp/t.json 2> /tmp/t.err
-            rc=$?
+              > /tmp/t.json 2> /tmp/t.err || rc=$?
             case "$rc" in
               0) ;;   # green
               124) echo "::error title=flutter test $f::TIMED OUT after 300 s — this file hangs, it is not slow"
