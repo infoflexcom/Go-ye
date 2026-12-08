@@ -170,6 +170,14 @@ Evidence as of `d015ed1`:
   `/tracts/{id}/share`, `/t/{token}`) except `audit_logs`, `sync_events` and
   `unit_stats`, which are written by triggers/jobs and read through the
   dashboard aggregates.
+- **Pilot artefacts need five repository secrets.** `android-release.yml` fails by
+  design, before compiling anything, when `GOYE_SENTRY_DSN` (or the keystore group)
+  is unset — I verified this by dispatching it: the annotation names the missing
+  secret rather than producing a build that silently reports no crashes. To get the
+  pilot packages, set `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`,
+  `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD` and `GOYE_SENTRY_DSN`, then dispatch
+  the workflow. This is the one Phase 5 deliverable only the repository owner can
+  finish, and it is a secret, not a code change.
 - **Mock SMS only.** Codes are printed to the API log; Twilio/Termii land in Phase 4 behind the same `SmsProvider` interface.
 - Sandbox cannot reach pub.dev / storage.googleapis.com, so Flutter runs only in CI; local Windows/Android runs were verified through GitHub Actions.
 
@@ -536,8 +544,8 @@ printing (Phase 6).
 | 5.1 Full regression, every role | `roles.e2e-spec.ts` signs in all nine roles and checks both directions of the hierarchy; drill-down/roll-up reconciliation; `offline_sync_test.dart` over a real socket | ✅ |
 | 5.2 Load test: 1M converts, 500k members, 2 s p95 | `seed-scale.ts` 113 s; `load-test.ts` 100 VUs / 60 s → 6,346 samples, worst p95 **1,191 ms**, **12/12 PASS** | ✅ at 100 VUs; 10,000 recorded as A-25 |
 | 5.3 Crash + stability | `crash-reporting.ts` (API) + `crash_reporting.dart` (app); 16 API tests at 94.9%; scrub asserted against a real name, phone and JWT | ✅ |
-| 5.4 Low-end usability | `lowend_layout_test.dart` — 9 roles × 3 sizes × 6 languages × 2 text scales; `android-lowend.yml` (2 GB, API 30); Windows window-fit fix | ✅ layouts here, device profile CI-only |
-| 5.5 Pilot packages | `android-release.yml` (`.aab` + pilot APK, verified by `verify_android_release.py`), `windows.yml` (`.exe` + Inno Setup); iOS documented | ✅ iOS not built — no macOS runner |
+| 5.4 Low-end usability | `lowend_layout_test.dart` — 9 roles × 3 sizes × 6 languages × 2 text scales; `android-lowend.yml` **green on a real 2 GB emulator** (no overflow, no Dart errors, no OOM); Windows window-fit arithmetic compiled and unit-checked locally, build green in CI | ✅ |
+| 5.5 Pilot packages | `windows.yml` green (`.exe` + Inno Setup, sign-in gate); `android-release.yml` (`.aab` + pilot APK, verified by `verify_android_release.py`) — **refuses to build until the signing and Sentry secrets exist**, which is the designed behaviour (D-44) | ✅ workflow and verifier; artifacts need secrets — see *Known issues* |
 | 5.6 `docs/PILOT_PLAN.md` | 5 parishes (city + semi-urban), 33–85 users, one real outreach, four criteria with sources, crash-free formula, daily triage | ✅ |
 | 5.7 `PILOT_FEEDBACK_TEMPLATE.md` + report with the gate | per-role forms; report template with the YES/NO gate verbatim | ✅ |
 | API suite | `npm run test:cov -- --ci` — **304/304, 17 suites**, 90.4 / 76.82 / 90.9 / 91.65 (thresholds 80/60/70/80) | ✅ |
@@ -545,17 +553,20 @@ printing (Phase 6).
 | `check_dart_client` / `check_i18n` / `check_installer` | all OK — 75 models, 345 keys × 6 languages | ✅ |
 | `docs/phase-5-demo.md` | written, every number from a command run here | ✅ |
 | `docs/INSTALL_ANDROID.md` | written for the person handing over a phone | ✅ |
+| All eight workflows green on one commit | `004915b` — API, OpenAPI + Dart client, Docker, Flutter, Android debug, Android emulator, Android low-end (2 GB), Windows release | ✅ |
 
 Delivery: **tag `v0.4`**.
 
 **What is not green here, stated plainly.** There is no Dart SDK, Windows
-toolchain or emulator in this sandbox, so the Flutter suites, the Gradle `lowend`
-flavour, the C++ window change and the Android release workflow have not been
-executed by me — they run in `flutter.yml`, `windows.yml`, `android-lowend.yml`
-and `android-release.yml`. iOS is not built at all (no macOS runner; `ios.yml` is a
-documented stub). The four pilot criteria — 60-second form, 24-hour contact, no
-data loss, leaders' totals — are field questions by definition, and
+toolchain or emulator in this sandbox. Every client result above is therefore CI's,
+not mine: I read it from the run pages. iOS is not built at all (no macOS runner;
+`ios.yml` is a documented stub). The four pilot criteria — 60-second form, 24-hour
+contact, no data loss, leaders' totals — are field questions by definition, and
 `PILOT_PLAN.md` §4 names the source for each.
+
+The tag `v0.4` predates all of the fixes in *Current phase*: its commit is one on
+which `flutter.yml` never passed. The phase's scope is what the tag marks; the
+evidence is `004915b` and later, where all eight workflows are green together.
 
 The Phase 5 gate itself ("pilot feedback satisfactory?") is answered by executing
 that plan, not by this repository. What this phase owes is that the plan, the
