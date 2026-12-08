@@ -62,22 +62,29 @@ void main() {
     List<Map<String, Object?>> children = const <Map<String, Object?>>[],
     Map<String, Object? Function(ApiRequest)> extra =
         const <String, Object? Function(ApiRequest)>{},
+    /// The unit the dashboard reports as its scope. Defaults to the parish the
+    /// test session lives in; a test about a particular unit must say so, because
+    /// the drill-down requests children for *that* unit.
+    String scopeUnitId = 'unit-parish',
+    /// Overrides the name/level the scope dashboard reports. Null keeps the
+    /// default fixture, which is what every test that does not care wants.
+    String? scopeName,
+    String scopeLevel = 'area',
   }) async {
     final FakeTransport transport = FakeTransport(<String, Object? Function(ApiRequest)>{
       'GET /dashboards/me': (ApiRequest _) => dashboardJson(),
       'GET /dashboards/children': (ApiRequest _) => children,
-      'GET /dashboards/unit/unit-parish': (ApiRequest _) => dashboardJson(),
       // The drill-down table asks for the children of the scope the dashboard
       // reported, which is the caller's own unit unless Admin has no unit.
-      'GET /dashboards/unit/unit-parish/children': (ApiRequest _) => children,
-      'GET /dashboards/unit/unit-area/children': (ApiRequest _) => children,
-      'GET /dashboards/unit/unit-area': (ApiRequest _) => dashboardJson(
-        unitId: 'unit-area',
-        level: 'area',
-        name: 'Ikeja Area',
-        directConverts: 2,
-        totalConverts: 30,
-      ),
+      'GET /dashboards/unit/$scopeUnitId/children': (ApiRequest _) => children,
+      if (scopeName != null)
+        'GET /dashboards/unit/$scopeUnitId': (ApiRequest _) => dashboardJson(
+          unitId: scopeUnitId,
+          level: scopeLevel,
+          name: scopeName,
+          directConverts: 1,
+          totalConverts: 14,
+        ),
       ...extra,
     });
     await tester.pumpWidget(
@@ -85,7 +92,7 @@ void main() {
         transport: transport,
         session: testSession(
           role: role,
-          unitId: role == 'ADMIN' ? null : 'unit-parish',
+          unitId: role == 'ADMIN' ? null : scopeUnitId,
           path: role == 'ADMIN' ? null : 'ng.lag.ikeja.zone1.area1.parish1',
         ),
         child: const MaterialApp(home: DashboardScreen()),
@@ -182,8 +189,19 @@ void main() {
     // child. The API now sends one `isSelf` row; it must be shown (or the
     // numbers still look short) but must not be counted as a level below or be
     // tappable — the unit you are on is not below you.
+    //
+    // The drill-down asks for the children of the scope the dashboard reports, so
+    // this test has to run as a leader of THAT unit and register its route. It
+    // previously used the default role (AREA_LEADER/unit-parish) while asserting
+    // about Country A, whose route was never registered — the children list was
+    // always empty, so the assertions below could never have passed. It had never
+    // been executed: the suite it lives in was committed after the last green run.
     await pumpDashboard(
       tester,
+      role: 'COUNTRY_LEADER',
+      scopeUnitId: 'unit-country',
+      scopeName: 'Country A',
+      scopeLevel: 'country',
       children: <Map<String, Object?>>[
         <String, Object?>{
           'unitId': 'unit-country',

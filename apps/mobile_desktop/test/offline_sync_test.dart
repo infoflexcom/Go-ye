@@ -59,10 +59,24 @@ void main() {
     }());
   }
 
+  /// The address the transport should reach, updated whenever the server rebinds.
+  ///
+  /// Deliberately NOT computed from `server` at request time: a test simulates the
+  /// network going away by closing the server, and `HttpServer.port` throws
+  /// `StateError` once closed — so reading it lazily turned "the network is down"
+  /// into "the harness crashed". Capturing the address at bind time keeps the dead
+  /// port reachable-but-refused, which is what an offline phone actually sees.
+  late String baseUrl;
+
+  void _bindUrl() {
+    baseUrl = 'http://${server.address.address}:${server.port}';
+  }
+
   setUp(() async {
     received = <Recorded>[];
     respond = (Recorded _) {};
     server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+    _bindUrl();
     listen(server);
   });
 
@@ -74,8 +88,16 @@ void main() {
   /// then hangs with no output and no failure, which is what happened in CI before
   /// this was added.
   Future<void> rebind() async {
-    await server.close(force: true);
+    // Close first (a leaked listener keeps the test isolate alive), then bind and
+    // record the new address. Closing an already-closed server is what a test that
+    // simulated an outage did on purpose, so it is not an error here.
+    try {
+      await server.close(force: true);
+    } on StateError {
+      // already closed by the test — that is the scenario
+    }
     server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+    _bindUrl();
     listen(server);
   }
 
@@ -106,12 +128,7 @@ void main() {
     }
   });
 
-  /// Read at request time, not captured: several tests rebind `server` to a new
-  /// port to simulate the network coming back, and the queue must follow it.
-  // A local function, not a getter: Dart does not allow `get` declarations inside
-  // a function body, so `String get baseUrl => …` here parsed as a variable named
-  // `get` and cascaded into four syntax errors further down.
-  String baseUrl() => 'http://${server.address.address}:${server.port}';
+
 
   /// A queue wired to the real transport, exactly as the app wires it.
   Future<SyncQueue> liveQueue({
@@ -140,7 +157,7 @@ void main() {
             ApiRequest(
               method: write.method,
               url: write.path,
-              baseUrl: baseUrl(),
+              baseUrl: baseUrl,
               headers: <String, String>{
                 'accept': 'application/json',
                 'content-type': 'application/json',
