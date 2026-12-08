@@ -11,7 +11,10 @@ spent ten minutes compiling. This catches, on every push:
   2. an `OutputDir` the workflow does not upload;
   3. a version placeholder that no longer matches the `#define` defaults;
   4. files the installer claims to install which `flutter build windows` does not
-     produce (the exe name in particular).
+     produce (the exe name in particular);
+  5. version metadata: the runner's CMakeLists must take the version from
+     pubspec.yaml, because otherwise the exe says 1.0.0 while the installer and
+     Add/Remove Programs say 0.3.0 (Phase 4.6).
 
 The one thing it cannot check is how Inno expands `{app}` / `{tmp}` — those are
 installer-time constants and are asserted in the Windows job instead.
@@ -107,6 +110,27 @@ def check_exe_name(text: str) -> None:
         problems.append(f"installer never names {exe} (the built executable)")
 
 
+def check_runner_version() -> None:
+    """The exe's version resource must follow pubspec.yaml, not the template.
+
+    `flutter build window` only defines FLUTTER_VERSION when --build-name is
+    passed, so the stock runner compiled a 1.0.0 resource into a 0.3.0 build.
+    windows/runner/CMakeLists.txt now reads the version out of pubspec.yaml; this
+    asserts that wiring is still there.
+    """
+    cmake = ROOT / "apps" / "mobile_desktop" / "windows" / "runner" / "CMakeLists.txt"
+    text = cmake.read_text(encoding="utf-8")
+    if "pubspec.yaml" not in text:
+        problems.append("runner CMakeLists.txt no longer reads the version from pubspec.yaml")
+    for part in ("FLUTTER_VERSION_MAJOR", "FLUTTER_VERSION_MINOR",
+                 "FLUTTER_VERSION_PATCH", "FLUTTER_VERSION_BUILD"):
+        if f"set({part}" not in text:
+            problems.append(f"runner CMakeLists.txt does not set {part}")
+    rc = ROOT / "apps" / "mobile_desktop" / "windows" / "runner" / "Runner.rc"
+    if "VERSION_AS_STRING" not in rc.read_text(encoding="utf-8"):
+        problems.append("Runner.rc no longer uses VERSION_AS_STRING")
+
+
 def main() -> int:
     if not ISS.exists():
         print(f"{ISS} not found", file=sys.stderr)
@@ -116,6 +140,7 @@ def main() -> int:
     check_output(text)
     check_version(text)
     check_exe_name(text)
+    check_runner_version()
     if problems:
         print(f"{len(problems)} installer problem(s):")
         for p in problems:

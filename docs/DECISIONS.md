@@ -410,3 +410,35 @@ one, which is the worst kind of bug: it appears in production only.
 **Consequence:** the multi-line rule is explicit — `250-` continues, `250 ` or a bare
 `250` completes — and a `\\d{3} ?`-style prefix match is wrong because it also matches
 the continuation line and silently swallows the reply that ends it.
+
+## D-38 — The runner's version resource comes from pubspec.yaml, not a build flag
+
+`apps/mobile_desktop/windows/runner/CMakeLists.txt` reads `version:` out of
+`pubspec.yaml` when CMake is configured and defines `FLUTTER_VERSION*` from it;
+`--build-name/--build-number` still win if a caller passes them.
+**Why:** the stock runner only sets those macros when `flutter build` is given
+`--build-name`, and the Windows job passes only `--dart-define`s. The result was
+an installed `goye.exe` whose Properties said 1.0.0, next to an Add/Remove
+Programs entry that said 0.3.0 — and a support call that starts with "which
+version are you on?" gets a wrong answer. Threading the version through the
+workflow would have fixed today's build only; reading the one file that already
+holds the version fixes every local build too.
+**Consequence:** `tools/check_installer.py` asserts the wiring on every push, so a
+regression to the 1.0.0 template fails in seconds rather than after a Windows
+build. The exe version is `major.minor.patch` and the build number becomes the
+fourth field, because a Windows file version is four numbers.
+
+## D-39 — A nullable field is decoded through one helper, not three
+
+`tools/gen_dart_client.py` decides nullability once (`is_nullable`) and uses it for
+the field type, the constructor and the `fromJson` expression.
+**Why:** `@ApiProperty({ nullable: true })` on a required property (the privacy
+export's `memberRecord`, null for a convert with no member record) was honoured in
+the type but not in the decoder, so `fromJson` cast `null` to
+`Map<String, dynamic>` and threw. The test that found it failed with "type 'Null'
+is not a subtype of Map", which reads like a bad fixture; the fixture was right
+and the contract's nullable marker was being ignored.
+**Consequence:** `tools/check_dart_client.py` fails when a field declared nullable
+is decoded with a non-null cast. Any hand-written JSON fixture must mirror the
+OpenAPI `required` lists — a fixture that omits a required key fails as an opaque
+null cast far from the cause.
