@@ -285,14 +285,19 @@ void main() {
     // refused, but the record is perfectly valid and must be kept until the
     // user signs in again.
     respond = (Recorded _) => throw const _StatusOnly(401);
-    final SyncQueue queue = await liveQueue();
+    DateTime clock = DateTime(2026, 12, 7, 11);
+    final SyncQueue queue = await liveQueue(now: () => clock);
     await enqueueConvert(queue, uuid: 'auth-1');
 
     await queue.flush();
     expect(queue.pending, 1, reason: 'a 401 must not discard user work');
     expect(queue.items.single.lastError, isNotNull);
 
-    // Signed in again: the same write goes through.
+    // Signed in again, a little later: the same write goes through. Time has to
+    // move because the 401 parks the row behind the first backoff rung, which is
+    // the correct behaviour — a token that has not been renewed yet will not be
+    // renewed 300 ms later either.
+    clock = clock.add(const Duration(seconds: 31));
     respond = (Recorded _) {};
     final SyncOutcome second = await queue.flush();
     expect(second.pending, 0);
