@@ -27,13 +27,6 @@ void main() {
   /// How the fake API should answer the next request.
   late FutureOr<void> Function(Recorded request) respond;
 
-  setUp(() async {
-    received = <Recorded>[];
-    respond = (Recorded _) {};
-    server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
-    listen(server);
-  });
-
   /// Serves whatever server is current. Restarted after a rebind, so a test that
   /// "brings the network back" on a new port still gets its requests answered.
   void listen(HttpServer target) {
@@ -66,6 +59,13 @@ void main() {
     }());
   }
 
+  setUp(() async {
+    received = <Recorded>[];
+    respond = (Recorded _) {};
+    server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+    listen(server);
+  });
+
   /// Rebinds on a fresh port, which is how a test says "the network is back".
   Future<void> rebind() async {
     server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
@@ -78,7 +78,10 @@ void main() {
 
   /// Read at request time, not captured: several tests rebind `server` to a new
   /// port to simulate the network coming back, and the queue must follow it.
-  String get baseUrl => 'http://${server.address.address}:${server.port}';
+  // A local function, not a getter: Dart does not allow `get` declarations inside
+  // a function body, so `String get baseUrl => …` here parsed as a variable named
+  // `get` and cascaded into four syntax errors further down.
+  String baseUrl() => 'http://${server.address.address}:${server.port}';
 
   /// A queue wired to the real transport, exactly as the app wires it.
   Future<SyncQueue> liveQueue({
@@ -106,7 +109,7 @@ void main() {
             ApiRequest(
               method: write.method,
               url: write.path,
-              baseUrl: baseUrl,
+              baseUrl: baseUrl(),
               headers: <String, String>{
                 'accept': 'application/json',
                 'content-type': 'application/json',
