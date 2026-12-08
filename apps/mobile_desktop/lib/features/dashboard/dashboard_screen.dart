@@ -329,8 +329,18 @@ class DrilldownTable extends ConsumerWidget {
           style: const TextStyle(color: GoYeColors.red),
         ),
       ),
-      data: (List<UnitTotal> rows) {
-        if (rows.isEmpty) return const SizedBox.shrink();
+      data: (List<UnitTotal> allRows) {
+        if (allRows.isEmpty) return const SizedBox.shrink();
+        // The API adds one row for the unit being drilled into when that unit
+        // registered records itself. It is not a child: counting it as one made
+        // the "total" line double-count, and letting it be tapped opened the
+        // same unit again. Split it out and show it as what it is.
+        final List<UnitTotal> selfRows = allRows
+            .where((UnitTotal r) => r.isSelf)
+            .toList();
+        final List<UnitTotal> rows = allRows
+            .where((UnitTotal r) => !r.isSelf)
+            .toList();
         final int totalConverts = rows.fold<int>(
           0,
           (int s, UnitTotal r) => s + r.totalConverts,
@@ -366,9 +376,22 @@ class DrilldownTable extends ConsumerWidget {
                   ],
                 ),
                 const SizedBox(height: 8),
+                if (selfRows.isNotEmpty)
+                  _row(
+                    context,
+                    name: context.strings.get('registeredHere'),
+                    level: selfRows.first.level,
+                    converts: selfRows.first.totalConverts,
+                    members: selfRows.first.totalMembers,
+                    direct: selfRows.first.directConverts,
+                  ),
                 _row(
                   context,
-                  name: context.strings.get('total'),
+                  // With an own row shown, this line is the children's sum and
+                  // must say so; "Total" would read as including the row above.
+                  name: selfRows.isEmpty
+                      ? context.strings.get('total')
+                      : context.strings.get('totalOfLevelsBelow'),
                   level: '${rows.length} ${_childLabel(level, context.strings)}',
                   converts: totalConverts,
                   members: totalMembers,

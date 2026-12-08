@@ -3946,34 +3946,37 @@ class TractStatModel {
           .toList();
 }
 
-/// `UnitRollupModel` from the OpenAPI schema.
-class UnitRollupModel {
+/// `UnitChildRowModel` from the OpenAPI schema.
+class UnitChildRowModel {
   final String unitId;
   final String name;
   final String level;
   final String path;
+  final bool isSelf;
   final int directConverts;
   final int totalConverts;
   final int directMembers;
   final int totalMembers;
 
-  const UnitRollupModel({
+  const UnitChildRowModel({
     required this.unitId,
     required this.name,
     required this.level,
     required this.path,
+    required this.isSelf,
     required this.directConverts,
     required this.totalConverts,
     required this.directMembers,
     required this.totalMembers,
   });
 
-  factory UnitRollupModel.fromJson(Map<String, dynamic> json) {
-    return UnitRollupModel(
+  factory UnitChildRowModel.fromJson(Map<String, dynamic> json) {
+    return UnitChildRowModel(
       unitId: (json['unitId'] ?? json['unit_id']) as String,
       name: json['name'] as String,
       level: json['level'] as String,
       path: json['path'] as String,
+      isSelf: (json['isSelf'] ?? json['is_self']) as bool,
       directConverts: ((json['directConverts'] ?? json['direct_converts']) as num).toInt(),
       totalConverts: ((json['totalConverts'] ?? json['total_converts']) as num).toInt(),
       directMembers: ((json['directMembers'] ?? json['direct_members']) as num).toInt(),
@@ -3987,6 +3990,7 @@ class UnitRollupModel {
     map['name'] = name;
     map['level'] = level;
     map['path'] = path;
+    map['isSelf'] = isSelf;
     map['directConverts'] = directConverts;
     map['totalConverts'] = totalConverts;
     map['directMembers'] = directMembers;
@@ -3994,21 +3998,23 @@ class UnitRollupModel {
     return map;
   }
 
-  UnitRollupModel copyWith({
+  UnitChildRowModel copyWith({
     String? unitId,
     String? name,
     String? level,
     String? path,
+    bool? isSelf,
     int? directConverts,
     int? totalConverts,
     int? directMembers,
     int? totalMembers,
   }) {
-    return UnitRollupModel(
+    return UnitChildRowModel(
       unitId: unitId ?? this.unitId,
       name: name ?? this.name,
       level: level ?? this.level,
       path: path ?? this.path,
+      isSelf: isSelf ?? this.isSelf,
       directConverts: directConverts ?? this.directConverts,
       totalConverts: totalConverts ?? this.totalConverts,
       directMembers: directMembers ?? this.directMembers,
@@ -4016,9 +4022,9 @@ class UnitRollupModel {
     );
   }
 
-  static List<UnitRollupModel> listFromJson(dynamic json) =>
+  static List<UnitChildRowModel> listFromJson(dynamic json) =>
       (json as List<dynamic>? ?? const <dynamic>[])
-          .map((e) => UnitRollupModel.fromJson(e as Map<String, dynamic>))
+          .map((e) => UnitChildRowModel.fromJson(e as Map<String, dynamic>))
           .toList();
 }
 

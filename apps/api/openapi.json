@@ -1845,7 +1845,7 @@
                 "schema": {
                   "type": "array",
                   "items": {
-                    "$ref": "#/components/schemas/UnitRollupModel"
+                    "$ref": "#/components/schemas/UnitChildRowModel"
                   }
                 }
               }
@@ -1884,7 +1884,7 @@
                 "schema": {
                   "type": "array",
                   "items": {
-                    "$ref": "#/components/schemas/UnitRollupModel"
+                    "$ref": "#/components/schemas/UnitChildRowModel"
                   }
                 }
               }
@@ -4766,7 +4766,7 @@
           "tractsShared"
         ]
       },
-      "UnitRollupModel": {
+      "UnitChildRowModel": {
         "type": "object",
         "properties": {
           "unitId": {
@@ -4784,6 +4784,11 @@
           "path": {
             "type": "string",
             "example": "a.b.c"
+          },
+          "isSelf": {
+            "type": "boolean",
+            "example": false,
+            "description": "True on the single row that stands for the unit being drilled into. The client shows it separately and never navigates into it."
           },
           "directConverts": {
             "type": "integer",
@@ -4807,6 +4812,7 @@
           "name",
           "level",
           "path",
+          "isSelf",
           "directConverts",
           "totalConverts",
           "directMembers",

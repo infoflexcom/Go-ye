@@ -346,10 +346,10 @@ extension GoYeApi on ApiClient {
   }
 
   /// One row per child unit of my own scope — the drill-down table
-  Future<ApiResponse<List<UnitRollupModel>>> dashboardsControllerMyChildren({
+  Future<ApiResponse<List<UnitChildRowModel>>> dashboardsControllerMyChildren({
     String? bearerToken,
   }) {
-    return call<List<UnitRollupModel>>((
+    return call<List<UnitChildRowModel>>((
       String baseUrl,
       Map<String, String> headers,
     ) => ApiRequest(
@@ -362,7 +362,7 @@ extension GoYeApi on ApiClient {
       expectStatus: 200,
     ),
       bearerToken: bearerToken,
-      decode: (json) => UnitRollupModel.listFromJson(json),
+      decode: (json) => UnitChildRowModel.listFromJson(json),
     );
   }
 
@@ -430,11 +430,11 @@ extension GoYeApi on ApiClient {
   }
 
   /// One row per child unit, with totals — what a drill-down table shows
-  Future<ApiResponse<List<UnitRollupModel>>> dashboardsControllerChildren({
+  Future<ApiResponse<List<UnitChildRowModel>>> dashboardsControllerChildren({
     required String id, // path
     String? bearerToken,
   }) {
-    return call<List<UnitRollupModel>>((
+    return call<List<UnitChildRowModel>>((
       String baseUrl,
       Map<String, String> headers,
     ) => ApiRequest(
@@ -447,7 +447,7 @@ extension GoYeApi on ApiClient {
       expectStatus: 200,
     ),
       bearerToken: bearerToken,
-      decode: (json) => UnitRollupModel.listFromJson(json),
+      decode: (json) => UnitChildRowModel.listFromJson(json),
     );
   }
 

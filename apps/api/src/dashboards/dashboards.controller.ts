@@ -20,7 +20,7 @@ import { Response } from 'express';
 import { RolesGuard } from '../auth/guards';
 import { AuthedRequest, callerOf } from '../auth/authed-request';
 import { ORG_LEVELS, OrgLevel } from '../org-units/org-units.dto';
-import { DashboardModel, UnitRollupModel } from '../common/api-models';
+import { DashboardModel, UnitChildRowModel } from '../common/api-models';
 import { DashboardsService } from './dashboards.service';
 
 class RollupQuery {
@@ -80,8 +80,8 @@ export class DashboardsController {
   @ApiOperation({
     summary: 'One row per child unit of my own scope — the drill-down table',
   })
-  @ApiOkResponse({ type: [UnitRollupModel] })
-  myChildren(@Req() req: AuthedRequest): Promise<UnitRollupModel[]> {
+  @ApiOkResponse({ type: [UnitChildRowModel] })
+  myChildren(@Req() req: AuthedRequest): Promise<UnitChildRowModel[]> {
     return this.service.childrenOf(callerOf(req), null);
   }
 
@@ -90,11 +90,11 @@ export class DashboardsController {
     summary:
       'One row per child unit, with totals — what a drill-down table shows',
   })
-  @ApiOkResponse({ type: [UnitRollupModel] })
+  @ApiOkResponse({ type: [UnitChildRowModel] })
   children(
     @Req() req: AuthedRequest,
     @Param('id', ParseUUIDPipe) id: string,
-  ): Promise<UnitRollupModel[]> {
+  ): Promise<UnitChildRowModel[]> {
     return this.service.childrenOf(callerOf(req), id);
   }
 

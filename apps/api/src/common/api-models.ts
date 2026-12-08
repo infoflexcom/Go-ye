@@ -625,6 +625,46 @@ export class DashboardModel {
   tractsShared: number;
 }
 
+/**
+ * One row of the drill-down table.
+ *
+ * Same numbers as [UnitRollupModel] plus `isSelf`: the row standing for the unit
+ * being drilled into (its own registrations), which the client shows apart from
+ * its children and must not navigate into.
+ */
+export class UnitChildRowModel {
+  @ApiProperty({ format: 'uuid' })
+  unitId: string;
+
+  @ApiProperty({ example: 'Grace Parish' })
+  name: string;
+
+  @ApiProperty({ example: 'parish' })
+  level: string;
+
+  @ApiProperty({ example: 'a.b.c' })
+  path: string;
+
+  @ApiProperty({
+    example: false,
+    description:
+      'True on the single row that stands for the unit being drilled into. The client shows it separately and never navigates into it.',
+  })
+  isSelf: boolean;
+
+  @ApiProperty({ type: 'integer', example: 3 })
+  directConverts: number;
+
+  @ApiProperty({ type: 'integer', example: 31 })
+  totalConverts: number;
+
+  @ApiProperty({ type: 'integer', example: 2 })
+  directMembers: number;
+
+  @ApiProperty({ type: 'integer', example: 74 })
+  totalMembers: number;
+}
+
 export class UnitRollupModel {
   @ApiProperty({ format: 'uuid' })
   unitId: string;

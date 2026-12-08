@@ -147,6 +147,7 @@ void main() {
           'name': 'Grace Parish',
           'level': 'parish',
           'path': 'p1',
+          'isSelf': false,
           'directConverts': 3,
           'totalConverts': 16,
           'directMembers': 1,
@@ -157,6 +158,7 @@ void main() {
           'name': 'Faith Parish',
           'level': 'parish',
           'path': 'p2',
+          'isSelf': false,
           'directConverts': 1,
           'totalConverts': 4,
           'directMembers': 0,
@@ -172,6 +174,60 @@ void main() {
     expect(find.text('Faith Parish'), findsOneWidget);
   });
 
+  testWidgets('the unit\'s own registrations are shown, and are not a child', (
+    tester,
+  ) async {
+    // Phase 5.1 found a real arithmetic bug: Country A's dashboard said 14 and
+    // its regions summed to 13, because a unit's own converts belong to no
+    // child. The API now sends one `isSelf` row; it must be shown (or the
+    // numbers still look short) but must not be counted as a level below or be
+    // tappable — the unit you are on is not below you.
+    await pumpDashboard(
+      tester,
+      children: <Map<String, Object?>>[
+        <String, Object?>{
+          'unitId': 'unit-country',
+          'name': 'Country A',
+          'level': 'country',
+          'path': 'c1',
+          'isSelf': true,
+          'directConverts': 1,
+          'totalConverts': 14,
+          'directMembers': 1,
+          'totalMembers': 7,
+        },
+        <String, Object?>{
+          'unitId': 'unit-region',
+          'name': 'Region A1',
+          'level': 'region',
+          'path': 'c1.r1',
+          'isSelf': false,
+          'directConverts': 1,
+          'totalConverts': 13,
+          'directMembers': 1,
+          'totalMembers': 7,
+        },
+      ],
+    );
+
+    expect(find.text('Country A'), findsWidgets);
+    expect(find.text('Registered here'), findsOneWidget);
+    // The summary line names what it is summing, rather than calling the
+    // children's 13 "Total" next to a 14 elsewhere on the same screen.
+    expect(find.text('Total of the levels below'), findsOneWidget);
+    // The count line is "1 <plural>" — the label keys are plural-only, so this
+    // asserts the count, not a singular form that does not exist.
+    expect(find.text('1 regions'), findsOneWidget);
+
+    // The own row is not a drill-down target: tapping it must not open a
+    // second DashboardScreen for the unit already on screen.
+    await tester.ensureVisible(find.text('Registered here'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Registered here'));
+    await tester.pumpAndSettle();
+    expect(find.byType(DrilldownScreen), findsNothing);
+  });
+
   testWidgets('tapping a child opens that unit, one level down', (tester) async {
     await pumpDashboard(
       tester,
@@ -181,6 +237,7 @@ void main() {
           'name': 'Ikeja Area',
           'level': 'area',
           'path': 'a1',
+          'isSelf': false,
           'directConverts': 2,
           'totalConverts': 30,
           'directMembers': 2,

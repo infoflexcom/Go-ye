@@ -13,17 +13,23 @@ class UnitTotal {
     required this.totalConverts,
     required this.directMembers,
     required this.totalMembers,
+    this.isSelf = false,
   });
 
   final String id;
   final String name;
   final String level;
+
+  /// True for the one row that stands for the unit being drilled into: the
+  /// records that unit registered itself. It is shown apart from the children
+  /// and must not be tapped through — the unit you are on is not below you.
+  final bool isSelf;
   final int directConverts;
   final int totalConverts;
   final int directMembers;
   final int totalMembers;
 
-  factory UnitTotal.fromModel(UnitRollupModel m) => UnitTotal(
+  factory UnitTotal.fromModel(UnitChildRowModel m) => UnitTotal(
     id: m.unitId,
     name: m.name,
     level: m.level,
@@ -31,6 +37,7 @@ class UnitTotal {
     totalConverts: m.totalConverts,
     directMembers: m.directMembers,
     totalMembers: m.totalMembers,
+    isSelf: m.isSelf,
   );
 }
 
@@ -127,7 +134,7 @@ class DashboardRepository {
   /// the rows are the countries. That is `GET /dashboards/children`, a route of
   /// its own — building `/dashboards/unit//children` from an empty id 404s.
   Future<List<UnitTotal>> childrenOf(String? unitId) async {
-    final ApiResponse<List<UnitRollupModel>> res = unitId == null
+    final ApiResponse<List<UnitChildRowModel>> res = unitId == null
         ? await _api.dashboardsControllerMyChildren()
         : await _api.dashboardsControllerChildren(id: unitId);
     return res.data.map(UnitTotal.fromModel).toList();

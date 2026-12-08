@@ -27,6 +27,11 @@ export interface RollupRow {
   name: string;
   level: string;
   path: string;
+  /**
+   * True for the one row that stands for the unit being drilled into, so the
+   * client does not call it a child and cannot navigate into it again.
+   */
+  isSelf: boolean;
   directConverts: number;
   totalConverts: number;
   directMembers: number;
@@ -88,6 +93,19 @@ export class DashboardsService {
    * 404, so the one screen Admin lands on was the one screen that could not
    * drill down.
    */
+  /**
+   * The drill-down table for one unit's children.
+   *
+   * `direct*` is what the child itself registered; `total*` is everything the
+   * child is responsible for. The two are NOT the child's subtree alone: a
+   * parent can register converts into its own unit (the spec allows every level
+   * to do so), and those belong to the parent, not to any child. The response
+   * therefore carries one extra row — the parent's own — whenever the parent
+   * owns records. Without it the children's totals were one short of the
+   * parent's dashboard total, which is exactly the "our numbers do not add up"
+   * failure the pilot's success criteria name (Phase 5.1 found it: Country A
+   * showed 14 on its own dashboard and 13 across its regions).
+   */
   async childrenOf(
     user: RequestUser,
     unitId: string | null,
@@ -95,7 +113,8 @@ export class DashboardsService {
     return this.db.asUser(user.id, async (c) => {
       const targetId = unitId ?? user.orgUnitId;
       if (targetId === null) {
-        // Admin, no scope: every country is a top-level row.
+        // Admin, no scope: every country is a top-level row. The Admin role has
+        // no unit of its own, so there is no own-row to add.
         const res = await c.query<RollupRow>(ROOT_CHILDREN_SQL, []);
         return res.rows;
       }
@@ -105,7 +124,10 @@ export class DashboardsService {
       );
       if (!parent.rows[0]) throw new NotFoundException('Unit not found.');
       const res = await c.query<RollupRow>(CHILDREN_SQL, [targetId]);
-      return res.rows;
+      const own = await c.query<RollupRow>(OWN_ROW_SQL, [targetId]);
+      // The own row goes first: it is the nearest thing to the unit the reader
+      // is standing on, and putting it last reads as "one more child".
+      return [...own.rows, ...res.rows];
     });
   }
 
@@ -342,6 +364,7 @@ SELECT ''::text AS "unitId",
 
 const CHILDREN_SQL = `
 SELECT o.id AS "unitId", o.name, o.level::text AS level, o.path::text AS path,
+       FALSE AS "isSelf",
        (SELECT count(*)::int FROM converts c
          WHERE c.owner_org_unit_id = o.id AND c.status = 'active') AS "directConverts",
        (SELECT count(*)::int FROM converts c2 JOIN org_units o2 ON o2.id = c2.owner_org_unit_id
@@ -355,8 +378,31 @@ SELECT o.id AS "unitId", o.name, o.level::text AS level, o.path::text AS path,
  ORDER BY o.name
 `;
 
+/**
+ * The unit itself, in the same shape as a child row: what it registered (direct)
+ * and everything it is responsible for (total). Only emitted when the unit
+ * actually owns something — an empty row on every drill-down is noise.
+ */
+const OWN_ROW_SQL = `
+SELECT o.id AS "unitId", o.name, o.level::text AS level, o.path::text AS path,
+       TRUE AS "isSelf",
+       (SELECT count(*)::int FROM converts c
+         WHERE c.owner_org_unit_id = o.id AND c.status = 'active') AS "directConverts",
+       (SELECT count(*)::int FROM converts c2 JOIN org_units o2 ON o2.id = c2.owner_org_unit_id
+         WHERE o2.path <@ o.path AND c2.status = 'active') AS "totalConverts",
+       (SELECT count(*)::int FROM members m
+         WHERE m.org_unit_id = o.id AND m.is_active) AS "directMembers",
+       (SELECT count(*)::int FROM members m2 JOIN org_units o3 ON o3.id = m2.org_unit_id
+         WHERE o3.path <@ o.path AND m2.is_active) AS "totalMembers"
+  FROM org_units o
+ WHERE o.id = $1
+   AND (EXISTS (SELECT 1 FROM converts c3 WHERE c3.owner_org_unit_id = o.id)
+        OR EXISTS (SELECT 1 FROM members m3 WHERE m3.org_unit_id = o.id))
+`;
+
 const ROOT_CHILDREN_SQL = `
 SELECT o.id AS "unitId", o.name, o.level::text AS level, o.path::text AS path,
+       FALSE AS "isSelf",
        (SELECT count(*)::int FROM converts c
          WHERE c.owner_org_unit_id = o.id AND c.status = 'active') AS "directConverts",
        (SELECT count(*)::int FROM converts c2 JOIN org_units o2 ON o2.id = c2.owner_org_unit_id
@@ -377,6 +423,7 @@ WITH root AS (
    LIMIT 1
 )
 SELECT o.id AS "unitId", o.name, o.level::text AS level, o.path::text AS path,
+       FALSE AS "isSelf",
        (SELECT count(*)::int FROM converts c
          WHERE c.owner_org_unit_id = o.id AND c.status = 'active') AS "directConverts",
        (SELECT count(*)::int FROM converts c2 JOIN org_units o2 ON o2.id = c2.owner_org_unit_id

@@ -389,10 +389,20 @@ describe('Core modules (real Postgres)', () => {
         .set(auth(area))
         .expect(200);
 
-      const sumChildren = children.body.reduce(
-        (acc: number, c: { totalConverts: number }) => acc + c.totalConverts,
-        0,
-      );
+      // The drill-down now includes one `isSelf` row for the unit itself
+      // (Phase 5.1: without it the children summed one short of the dashboard).
+      // Children plus that own row must equal the dashboard total — the
+      // property this test exists for, stated against the new contract.
+      const rows = children.body as Array<{
+        totalConverts: number;
+        isSelf: boolean;
+      }>;
+      const own = rows.filter((c) => c.isSelf);
+      expect(own).toHaveLength(1);
+      expect(own[0].totalConverts).toBe(dash.body.totalConverts);
+      const sumChildren = rows
+        .filter((c) => !c.isSelf)
+        .reduce((acc: number, c) => acc + c.totalConverts, 0);
       expect(sumChildren + dash.body.directConverts).toBe(
         dash.body.totalConverts,
       );

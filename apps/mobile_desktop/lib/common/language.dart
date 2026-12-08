@@ -2370,6 +2370,22 @@ class Strings {
           GoYeLanguage.fr: 'Les niveaux inférieurs',
           GoYeLanguage.pcm: 'The levels below',
         },
+        'totalOfLevelsBelow': <GoYeLanguage, String>{
+          GoYeLanguage.en: 'Total of the levels below',
+          GoYeLanguage.yo: 'Àpapọ̀ àwọn ìpele tí ó wà nísàlẹ̀',
+          GoYeLanguage.ha: 'Jimillar matakan da ke ƙasa',
+          GoYeLanguage.ig: 'Mkpokọta ọkwa ndị dị n’okpuru',
+          GoYeLanguage.fr: 'Total des niveaux inférieurs',
+          GoYeLanguage.pcm: 'Total of the levels wey dey below',
+        },
+        'registeredHere': <GoYeLanguage, String>{
+          GoYeLanguage.en: 'Registered here',
+          GoYeLanguage.yo: 'A forúkọ sílẹ̀ níbí',
+          GoYeLanguage.ha: 'An yi rajista a nan',
+          GoYeLanguage.ig: 'Edebara aha ebe a',
+          GoYeLanguage.fr: 'Enregistrés ici',
+          GoYeLanguage.pcm: 'We register am here',
+        },
         'total': <GoYeLanguage, String>{
           GoYeLanguage.en: 'Total',
           GoYeLanguage.yo: 'Àpapọ̀',
