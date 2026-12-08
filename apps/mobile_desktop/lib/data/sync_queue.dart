@@ -165,9 +165,13 @@ class SyncQueue {
   /// that has been offline for a day should not be retrying every 30 seconds.
   final List<Duration> _backoff;
 
-  /// Delay before attempt N+1. `clamp` returns num, hence the cast.
+  /// The wait *before* the next attempt, given how many have already failed.
+  ///
+  /// One failure means the first rung (30s), not the second: indexing by
+  /// `attempts` directly made the first retry wait two minutes and reached the
+  /// longest delay one failure early. `clamp` returns num, hence the cast.
   Duration backoffFor(int attempts) =>
-      _backoff[attempts.clamp(0, _backoff.length - 1).toInt()];
+      _backoff[(attempts - 1).clamp(0, _backoff.length - 1).toInt()];
 
   final List<PendingWrite> _items = <PendingWrite>[];
   final StreamController<int> _pendingController =

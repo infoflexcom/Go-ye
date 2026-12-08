@@ -4,6 +4,7 @@ import 'package:goye/features/admin/messages_screen.dart';
 import 'package:goye/router/app_router.dart';
 import 'package:goye_api/goye_api.dart';
 
+import 'support/expect_text.dart';
 import 'support/fake_api.dart';
 
 /// 4.1 — the Admin message-usage screen.
@@ -75,8 +76,8 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.text('Month 2026-12'), findsOneWidget);
-    expect(find.text('137 of 7000 messages sent'), findsOneWidget);
+    expectText('Month 2026-12');
+    expectText('137 of 7000 messages sent');
     expect(find.textContaining('2 message(s) refused'), findsOneWidget);
     // Per channel: used / cap, and the refusals per message kind.
     expect(find.text('137 / 2000'), findsOneWidget);
@@ -103,7 +104,7 @@ void main() {
     await tester.pumpAndSettle();
 
     // "0 sent" and "cannot send" are different facts; the banner says which.
-    expect(find.byKey(MessagesScreen.unconfiguredKey), findsOneWidget);
+    expectKey(MessagesScreen.unconfiguredKey);
     expect(find.textContaining('Not configured: email'), findsOneWidget);
   });
 
@@ -128,10 +129,7 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(
-      find.text('No messages will be sent until the cap resets next month.'),
-      findsOneWidget,
-    );
+    expectText('No messages will be sent until the cap resets next month.');
   });
 
   testWidgets('the admin-only destination is offered to Admin and not to a parish', (

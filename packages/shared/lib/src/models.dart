@@ -110,7 +110,7 @@ class BatchItemResultModel {
   factory BatchItemResultModel.fromJson(Map<String, dynamic> json) {
     return BatchItemResultModel(
       index: (json['index'] as num).toInt(),
-      clientUuid: (json['clientUuid'] ?? json['client_uuid']) as String,
+      clientUuid: (json['clientUuid'] ?? json['client_uuid']) as String?,
       ok: json['ok'] as bool,
       id: json['id'] as String?,
       ownerOrgUnitId: (json['ownerOrgUnitId'] ?? json['owner_org_unit_id']) as String?,
@@ -238,7 +238,7 @@ class ChannelStatusModel {
       configured: json['configured'] as bool,
       monthlyCap: ((json['monthlyCap'] ?? json['monthly_cap']) as num).toDouble(),
       sentThisMonth: ((json['sentThisMonth'] ?? json['sent_this_month']) as num).toDouble(),
-      remaining: (json['remaining'] as num).toDouble(),
+      remaining: (json['remaining'] as num?)?.toDouble(),
       allowsMessages: (json['allowsMessages'] ?? json['allows_messages']) as bool,
     );
   }
@@ -414,7 +414,7 @@ class ConsentEventModel {
       id: json['id'] as String,
       action: json['action'] as String,
       textVersion: (json['text_version'] ?? json['textVersion']) as String,
-      actorUserId: (json['actor_user_id'] ?? json['actorUserId']) as String,
+      actorUserId: (json['actor_user_id'] ?? json['actorUserId']) as String?,
       createdAt: (json['created_at'] ?? json['createdAt']) as String,
       note: json['note'] as String?,
     );
@@ -480,7 +480,7 @@ class ConsentModel {
       entity: json['entity'] as String,
       entityId: (json['entityId'] ?? json['entity_id']) as String,
       granted: json['granted'] as bool,
-      timestamp: json['timestamp'] as String,
+      timestamp: json['timestamp'] as String?,
       textVersion: (json['textVersion'] ?? json['text_version']) as String,
       text: json['text'] as String,
       history: (json['history'] as List<dynamic>).map((e) => ConsentEventModel.fromJson(e as Map<String, dynamic>)).toList(),
@@ -2278,7 +2278,7 @@ class MoveOrgUnitDto {
 
   factory MoveOrgUnitDto.fromJson(Map<String, dynamic> json) {
     return MoveOrgUnitDto(
-      parentId: (json['parentId'] ?? json['parent_id']) as String,
+      parentId: (json['parentId'] ?? json['parent_id']) as String?,
     );
   }
 
@@ -2524,7 +2524,7 @@ class PersonExportModel {
       stageHistory: ((json['stageHistory'] ?? json['stage_history']) as List<dynamic>).map((e) => (e as Map).cast<String, dynamic>()).toList(),
       followupTasks: ((json['followupTasks'] ?? json['followup_tasks']) as List<dynamic>).map((e) => (e as Map).cast<String, dynamic>()).toList(),
       followupLogs: ((json['followupLogs'] ?? json['followup_logs']) as List<dynamic>).map((e) => (e as Map).cast<String, dynamic>()).toList(),
-      memberRecord: (json['memberRecord'] ?? json['member_record']) as Map<String, dynamic>,
+      memberRecord: (json['memberRecord'] ?? json['member_record']) as Map<String, dynamic>?,
       erasureRequests: ((json['erasureRequests'] ?? json['erasure_requests']) as List<dynamic>).map((e) => (e as Map).cast<String, dynamic>()).toList(),
     );
   }
@@ -3455,10 +3455,10 @@ class SyncConflictModel {
       id: json['id'] as String,
       entity: json['entity'] as String,
       entityId: (json['entity_id'] ?? json['entityId']) as String,
-      clientVersion: ((json['client_version'] ?? json['clientVersion']) as num).toInt(),
+      clientVersion: ((json['client_version'] ?? json['clientVersion']) as num?)?.toInt(),
       serverVersion: ((json['server_version'] ?? json['serverVersion']) as num).toInt(),
       fields: json['fields'] as Map<String, dynamic>,
-      actorUserId: (json['actor_user_id'] ?? json['actorUserId']) as String,
+      actorUserId: (json['actor_user_id'] ?? json['actorUserId']) as String?,
       createdAt: (json['created_at'] ?? json['createdAt']) as String,
     );
   }

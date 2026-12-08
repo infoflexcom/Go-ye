@@ -324,6 +324,41 @@ def check_array_element_types(models: str) -> None:
                 )
 
 
+def check_nullable_decoding(models: str) -> None:
+    """A nullable field must not be decoded with a non-null cast.
+
+    `@ApiProperty({ nullable: true })` on a required property — `memberRecord` on
+    the privacy export is the case that found this — was declared nullable but
+    decoded with `as Map<String, dynamic>`, so the first null threw at runtime.
+    """
+    for block in re.split(r"\n(?=class )", models):
+        m = re.match(r"class (\w+) \{", block)
+        if not m:
+            continue
+        cls = m.group(1)
+        nullable = set(re.findall(r"^  final [\w<>,\s]+\? (\w+);", block, re.M))
+        if not nullable:
+            continue
+        body = block.split("factory ", 1)[-1].split("Map<String, dynamic> toJson", 1)[0]
+        for line in body.splitlines():
+            fm = re.match(r"^\s+(\w+): (.*)$", line)
+            if not fm or fm.group(1) not in nullable:
+                continue
+            expr = fm.group(2).strip()
+            # A nullable decode either casts to a `?` type (`as String?`), uses a
+            # null-aware operator (`(x as num?)?.toInt()`), or goes through the
+            # optional helper (`x == null ? null : …`). A bare `as Map<…>` on a
+            # nullable field is the bug this looks for.
+            safe = (
+                "as " in expr
+                and re.search(r"as [\w<>,\s]+\?", expr) is not None
+            ) or "?." in expr or "null ?" in expr
+            if not safe:
+                problems.append(
+                    f"{cls}.{fm.group(1)}: declared nullable but decoded as {expr[:70]}"
+                )
+
+
 def check_error_codes() -> None:
     """Every `error_<code>` the app's strings define must be a real API code.
 
@@ -463,6 +498,7 @@ def main() -> int:
     check_app(ops, models)
     check_error_codes()
     check_array_element_types(models)
+    check_nullable_decoding(models)
     check_import_visibility()
     check_test_payloads(models)
 

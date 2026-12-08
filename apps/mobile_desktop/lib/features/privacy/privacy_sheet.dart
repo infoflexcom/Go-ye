@@ -32,6 +32,11 @@ class PrivacySheet extends ConsumerStatefulWidget {
   static const Key eraseKey = Key('privacy-erase');
   static const Key consentKey = Key('privacy-consent-text');
 
+  /// The dialog's confirm button. It carries the same label as the button that
+  /// opened the dialog (`Withdraw consent`), so tests — and screen readers —
+  /// need something else to tell the two apart.
+  static const Key confirmKey = Key('privacy-confirm');
+
   @override
   ConsumerState<PrivacySheet> createState() => _PrivacySheetState();
 }
@@ -164,6 +169,7 @@ class _PrivacySheetState extends ConsumerState<PrivacySheet> {
             child: Text(context.strings.get('cancel')),
           ),
           FilledButton(
+            key: PrivacySheet.confirmKey,
             style: destructive
                 ? FilledButton.styleFrom(backgroundColor: GoYeColors.red)
                 : null,

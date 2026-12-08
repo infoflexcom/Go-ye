@@ -133,12 +133,25 @@ def ref_name(ref: str) -> str:
     return pascal(ref.rsplit("/", 1)[-1])
 
 
+def is_nullable(schema: dict | None, required: bool) -> bool:
+    """A field is nullable if it is optional, or required-but-`nullable: true`.
+
+    `@ApiProperty({ nullable: true })` on a required property means the key is
+    always present but may hold null (a convert with no member record). Treating
+    it as non-nullable made `fromJson` cast null to Map<String, dynamic> and throw
+    at runtime — the app showed an error where it should have shown "no member
+    record yet" (found by the privacy sheet test, CI).
+    """
+    schema = schema or {}
+    return (not required) or bool(schema.get("nullable"))
+
+
 def dart_type(schema: dict | None, required: bool = True) -> str:
     schema = schema or {}
     # `nullable: true` on a required property (e.g. `remaining: number | null`)
     # means the key is always present but may hold null. Without this the model
     # types it non-nullable and fromJson throws on the first null the API sends.
-    if schema.get("nullable") and required:
+    if is_nullable(schema, required):
         required = False
     if "$ref" in schema:
         base = ref_name(schema["$ref"])
@@ -299,7 +312,8 @@ def render_model(name: str, schema: dict) -> str:
                 src_expr = "(" + parts + ")"
             out.append(
                 "      " + camel(prop) + ": "
-                + from_json_expr(spec, src_expr, prop in required) + ","
+                + from_json_expr(spec, src_expr, not is_nullable(spec, prop in required))
+                + ","
             )
         out.append("    );")
     out.append("  }")

@@ -571,94 +571,100 @@ class _ExportSheetState extends ConsumerState<ExportSheet> {
 
   @override
   Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.all(20),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: <Widget>[
-          Text(
-            context.strings.get('export'),
-            style: Theme.of(context).textTheme.titleLarge,
-          ),
-          const SizedBox(height: 6),
-          Text(context.strings.get('everyRowYouMaySee')),
-          const SizedBox(height: 14),
-          Row(
-            children: <Widget>[
-              Expanded(
-                child: OutlinedButton.icon(
-                  onPressed: _busy ? null : () => _export('csv'),
-                  icon: const Icon(Icons.table_chart_outlined),
-                  label: Text(context.strings.get('csv')),
-                ),
-              ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: OutlinedButton.icon(
-                  onPressed: _busy ? null : () => _export('xlsx'),
-                  icon: const Icon(Icons.grid_on_outlined),
-                  label: Text(context.strings.get('excel')),
-                ),
-              ),
-            ],
-          ),
-          if (_busy)
-            const Padding(
-              padding: EdgeInsets.only(top: 16),
-              child: LinearProgressIndicator(minHeight: 3),
+    // The export sheet can be opened in a short window — the file-manager
+    // test runs it at 800x600 — where the copy plus two rows of buttons
+    // overflowed by 9.5 logical pixels. A scroll view keeps every control
+    // reachable instead of clipping the warning line.
+    return SingleChildScrollView(
+      child: Padding(
+        padding: const EdgeInsets.all(20),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: <Widget>[
+            Text(
+              context.strings.get('export'),
+              style: Theme.of(context).textTheme.titleLarge,
             ),
-          if (_saved != null)
-            Padding(
-              padding: const EdgeInsets.only(top: 14),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: <Widget>[
-                  Text(
-                    context.strings.get('saved'),
-                    style: const TextStyle(fontWeight: FontWeight.w600),
+            const SizedBox(height: 6),
+            Text(context.strings.get('everyRowYouMaySee')),
+            const SizedBox(height: 14),
+            Row(
+              children: <Widget>[
+                Expanded(
+                  child: OutlinedButton.icon(
+                    onPressed: _busy ? null : () => _export('csv'),
+                    icon: const Icon(Icons.table_chart_outlined),
+                    label: Text(context.strings.get('csv')),
                   ),
-                  SelectableText(
-                    _saved!,
-                    style: const TextStyle(
-                      fontSize: 12,
-                      color: GoYeColors.textMuted,
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: OutlinedButton.icon(
+                    onPressed: _busy ? null : () => _export('xlsx'),
+                    icon: const Icon(Icons.grid_on_outlined),
+                    label: Text(context.strings.get('excel')),
+                  ),
+                ),
+              ],
+            ),
+            if (_busy)
+              const Padding(
+                padding: EdgeInsets.only(top: 16),
+                child: LinearProgressIndicator(minHeight: 3),
+              ),
+            if (_saved != null)
+              Padding(
+                padding: const EdgeInsets.only(top: 14),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: <Widget>[
+                    Text(
+                      context.strings.get('saved'),
+                      style: const TextStyle(fontWeight: FontWeight.w600),
                     ),
-                  ),
-                  const SizedBox(height: 8),
-                  // On a desktop the file is in Downloads, one folder away from
-                  // the person who asked for it; on a phone the path above is
-                  // the only way to find it, so this button is desktop-only.
-                  if (_savedPath != null &&
-                      (Platform.isWindows ||
-                          Platform.isMacOS ||
-                          Platform.isLinux))
-                    Align(
-                      alignment: Alignment.centerLeft,
-                      child: TextButton.icon(
-                        key: ExportSheet.revealKey,
-                        onPressed: () => ExportSheet.revealer(_savedPath!),
-                        icon: const Icon(Icons.folder_open, size: 18),
-                        label: Text(context.strings.get('showInFolder')),
+                    SelectableText(
+                      _saved!,
+                      style: const TextStyle(
+                        fontSize: 12,
+                        color: GoYeColors.textMuted,
                       ),
                     ),
-                ],
+                    const SizedBox(height: 8),
+                    // On a desktop the file is in Downloads, one folder away from
+                    // the person who asked for it; on a phone the path above is
+                    // the only way to find it, so this button is desktop-only.
+                    if (_savedPath != null &&
+                        (Platform.isWindows ||
+                            Platform.isMacOS ||
+                            Platform.isLinux))
+                      Align(
+                        alignment: Alignment.centerLeft,
+                        child: TextButton.icon(
+                          key: ExportSheet.revealKey,
+                          onPressed: () => ExportSheet.revealer(_savedPath!),
+                          icon: const Icon(Icons.folder_open, size: 18),
+                          label: Text(context.strings.get('showInFolder')),
+                        ),
+                      ),
+                  ],
+                ),
               ),
-            ),
-          if (_error != null)
-            Padding(
-              padding: const EdgeInsets.only(top: 12),
-              child: Text(
-                _error!,
-                style: const TextStyle(color: GoYeColors.red),
+            if (_error != null)
+              Padding(
+                padding: const EdgeInsets.only(top: 12),
+                child: Text(
+                  _error!,
+                  style: const TextStyle(color: GoYeColors.red),
+                ),
               ),
+            const SizedBox(height: 16),
+            FilledButton(
+              onPressed: () => Navigator.of(context).pop(),
+              child: Text(context.strings.get('close')),
             ),
-          const SizedBox(height: 16),
-          FilledButton(
-            onPressed: () => Navigator.of(context).pop(),
-            child: Text(context.strings.get('close')),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }

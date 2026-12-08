@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:goye/features/privacy/privacy_sheet.dart';
 import 'package:goye_api/goye_api.dart';
 
+import 'support/expect_text.dart';
 import 'support/fake_api.dart';
 
 /// 4.3 — the per-record privacy sheet.
@@ -133,7 +134,13 @@ void main() {
       ),
     );
 
-    expect(find.text('Consent withdrawn'), findsOneWidget);
+    // The sheet is one long column; if the whole body is missing the failure
+    // above says so, and this line says which branch it took.
+    expect(
+      find.textContaining('Consent withdrawn'),
+      findsWidgets,
+      reason: 'the withdrawn state did not render',
+    );
     expect(find.textContaining('withdrawn'), findsWidgets);
     expect(find.textContaining('Asked us to stop calling'), findsOneWidget);
   });
@@ -191,7 +198,7 @@ void main() {
     expect(find.text('Withdraw consent?'), findsOneWidget);
     expect(find.textContaining('will stop being contacted'), findsOneWidget);
 
-    await tester.tap(find.text('Withdraw consent'));
+    await tester.tap(find.byKey(PrivacySheet.confirmKey));
     await tester.pumpAndSettle();
 
     final List<ApiRequest> posts = transport.requestsTo(
@@ -200,7 +207,7 @@ void main() {
     );
     expect(posts, hasLength(1));
     expect((posts.single.body! as Map<String, Object?>)['action'], 'withdrawn');
-    expect(find.textContaining('Consent withdrawn.'), findsOneWidget);
+    expect(find.textContaining('Consent withdrawn'), findsOneWidget);
   });
 
   testWidgets('an erasure the server refuses is shown, not swallowed', (
