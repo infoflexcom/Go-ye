@@ -68,7 +68,7 @@ void main() {
   /// port reachable-but-refused, which is what an offline phone actually sees.
   late String baseUrl;
 
-  void _bindUrl() {
+  void bindUrl() {
     baseUrl = 'http://${server.address.address}:${server.port}';
   }
 
@@ -76,7 +76,7 @@ void main() {
     received = <Recorded>[];
     respond = (Recorded _) {};
     server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
-    _bindUrl();
+    bindUrl();
     listen(server);
   });
 
@@ -97,7 +97,7 @@ void main() {
       // already closed by the test — that is the scenario
     }
     server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
-    _bindUrl();
+    bindUrl();
     listen(server);
   }
 
