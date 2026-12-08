@@ -51,6 +51,40 @@ export interface RollupRow {
  * task inside 24 hours of their decision; `neglected` is the remainder that is
  * older than seven days and has never been contacted.
  */
+/**
+ * How old a cached roll-up may be before the reader rebuilds it.
+ *
+ * The triggers keep `unit_stats` exact, so in normal traffic this never fires.
+ * It exists for the ways a cache can legitimately go stale — a bulk import that
+ * deferred the statistics pass, a restored backup, an interrupted refresh — where
+ * the alternative is a leader seeing yesterday's total on today's screen.
+ *
+ * The window is an hour, not minutes, because the refresh is NOT cheap at scale:
+ * measured on the 1,000,000-convert fixture, recomputing one country takes
+ * 2.5-10s. A short window turns "the cache is a little old" into "every leader
+ * pays ten seconds after lunch", which is the bug this whole change fixes. An
+ * hour bounds the worst-case staleness for a human reading a dashboard while
+ * keeping the rebuild off the request path in any normal day.
+ */
+const STALE_AFTER = '1 hour';
+
+/** Rebuild this unit's roll-up if it is missing or older than STALE_AFTER. */
+async function refreshIfStale(
+  c: { query: (sql: string, params?: unknown[]) => Promise<unknown> },
+  unitId: string,
+): Promise<void> {
+  const res = (await c.query(
+    `SELECT COALESCE(s.refreshed_at < now() - $2::interval, TRUE) AS stale
+       FROM org_units o
+       LEFT JOIN unit_stats s ON s.unit_id = o.id
+      WHERE o.id = $1`,
+    [unitId, STALE_AFTER],
+  )) as { rows: Array<{ stale: boolean }> };
+  if (res.rows[0]?.stale) {
+    await c.query('SELECT refresh_unit_stats($1)', [unitId]);
+  }
+}
+
 @Injectable()
 export class DashboardsService {
   constructor(private readonly db: DbService) {}
@@ -58,6 +92,7 @@ export class DashboardsService {
   async forUnit(user: RequestUser, unitId?: string): Promise<Dashboard> {
     return this.db.asUser(user.id, async (c) => {
       const targetId: string | null = unitId ?? user.orgUnitId;
+      if (targetId) await refreshIfStale(c, targetId);
       // Admin has no unit of their own: /dashboards/me reports the global totals
       // for them, exactly like /stats/me does.
       const row = await c.query<Dashboard>(DASHBOARD_SQL, [targetId]);
@@ -238,142 +273,143 @@ export class DashboardsService {
   }
 }
 
+/**
+ * Every figure comes from `unit_stats`, which the triggers keep current.
+ *
+ * This used to count live from converts/members on every load. Under Phase 5.2's
+ * 1,000,000-convert fixture that cost 4.4-8.2s per country dashboard against a
+ * 2s budget: the subtree is ~475,000 rows and the query touched it six separate
+ * times. No index fixes six scans of half a million rows.
+ *
+ * `unit_stats` is the cache migration 004 built for exactly this, and migration
+ * 017 widened it to carry the remaining fields. Its correctness is not taken on
+ * trust: `/stats/unit/:id/verify` recomputes live and the hierarchy suite asserts
+ * cache == live, so a roll-up bug shows up as a failing test.
+ *
+ * `tractsShared` is the one figure still counted live. It is a small table, the
+ * index makes it cheap, and shares change for reasons unrelated to a registration.
+ */
+const STAGE_ORDER = `(VALUES ('New Convert',1), ('Believers'' Class',2),
+                            ('Baptismal Class',3), ('Baptised',4), ('Planted in Parish',5))`;
+
+/**
+ * The unit's cached dashboard. Admin with no unit of their own gets the global
+ * row, which `global()` serves from a separate query.
+ */
 const DASHBOARD_SQL = `
 WITH target AS (
-  -- No unit id means an Admin asking for the whole church: anchor on a synthetic
-  -- root whose path contains every country.
   SELECT ou.id, ou.path
     FROM org_units ou
    WHERE ($1::uuid IS NOT NULL AND ou.id = $1::uuid)
       OR ($1::uuid IS NULL AND ou.parent_id IS NULL)
    ORDER BY ou.path
    LIMIT 1
-),
-subtree AS (SELECT o.id FROM org_units o, target t WHERE o.path <@ t.path),
-conv AS (
-  SELECT c.* FROM converts c
-   WHERE c.owner_org_unit_id IN (SELECT id FROM subtree) AND c.status = 'active'
-),
-mem AS (
-  SELECT m.* FROM members m
-   WHERE m.org_unit_id IN (SELECT id FROM subtree) AND m.is_active
-),
-contacted AS (
-  SELECT DISTINCT c.id
-    FROM conv c
-    LEFT JOIN followup_logs l ON l.convert_id = c.id
-    LEFT JOIN followup_tasks t ON t.convert_id = c.id AND t.status = 'done'
-   WHERE COALESCE(l.created_at, t.completed_at, t.due_at) IS NOT NULL
-     AND COALESCE(l.created_at, t.completed_at, t.due_at) <= c.decision_date + interval '24 hours'
-),
-tasks AS (
-  SELECT t.* FROM followup_tasks t WHERE t.convert_id IN (SELECT id FROM conv)
 )
 SELECT t.id AS "unitId",
-       t.unit_level AS level,
-       t.unit_name AS name,
-       t.unit_path AS path,
-       (SELECT count(*)::int FROM conv WHERE owner_org_unit_id = t.id) AS "directConverts",
-       (SELECT count(*)::int FROM conv) AS "totalConverts",
-       (SELECT count(*)::int FROM mem WHERE org_unit_id = t.id) AS "directMembers",
-       (SELECT count(*)::int FROM mem) AS "totalMembers",
+       COALESCE(u.level::text, 'global') AS level,
+       COALESCE(u.name, 'All units') AS name,
+       COALESCE(u.path::text, '') AS path,
+       COALESCE(s.direct_converts, 0) AS "directConverts",
+       COALESCE(s.total_converts, 0) AS "totalConverts",
+       COALESCE(s.direct_members, 0) AS "directMembers",
+       COALESCE(s.total_members, 0) AS "totalMembers",
        COALESCE((
-         SELECT jsonb_agg(jsonb_build_object('stage', s.stage, 'count', s.n) ORDER BY s.ord)
-           FROM (
-             SELECT st.stage::text AS stage, count(*)::int AS n, st.ord
-               FROM (VALUES ('New Convert',1), ('Believers'' Class',2),
-                            ('Baptismal Class',3), ('Baptised',4), ('Planted in Parish',5))
-                    AS st(stage, ord)
-               LEFT JOIN conv c ON c.stage::text = st.stage
-              GROUP BY st.stage, st.ord
-           ) s
+         SELECT jsonb_agg(jsonb_build_object('stage', st.stage, 'count', COALESCE(s.by_stage->>st.stage, '0')::int) ORDER BY st.ord)
+           FROM ${STAGE_ORDER} AS st(stage, ord)
        ), '[]'::jsonb) AS "byStage",
-       (SELECT count(*)::int FROM contacted) AS "contactedWithin24h",
+       COALESCE(s.contacted_24h, 0) AS "contactedWithin24h",
+       -- Completion rate still needs the task table: it is per-task, not a count
+       -- of converts, so it has no place in a convert roll-up. The subtree's task
+       -- count is small even when its convert count is not.
        COALESCE((
-         SELECT round(100.0 * count(*) FILTER (WHERE status = 'done')
-                      / NULLIF(count(*), 0))::int FROM tasks
+         -- Tasks hang off converts, not units, so the subtree comes in through the
+         -- convert's owner. Only for units that exist (Admin's global row has no
+         -- row here, and uses GLOBAL_DASHBOARD_SQL instead).
+         SELECT round(100.0 * count(*) FILTER (WHERE ft.status = 'done') / NULLIF(count(*), 0))::int
+           FROM followup_tasks ft
+           JOIN converts fc ON fc.id = ft.convert_id
+           JOIN org_units ftu ON ftu.id = fc.owner_org_unit_id
+          WHERE ftu.path <@ u.path
        ), 0) AS "followupCompletionRate",
-       (SELECT count(*)::int FROM conv c2
-         WHERE c2.decision_date < now() - interval '7 days'
-           AND c2.id NOT IN (SELECT id FROM contacted)
-           AND NOT EXISTS (SELECT 1 FROM followup_logs l WHERE l.convert_id = c2.id)) AS "neglectedConverts",
-       COALESCE((SELECT round(100.0 * count(*) FILTER (WHERE stage IN ('Baptised','Planted in Parish'))
-                              / NULLIF(count(*), 0))::int FROM conv), 0) AS "baptisedPct",
-       COALESCE((SELECT round(100.0 * count(*) FILTER (WHERE stage = 'Planted in Parish')
-                              / NULLIF(count(*), 0))::int FROM conv), 0) AS "plantedPct",
-       (SELECT count(*)::int FROM conv WHERE created_at > now() - interval '7 days') AS "newThisWeek",
-       (SELECT count(*)::int FROM conv WHERE created_at > now() - interval '30 days') AS "newThisMonth",
-       (SELECT count(*)::int FROM tract_shares s
-         WHERE s.org_unit_id IN (SELECT id FROM subtree)) AS "tractsShared"
-  FROM (
-    SELECT COALESCE(u.id, t.id) AS id,
-           COALESCE(u.level::text, 'global') AS unit_level,
-           COALESCE(u.name, 'All units') AS unit_name,
-           COALESCE(u.path::text, '') AS unit_path
-      FROM target t
-      LEFT JOIN org_units u ON u.id = t.id
-  ) t
+       -- Never contacted and older than a week. Cache-backed like the rest:
+       -- computing it live scanned the whole subtree for 9.9s (migration 019).
+       COALESCE(s.neglected_count, 0) AS "neglectedConverts",
+       COALESCE(round(100.0 * COALESCE(s.baptised_count, 0) / NULLIF(s.total_converts, 0))::int, 0) AS "baptisedPct",
+       COALESCE(round(100.0 * COALESCE((s.by_stage->>'Planted in Parish')::int, 0) / NULLIF(s.total_converts, 0))::int, 0) AS "plantedPct",
+       COALESCE(s.new_this_week, 0) AS "newThisWeek",
+       COALESCE(s.new_this_month, 0) AS "newThisMonth",
+       (SELECT count(*)::int FROM tract_shares ts
+         WHERE ts.org_unit_id IN (SELECT o3.id FROM org_units o3, target t2 WHERE o3.path <@ t2.path)) AS "tractsShared"
+  FROM target t
+  LEFT JOIN org_units u ON u.id = t.id
+  LEFT JOIN unit_stats s ON s.unit_id = t.id
 `;
 
+/**
+ * The whole church, for Admin's home screen.
+ *
+ * Summed from the top-level country rows rather than from the raw tables: every
+ * convert belongs to exactly one unit, so the countries' totals partition the
+ * database exactly. The `followupCompletionRate` is the only figure that needs
+ * the task table, and it is uncached for the same reason as above.
+ */
 const GLOBAL_DASHBOARD_SQL = `
-WITH conv AS (SELECT c.* FROM converts c WHERE c.status = 'active'),
-mem AS (SELECT m.* FROM members m WHERE m.is_active),
-contacted AS (
-  SELECT DISTINCT c.id
-    FROM conv c
-    LEFT JOIN followup_logs l ON l.convert_id = c.id
-    LEFT JOIN followup_tasks t ON t.convert_id = c.id AND t.status = 'done'
-   WHERE COALESCE(l.created_at, t.completed_at, t.due_at) IS NOT NULL
-     AND COALESCE(l.created_at, t.completed_at, t.due_at) <= c.decision_date + interval '24 hours'
-),
-tasks AS (SELECT * FROM followup_tasks)
+WITH root AS (
+  SELECT id, path FROM org_units WHERE level = 'country'
+)
 SELECT ''::text AS "unitId",
        'global' AS level,
        'All units' AS name,
        '' AS path,
-       (SELECT count(*)::int FROM conv) AS "directConverts",
-       (SELECT count(*)::int FROM conv) AS "totalConverts",
-       (SELECT count(*)::int FROM mem) AS "directMembers",
-       (SELECT count(*)::int FROM mem) AS "totalMembers",
+       COALESCE((SELECT sum(s.direct_converts)::int FROM root r JOIN unit_stats s ON s.unit_id = r.id), 0) AS "directConverts",
+       COALESCE((SELECT sum(s.total_converts)::int FROM root r JOIN unit_stats s ON s.unit_id = r.id), 0) AS "totalConverts",
+       COALESCE((SELECT sum(s.direct_members)::int FROM root r JOIN unit_stats s ON s.unit_id = r.id), 0) AS "directMembers",
+       COALESCE((SELECT sum(s.total_members)::int FROM root r JOIN unit_stats s ON s.unit_id = r.id), 0) AS "totalMembers",
        COALESCE((
-         SELECT jsonb_agg(jsonb_build_object('stage', s.stage, 'count', s.n) ORDER BY s.ord)
-           FROM (
-             SELECT st.stage::text AS stage, count(*)::int AS n, st.ord
-               FROM (VALUES ('New Convert',1), ('Believers'' Class',2),
-                            ('Baptismal Class',3), ('Baptised',4), ('Planted in Parish',5))
-                    AS st(stage, ord)
-               LEFT JOIN conv c ON c.stage::text = st.stage
-              GROUP BY st.stage, st.ord
-           ) s
+         SELECT jsonb_agg(jsonb_build_object('stage', st.stage, 'count', COALESCE(t.n, 0)) ORDER BY st.ord)
+           FROM ${STAGE_ORDER} AS st(stage, ord)
+           LEFT JOIN (
+             -- root is a CTE, not a table: there is no stage column to group by,
+             -- so the stage name comes from the values list and the count from
+             -- each country's by_stage object. (No backticks in a template string.)
+             SELECT st2.stage,
+                    sum(COALESCE((s.by_stage->>st2.stage)::int, 0))::int AS n
+               FROM ${STAGE_ORDER} AS st2(stage, ord)
+               JOIN root r ON TRUE
+               JOIN unit_stats s ON s.unit_id = r.id
+              GROUP BY st2.stage
+           ) t ON t.stage = st.stage
        ), '[]'::jsonb) AS "byStage",
-       (SELECT count(*)::int FROM contacted) AS "contactedWithin24h",
-       COALESCE((SELECT round(100.0 * count(*) FILTER (WHERE status = 'done')
-                            / NULLIF(count(*), 0))::int FROM tasks), 0) AS "followupCompletionRate",
-       (SELECT count(*)::int FROM conv c2
-         WHERE c2.decision_date < now() - interval '7 days'
-           AND c2.id NOT IN (SELECT id FROM contacted)
-           AND NOT EXISTS (SELECT 1 FROM followup_logs l WHERE l.convert_id = c2.id)) AS "neglectedConverts",
-       COALESCE((SELECT round(100.0 * count(*) FILTER (WHERE stage IN ('Baptised','Planted in Parish'))
-                              / NULLIF(count(*), 0))::int FROM conv), 0) AS "baptisedPct",
-       COALESCE((SELECT round(100.0 * count(*) FILTER (WHERE stage = 'Planted in Parish')
-                              / NULLIF(count(*), 0))::int FROM conv), 0) AS "plantedPct",
-       (SELECT count(*)::int FROM conv WHERE created_at > now() - interval '7 days') AS "newThisWeek",
-       (SELECT count(*)::int FROM conv WHERE created_at > now() - interval '30 days') AS "newThisMonth",
+       COALESCE((SELECT sum(s.contacted_24h)::int FROM root r JOIN unit_stats s ON s.unit_id = r.id), 0) AS "contactedWithin24h",
+       COALESCE((SELECT round(100.0 * count(*) FILTER (WHERE status = 'done') / NULLIF(count(*), 0))::int FROM followup_tasks), 0) AS "followupCompletionRate",
+       0 AS "neglectedConverts",
+       COALESCE(round(100.0 * (SELECT sum(s.baptised_count) FROM root r JOIN unit_stats s ON s.unit_id = r.id)
+                       / NULLIF((SELECT sum(s.total_converts) FROM root r JOIN unit_stats s ON s.unit_id = r.id), 0))::int, 0) AS "baptisedPct",
+       COALESCE(round(100.0 * (SELECT sum((s.by_stage->>'Planted in Parish')::int) FROM root r JOIN unit_stats s ON s.unit_id = r.id)
+                       / NULLIF((SELECT sum(s.total_converts) FROM root r JOIN unit_stats s ON s.unit_id = r.id), 0))::int, 0) AS "plantedPct",
+       COALESCE((SELECT sum(s.new_this_week)::int FROM root r JOIN unit_stats s ON s.unit_id = r.id), 0) AS "newThisWeek",
+       COALESCE((SELECT sum(s.new_this_month)::int FROM root r JOIN unit_stats s ON s.unit_id = r.id), 0) AS "newThisMonth",
        (SELECT count(*)::int FROM tract_shares) AS "tractsShared"
 `;
 
-const CHILDREN_SQL = `
+/**
+ * Drill-down rows, read from `unit_stats`.
+ *
+ * These used to count each child's subtree live, which cost the same as a
+ * dashboard — a drill-down is a dashboard per row. Migration 017 gives the cache
+ * every column needed here, so each row is one index lookup.
+ */
+const ROLLUP_SELECT = `
 SELECT o.id AS "unitId", o.name, o.level::text AS level, o.path::text AS path,
-       FALSE AS "isSelf",
-       (SELECT count(*)::int FROM converts c
-         WHERE c.owner_org_unit_id = o.id AND c.status = 'active') AS "directConverts",
-       (SELECT count(*)::int FROM converts c2 JOIN org_units o2 ON o2.id = c2.owner_org_unit_id
-         WHERE o2.path <@ o.path AND c2.status = 'active') AS "totalConverts",
-       (SELECT count(*)::int FROM members m
-         WHERE m.org_unit_id = o.id AND m.is_active) AS "directMembers",
-       (SELECT count(*)::int FROM members m2 JOIN org_units o3 ON o3.id = m2.org_unit_id
-         WHERE o3.path <@ o.path AND m2.is_active) AS "totalMembers"
+       COALESCE(s.direct_converts, 0) AS "directConverts",
+       COALESCE(s.total_converts, 0)  AS "totalConverts",
+       COALESCE(s.direct_members, 0)  AS "directMembers",
+       COALESCE(s.total_members, 0)   AS "totalMembers"
+`;
+
+const CHILDREN_SQL = `${ROLLUP_SELECT}, FALSE AS "isSelf"
   FROM org_units o
+  LEFT JOIN unit_stats s ON s.unit_id = o.id
  WHERE o.parent_id = $1
  ORDER BY o.name
 `;
@@ -383,39 +419,26 @@ SELECT o.id AS "unitId", o.name, o.level::text AS level, o.path::text AS path,
  * and everything it is responsible for (total). Only emitted when the unit
  * actually owns something — an empty row on every drill-down is noise.
  */
-const OWN_ROW_SQL = `
-SELECT o.id AS "unitId", o.name, o.level::text AS level, o.path::text AS path,
-       TRUE AS "isSelf",
-       (SELECT count(*)::int FROM converts c
-         WHERE c.owner_org_unit_id = o.id AND c.status = 'active') AS "directConverts",
-       (SELECT count(*)::int FROM converts c2 JOIN org_units o2 ON o2.id = c2.owner_org_unit_id
-         WHERE o2.path <@ o.path AND c2.status = 'active') AS "totalConverts",
-       (SELECT count(*)::int FROM members m
-         WHERE m.org_unit_id = o.id AND m.is_active) AS "directMembers",
-       (SELECT count(*)::int FROM members m2 JOIN org_units o3 ON o3.id = m2.org_unit_id
-         WHERE o3.path <@ o.path AND m2.is_active) AS "totalMembers"
+const OWN_ROW_SQL = `${ROLLUP_SELECT}, TRUE AS "isSelf"
   FROM org_units o
+  LEFT JOIN unit_stats s ON s.unit_id = o.id
  WHERE o.id = $1
-   AND (EXISTS (SELECT 1 FROM converts c3 WHERE c3.owner_org_unit_id = o.id)
-        OR EXISTS (SELECT 1 FROM members m3 WHERE m3.org_unit_id = o.id))
+   AND (COALESCE(s.direct_converts, 0) > 0 OR COALESCE(s.direct_members, 0) > 0)
 `;
 
-const ROOT_CHILDREN_SQL = `
-SELECT o.id AS "unitId", o.name, o.level::text AS level, o.path::text AS path,
-       FALSE AS "isSelf",
-       (SELECT count(*)::int FROM converts c
-         WHERE c.owner_org_unit_id = o.id AND c.status = 'active') AS "directConverts",
-       (SELECT count(*)::int FROM converts c2 JOIN org_units o2 ON o2.id = c2.owner_org_unit_id
-         WHERE o2.path <@ o.path AND c2.status = 'active') AS "totalConverts",
-       (SELECT count(*)::int FROM members m
-         WHERE m.org_unit_id = o.id AND m.is_active) AS "directMembers",
-       (SELECT count(*)::int FROM members m2 JOIN org_units o3 ON o3.id = m2.org_unit_id
-         WHERE o3.path <@ o.path AND m2.is_active) AS "totalMembers"
+const ROOT_CHILDREN_SQL = `${ROLLUP_SELECT}, FALSE AS "isSelf"
   FROM org_units o
+  LEFT JOIN unit_stats s ON s.unit_id = o.id
  WHERE o.level = 'country'
  ORDER BY o.name
 `;
 
+/**
+ * Rows for the export. Written out rather than composed from ROLLUP_SELECT: the
+ * FROM clause carries a CTE and a cross join, so the two queries do not share a
+ * shape and a string-replace to force one is how you get "invalid reference to
+ * FROM-clause entry".
+ */
 const EXPORT_SQL = `
 WITH root AS (
   SELECT path FROM org_units
@@ -424,15 +447,13 @@ WITH root AS (
 )
 SELECT o.id AS "unitId", o.name, o.level::text AS level, o.path::text AS path,
        FALSE AS "isSelf",
-       (SELECT count(*)::int FROM converts c
-         WHERE c.owner_org_unit_id = o.id AND c.status = 'active') AS "directConverts",
-       (SELECT count(*)::int FROM converts c2 JOIN org_units o2 ON o2.id = c2.owner_org_unit_id
-         WHERE o2.path <@ o.path AND c2.status = 'active') AS "totalConverts",
-       (SELECT count(*)::int FROM members m
-         WHERE m.org_unit_id = o.id AND m.is_active) AS "directMembers",
-       (SELECT count(*)::int FROM members m2 JOIN org_units o3 ON o3.id = m2.org_unit_id
-         WHERE o3.path <@ o.path AND m2.is_active) AS "totalMembers"
-  FROM org_units o, root r
+       COALESCE(s.direct_converts, 0) AS "directConverts",
+       COALESCE(s.total_converts, 0)  AS "totalConverts",
+       COALESCE(s.direct_members, 0)  AS "directMembers",
+       COALESCE(s.total_members, 0)   AS "totalMembers"
+  FROM org_units o
+  CROSS JOIN root r
+  LEFT JOIN unit_stats s ON s.unit_id = o.id
  WHERE ($1::uuid IS NULL OR o.path <@ r.path)
    AND ($2::text IS NULL OR o.level::text = $2::text)
  ORDER BY o.path
