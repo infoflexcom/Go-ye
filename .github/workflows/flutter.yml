@@ -117,6 +117,14 @@ jobs:
           tail -c 4000 /tmp/test-summary.txt
           python3 ../../tools/flutter_test_failures.py /tmp/test.json || true
           if [ "$status" -ne 0 ]; then
+            # Annotations have been unreliable here (long ones are dropped, and a
+            # `::group::` or `set -e` can swallow them), so the failing gate prints
+            # the reason on its own run page as well.
+            echo "===== failure detail ====="
+            grep -h '"type":"error"' /tmp/test.json 2>/dev/null | head -30 | while IFS= read -r line; do
+              printf '%s\n' "$line" | cut -c1-500
+            done
+            echo "=========================="
             echo "::error title=flutter test::at least one file failed — see the goye-flutter-diagnostics artifact"
             exit 1
           fi
