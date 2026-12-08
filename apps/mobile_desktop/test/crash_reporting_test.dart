@@ -178,7 +178,25 @@ void main() {
     });
 
     tearDown(() async {
-      await server.close(force: true);
+      // `close` on an already-closed server throws, and one test closes the shared
+      // server on purpose (to simulate the network going away). Swallow that one
+      // case so the teardown cannot mask the result of the test itself.
+      try {
+        await server.close(force: true);
+      } on StateError {
+        // already closed by the test — that is the scenario, not a failure
+      }
+    });
+
+    // Belt and braces: if a test throws before its own cleanup, nothing else
+    // guarantees the process can exit. A leaked listener is how `flutter test`
+    // hangs forever with no output, which is exactly what happened in CI.
+    tearDownAll(() async {
+      try {
+        await server.close(force: true);
+      } on StateError {
+        // already closed
+      }
     });
 
     test('a crash is sent, with the auth header Sentry expects', () async {
@@ -256,12 +274,16 @@ void main() {
 
     test('the queue is bounded, keeping the newest reports', () async {
       status = 503;
-      final CrashReporter reporter = await reporterFor().then(
-        (CrashReporter r) => r,
+      // The endpoint the server is on, without building a reporter just to read it
+      // — that reporter was never closed, and an unclosed HttpClient keeps the
+      // isolate alive after the last test.
+      final CrashEndpoint endpoint = CrashEndpoint(
+        storeUrl: Uri.parse('http://127.0.0.1:${server.port}/api/1/store/'),
+        publicKey: 'test-key',
       );
       final CrashReporter capped = CrashReporter(
         store: store,
-        endpoint: reporter.endpoint,
+        endpoint: endpoint,
         appVersion: '0.4.0',
         queueCap: 3,
       );
@@ -274,7 +296,6 @@ void main() {
       // The most recent message survived.
       expect(jsonEncode(queued), contains('boom 5'));
       capped.close();
-      reporter.close();
     });
 
     test('the install id is stable, and anonymous', () async {

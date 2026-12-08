@@ -156,7 +156,17 @@ void main() {
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
     await tester.pumpWidget(shell(session, language, scale));
-    await tester.pumpAndSettle();
+    // Bounded on purpose. `pumpAndSettle` waits until no frame is scheduled; an
+    // indeterminate progress indicator or any repeating effect makes that never
+    // happen, and its default timeout is ten minutes *per call*. Across this
+    // suite's 100+ cases that is a CI job that hangs instead of failing — which is
+    // exactly what happened before this was added. If a screen legitimately cannot
+    // settle, that is a finding worth failing on, not worth waiting 10 minutes for.
+    await tester.pumpAndSettle(
+      const Duration(milliseconds: 100),
+      EnginePhase.sendSemanticsUpdate,
+      const Duration(seconds: 10),
+    );
 
     final Object? error = tester.takeException();
     expect(
