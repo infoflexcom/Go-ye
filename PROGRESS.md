@@ -8,9 +8,12 @@ Memory rule: at the start of every phase and after any interruption, re-read `do
 Phase 3 — Core Module Development: **complete, exit gate met** (all 3.0–3.6 items
 green; backend, Flutter analyze/widget tests, Android debug build, Android
 emulator sign-in gate and the Windows release + sign-in gate all pass in CI).
-**Phase 4 — Integration & Security is complete**: 4.1–4.6 delivered and every
-workflow green, with the walkthrough in [`docs/phase-4-demo.md`](docs/phase-4-demo.md).
-Code signing stays deferred to Phase 6 (D-35).
+**Phase 4 — Integration & Security is complete** (tag `v0.3`): 4.1–4.6 delivered,
+all seven CI workflows green, walkthrough in
+[`docs/phase-4-demo.md`](docs/phase-4-demo.md). Code signing stays deferred to
+Phase 6 (D-35).
+
+**Phase 4 is DONE.** Awaiting instruction to start **Phase 5 — Testing & Pilot**.
 
 ## Phase status
 
@@ -20,7 +23,7 @@ Code signing stays deferred to Phase 6 (D-35).
 | 1 | Requirements & Foundations | ✅ Complete (tag `v0.1`) |
 | 2 | System Design & Backend | ✅ Complete (tag `v0.2`) |
 | 3 | Core Modules (3.0 shell, 3.1 hierarchy mgmt, 3.2 converts, 3.3 members, 3.4 dashboards, 3.5 follow-up, 3.6 tracts) | ✅ Complete — backend, UI and the two client sign-in gates green in CI |
-| 4 | Integration & Security | 🟢 4.1–4.6 done — eight workflows green (signing → Phase 6) |
+| 4 | Integration & Security | ✅ Complete, tagged `v0.3` — seven CI workflows green (signing → Phase 6) |
 | 5 | Testing & Pilot (gate: pilot satisfactory? NO = back to Phase 3, YES = continue) | ⬜ Not started |
 | 6 | Deployment & Rollout | ⬜ Not started |
 | 7 | Training & Adoption | ⬜ Not started |
@@ -319,3 +322,21 @@ once after the first frame, and write
 `GOYE_GATE login ok=… status=… unit=… error=…` to the log and to
 `<data dir>/gate-status.txt`; the Android script greps logcat, the Windows script
 reads the status file. A shipped build has no credentials at all.
+
+---
+
+## Phase 4 — exit gate
+
+| Gate | Result |
+|---|---|
+| API `test:cov` (unit + e2e, one coverage config) | 231 tests, 90.05 st / 77.11 br / 90.75 fn / 91.17 ln (thresholds 80/60/70/80) |
+| OpenAPI + Dart client drift | green — 75 models, 69 operations, 27 error codes |
+| Flutter analyze (`--fatal-infos`) + widget tests | green |
+| Android debug build / emulator sign-in gate | green |
+| Windows release build + sign-in gate + installer | green — exe and installer both report 0.3.0 |
+| `docker compose up` → `/health` | green (first time; see D-41) |
+| `tools/check_i18n.py` / `check_dart_client.py` / `check_installer.py` | all OK |
+
+Delivery: **tag `v0.3`**. Deferred with a recorded reason: code signing (D-35),
+auto-update check on launch (INSTALL_WINDOWS.md, Phase 6), SQLCipher/ARB (D-18/D-19),
+printing (Phase 6).
