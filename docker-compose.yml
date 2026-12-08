@@ -39,7 +39,11 @@ services:
       # tenant data except pre-auth lookups (see docs/DECISIONS.md D-12).
       DATABASE_ADMIN_URL: postgresql://goye:goye@postgres:5432/goye
       MIGRATE_ON_START: "true"
-      JWT_SECRET: ${JWT_SECRET:-dev-jwt-secret-change-me}
+      # The API image runs with NODE_ENV=production, and the API refuses to
+      # start there on the development default secret — deliberately, because
+      # every token would be forgeable. Local compose therefore supplies a long
+      # *development* secret of its own; a real deployment sets JWT_SECRET.
+      JWT_SECRET: ${JWT_SECRET:-compose-only-development-secret-not-for-deployment}
       WRITE_OPENAPI: "false"
       REDIS_URL: redis://redis:6379
     ports:

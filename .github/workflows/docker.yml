@@ -36,8 +36,29 @@ jobs:
             fi
             sleep 2
           done
-          echo "API did not become healthy; logs:" >&2
-          docker compose logs --no-color >&2
+          # The job log is not always readable from outside (it expires behind a
+          # signed blob URL), and a red step with no reason is the most expensive
+          # kind: somebody has to reproduce the whole compose stack to find out.
+          # Annotations are fetched with the check run, so put the cause there.
+          echo "API did not become healthy after 120s"
+          echo "::group::docker compose ps"
+          docker compose ps --all || true
+          echo "::endgroup::"
+          echo "::group::api container logs (last 60)"
+          docker compose logs --no-color --tail 60 api || true
+          echo "::endgroup::"
+          # Curl's own error, which distinguishes "nothing listening" from a 500.
+          curl -sS -m 5 -o /dev/null -w 'curl exit=%{exitcode} http=%{http_code}\n' \
+            http://127.0.0.1:3000/health || true
+          docker compose logs --no-color --tail 60 api 2>&1 \
+            | grep -v '^$' | tail -8 \
+            | while IFS= read -r line; do
+                echo "::error title=api container::$(echo "$line" | cut -c1-900)"
+              done
+          docker compose ps --all 2>&1 | tail -6 \
+            | while IFS= read -r line; do
+                echo "::error title=compose ps::$(echo "$line" | cut -c1-900)"
+              done
           exit 1
 
       - name: Check Postgres and Redis are reachable
