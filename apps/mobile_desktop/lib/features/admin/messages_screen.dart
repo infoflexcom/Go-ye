@@ -127,15 +127,17 @@ class MessagesScreen extends ConsumerWidget {
                     title: Text('${row.channel} · ${row.kind}'),
                     trailing: Text(
                       row.rejected == 0
+                          // The API sends numbers; printing them raw gives
+                          // "137.0 sent" on a screen a person reads.
                           ? context.strings.get(
                               'sentCount',
-                              <String, Object?>{'count': row.used},
+                              <String, Object?>{'count': _n(row.used)},
                             )
                           : context.strings.get(
                               'sentRefused',
                               <String, Object?>{
-                                'sent': row.used,
-                                'refused': row.rejected,
+                                'sent': _n(row.used),
+                                'refused': _n(row.rejected),
                               },
                             ),
                     ),
