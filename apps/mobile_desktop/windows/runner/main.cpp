@@ -46,18 +46,39 @@ int APIENTRY wWinMain(_In_ HINSTANCE instance, _In_opt_ HINSTANCE prev,
     MONITORINFO info{};
     info.cbSize = sizeof(info);
     if (GetMonitorInfo(monitor, &info)) {
-      const double scale = FlutterDesktopGetDpiForMonitor(monitor) / 96.0;
+      // FlutterDesktopGetDpiForMonitor returns an unsigned DPI, 96 at 100%.
+      // Everything below is compared with Win32Window::Size/Point, whose fields
+      // are `unsigned int`. Using doubles forced MSVC's C4244/C4018 warnings, and
+      // this project treats warnings as errors — the build failed on the very
+      // file that was supposed to make the window fit.
+      const double scale = static_cast<double>(FlutterDesktopGetDpiForMonitor(monitor)) / 96.0;
       // Work area excludes the taskbar; divide by the scale to get the logical
       // size the window should ask for.
-      const int max_width = static_cast<int>((info.rcWork.right - info.rcWork.left) / scale) - 20;
-      const int max_height = static_cast<int>((info.rcWork.bottom - info.rcWork.top) / scale) - 40;
-      if (size.width > max_width && max_width > 640) size.width = max_width;
-      if (size.height > max_height && max_height > 480) size.height = max_height;
+      const auto work_width = static_cast<unsigned int>(info.rcWork.right - info.rcWork.left);
+      const auto work_height = static_cast<unsigned int>(info.rcWork.bottom - info.rcWork.top);
+      // Clamped before the cast: converting a negative double to unsigned is
+      // undefined, and subtracting a margin from a small value wraps around. A
+      // virtual or misreported monitor is exactly where that would happen.
+      const auto to_logical = [scale](int pixels, int margin) -> unsigned int {
+        const double logical = static_cast<double>(pixels) / scale - margin;
+        return logical > 0.0 ? static_cast<unsigned int>(logical) : 0u;
+      };
+      const double logical_width = static_cast<double>(work_width) / scale;
+      const double logical_height = static_cast<double>(work_height) / scale;
+      // 20 and 40 px leave room for the frame and title bar.
+      const unsigned int max_width = to_logical(work_width, 20);
+      const unsigned int max_height = to_logical(work_height, 40);
+      // The >640/>480 guards keep a tiny or virtual monitor from producing a
+      // window too small to contain the shell, which would fail layout assertions.
+      if (size.width > max_width && max_width > 640u) size.width = max_width;
+      if (size.height > max_height && max_height > 480u) size.height = max_height;
       // ...and centre it, so a fitted window does not hang off the right edge.
-      origin.x = (info.rcWork.right - info.rcWork.left - size.width * scale) / 2 / scale;
-      origin.y = (info.rcWork.bottom - info.rcWork.top - size.height * scale) / 2 / scale;
-      if (origin.x < 0) origin.x = 0;
-      if (origin.y < 0) origin.y = 0;
+      const auto centred = [scale](double available, unsigned int used) -> unsigned int {
+        const double offset = (available - static_cast<double>(used) * scale) / 2.0 / scale;
+        return offset > 0.0 ? static_cast<unsigned int>(offset) : 0u;
+      };
+      origin.x = centred(logical_width, size.width);
+      origin.y = centred(logical_height, size.height);
     }
   }
 
