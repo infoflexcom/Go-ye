@@ -107,7 +107,10 @@ describe('crash reporting', () => {
           { category: 'console', message: 'convert Chinedu Okafor saved' },
           {
             category: 'http',
-            data: { url: '/converts?q=Chinedu', body: '{"phone":"+2348012345678"}' },
+            data: {
+              url: '/converts?q=Chinedu',
+              body: '{"phone":"+2348012345678"}',
+            },
           },
         ],
       });
@@ -124,13 +127,17 @@ describe('crash reporting', () => {
           values: [
             {
               stacktrace: {
-                frames: [{ filename: 'converts.service.ts', vars: { phone: '+2348' } }],
+                frames: [
+                  { filename: 'converts.service.ts', vars: { phone: '+2348' } },
+                ],
               },
             },
           ],
         },
       });
-      expect(scrubbed.exception.values[0].stacktrace.frames[0].vars).toBeUndefined();
+      expect(
+        scrubbed.exception.values[0].stacktrace.frames[0].vars,
+      ).toBeUndefined();
     });
 
     it('removes the free-form keys that have carried a row or a body', () => {
@@ -192,7 +199,9 @@ describe('crash reporting', () => {
       process.env.SENTRY_DSN = 'https://abc@o1.ingest.sentry.io/42';
       initCrashReporting();
       const rec = scopeRecorder();
-      sentryMock.withScope.mockImplementation((fn: (s: unknown) => void) => fn(rec.scope));
+      sentryMock.withScope.mockImplementation((fn: (s: unknown) => void) =>
+        fn(rec.scope),
+      );
 
       reportError(new Error('boom'), {
         route: 'GET /dashboards/unit/:id',
@@ -216,13 +225,17 @@ describe('crash reporting', () => {
       process.env.SENTRY_DSN = 'https://abc@o1.ingest.sentry.io/42';
       initCrashReporting();
       const rec = scopeRecorder();
-      sentryMock.withScope.mockImplementation((fn: (s: unknown) => void) => fn(rec.scope));
+      sentryMock.withScope.mockImplementation((fn: (s: unknown) => void) =>
+        fn(rec.scope),
+      );
 
       reportWarning('sync write rejected', 'outside_scope', {
         user: { id: 'u2', role: 'AREA_LEADER' },
       });
 
-      expect(sentryMock.captureMessage).toHaveBeenCalledWith('sync write rejected');
+      expect(sentryMock.captureMessage).toHaveBeenCalledWith(
+        'sync write rejected',
+      );
       expect(rec.levels).toEqual(['warning']);
       expect(rec.tags.code).toBe('outside_scope');
     });

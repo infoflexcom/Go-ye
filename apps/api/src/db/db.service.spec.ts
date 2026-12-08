@@ -94,7 +94,10 @@ describe('DbService.asUser nesting guard', () => {
     // the setting dies with the transaction, so a pooled connection cannot leak
     // this user's identity into the next request.
     expect(sql[1]).toMatch(/set_config\(\$1, \$2, true\)/);
-    expect(clients[0].query.mock.calls[1][1]).toEqual(['app.user_id', 'user-a']);
+    expect(clients[0].query.mock.calls[1][1]).toEqual([
+      'app.user_id',
+      'user-a',
+    ]);
     expect(sql[sql.length - 1]).toMatch(/^COMMIT$/);
   });
 });
