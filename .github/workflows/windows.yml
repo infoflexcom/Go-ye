@@ -247,6 +247,18 @@ jobs:
           $data = "build/windows/x64/runner/Release/data/flutter_assets/assets/images/app_logo.png"
           if (-not (Test-Path $data)) { throw "app logo not bundled: $data" }
           Get-Item $exe | Format-List Name, Length, VersionInfo
+          # Phase 4.6: the stock runner resource says 1.0.0 unless --build-name is
+          # passed, and this build passes none. The exe must carry pubspec's
+          # version, or Properties and Add/Remove Programs disagree.
+          $pubspecLine = Select-String -Path pubspec.yaml -Pattern '^version:\s*([0-9.]+\.[0-9]+\.[0-9]+)' |
+                         Select-Object -First 1
+          $expected = $pubspecLine.Matches.Groups[1].Value
+          $actual = (Get-Item $exe).VersionInfo.FileVersion
+          Write-Host "exe FileVersion: $actual (pubspec: $expected)"
+          if ($actual -notlike "$expected*") {
+            Write-Host "::error title=wrong exe version::goye.exe reports $actual, pubspec.yaml says $expected"
+            exit 1
+          }
           foreach ($f in 'flutter_windows.dll','data') {
             if (-not (Test-Path "build/windows/x64/runner/Release/$f")) { throw "missing $f" }
           }
