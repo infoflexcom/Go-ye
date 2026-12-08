@@ -15,6 +15,16 @@ import 'package:goye/data/local_store.dart';
 ///      just a fire-and-forget POST;
 ///   2. nothing about a person is ever transmitted — the payload is built from a
 ///      fixed set of fields and then scrubbed.
+/// Asserts nothing is waiting to be sent.
+///
+/// `_save([])` writes an empty list rather than removing the key, so "empty" is
+/// `[]` and *not* null — asserting `isNull` here would pass only by accident of an
+/// implementation detail that `_save` deliberately does not have.
+Future<void> expectQueueEmpty(LocalStore store) async {
+  final Object? raw = await store.read(CrashReporter.queueKey);
+  expect(raw ?? <Object?>[], isEmpty);
+}
+
 void main() {
   group('DSN parsing', () {
     test('a real DSN yields the Store API endpoint and key', () {
@@ -176,7 +186,7 @@ void main() {
       await reporter.capture(StateError('boom'), StackTrace.current);
       expect(received, hasLength(1));
       expect(received.single['release'], 'goye@0.4.0');
-      expect(await store.read(CrashReporter.queueKey), isEmpty);
+      await expectQueueEmpty(store);
       reporter.close();
     });
 
@@ -219,7 +229,7 @@ void main() {
       );
       expect(await relaunched.flush(), 1);
       expect(got, hasLength(1));
-      expect(await shared.read(CrashReporter.queueKey), isEmpty);
+      await expectQueueEmpty(shared);
 
       relaunched.close();
       await second.close(force: true);
@@ -230,7 +240,7 @@ void main() {
       final CrashReporter reporter = await reporterFor();
       await reporter.capture(StateError('malformed'), StackTrace.current);
       // Dropped, not retried forever.
-      expect(await store.read(CrashReporter.queueKey), isEmpty);
+      await expectQueueEmpty(store);
       reporter.close();
     });
 
