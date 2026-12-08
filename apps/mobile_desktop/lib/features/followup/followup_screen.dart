@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:goye_api/goye_api.dart';
 
 import '../../common/error_text.dart';
+import '../../common/language.dart';
 import '../../common/ui_states.dart';
 import '../../theme/app_theme.dart';
 import 'followup_repository.dart';

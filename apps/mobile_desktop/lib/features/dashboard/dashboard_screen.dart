@@ -543,17 +543,21 @@ class _ExportSheetState extends ConsumerState<ExportSheet> {
         });
       }
     } on ApiException catch (e) {
-      _fail(context.strings.errorText(e));
+      // `context` is used after an await here; `mounted` is what makes that safe,
+      // and bumping the guard into the helper would just move the lint.
+      if (mounted) _fail(context.strings.errorText(e));
     } catch (e) {
       // Anything else is the platform refusing the write (no permission, no
       // space, or a read-only export directory). Showing it beats a sheet that
       // spins forever with the button disabled.
-      _fail(
-        context.strings.get(
-          'couldNotSaveFile',
-          <String, Object?>{'error': e},
-        ),
-      );
+      if (mounted) {
+        _fail(
+          context.strings.get(
+            'couldNotSaveFile',
+            <String, Object?>{'error': e},
+          ),
+        );
+      }
     }
   }
 

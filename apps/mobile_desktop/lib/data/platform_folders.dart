@@ -150,7 +150,6 @@ Directory? _windowsDownloads() {
 
 /// Reads the machine word out of [slot] without assuming its width.
 int _readAddress(Pointer<Void> slot) {
-  final Pointer<Uint8> bytes = slot.cast<Uint8>();
   if (sizeOf<Pointer<Void>>() == 8) {
     final Pointer<Uint64> word = slot.cast<Uint64>();
     return word.value.toInt();
