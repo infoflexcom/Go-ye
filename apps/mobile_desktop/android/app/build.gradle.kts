@@ -4,6 +4,24 @@ plugins {
     id("dev.flutter.flutter-gradle-plugin")
 }
 
+// Phase 5.5: release signing.
+//
+// Play will not accept an artifact signed with a debug key, and a debug key is
+// also not acceptable for internal testing — two engineers' debug keys differ, so
+// an update cannot be installed over the previous build.
+//
+// The keystore is NOT in the repository (android/.gitignore already excludes
+// *.keystore and key.properties). CI materialises `android/key.properties` and
+// `android/app/release.keystore` from repository secrets; a local build without
+// them falls back to the debug key and says so loudly, so `flutter build apk
+// --release` keeps working on a fresh checkout.
+val keystoreProperties = java.util.Properties()
+val keystorePropertiesFile = rootProject.file("key.properties")
+val hasReleaseKeystore = keystorePropertiesFile.exists()
+if (hasReleaseKeystore) {
+    keystorePropertiesFile.inputStream().use { keystoreProperties.load(it) }
+}
+
 android {
     namespace = "com.infoflex.goye"
     compileSdk = flutter.compileSdkVersion
@@ -66,11 +84,29 @@ android {
         }
     }
 
+    signingConfigs {
+        if (hasReleaseKeystore) {
+            create("release") {
+                keyAlias = keystoreProperties.getProperty("keyAlias")
+                keyPassword = keystoreProperties.getProperty("keyPassword")
+                storeFile = keystoreProperties.getProperty("storeFile")?.let { file(it) }
+                storePassword = keystoreProperties.getProperty("storePassword")
+            }
+        }
+    }
+
     buildTypes {
         release {
-            // TODO: Add your own signing config for the release build.
-            // Signing with the debug keys for now, so `flutter run --release` works.
-            signingConfig = signingConfigs.getByName("debug")
+            // Signed with the real key in CI and on any machine that has one. The
+            // debug fallback exists so a fresh checkout can still build a release
+            // APK to test; `tools/verify_android_release.py` refuses a debug-signed
+            // artifact so this fallback can never reach a pilot by accident.
+            signingConfig = if (hasReleaseKeystore) {
+                signingConfigs.getByName("release")
+            } else {
+                logger.lifecycle("WARNING: no android/key.properties — release build is debug-signed and must NOT ship")
+                signingConfigs.getByName("debug")
+            }
             // Minification is OFF on purpose, for now.
             //
             // It would shrink the artifact, and Phase 5.4 is about a 2 GB phone —
