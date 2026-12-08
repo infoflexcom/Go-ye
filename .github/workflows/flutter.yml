@@ -69,30 +69,43 @@ jobs:
 
       - name: Test
         # A hung test file must not take the job with it, and a single opaque
-        # "Test" step says nothing about WHICH file hung. Each file now gets its own
-        # bounded `flutter test` and its own annotation: a hang becomes a diagnosis
-        # instead of a silence.
+        # "Test" step says nothing about WHICH file hung. Each file gets its own
+        # bounded run and its own annotation.
         timeout-minutes: 25
         run: |
           status=0
-          rm -f /tmp/test.json
+          : > /tmp/test.json
           for f in $(ls test/*_test.dart); do
             echo "::group::flutter test $f"
             # 300 s per FILE: the whole suite once finished in 96 s, so a file that
-            # needs longer than this is hanging, not slow.
-            if ! timeout 300 flutter test "$f" --reporter json --timeout=30s \
-                   > /tmp/t.json 2> /tmp/t.err; then
-              status=1
-              if [ ! -s /tmp/t.json ]; then
-                echo "::error title=flutter test $f::no report — the file hung or failed at load"
-                tail -c 1200 /tmp/t.err | tr '\n' ' '
-              fi
-            fi
-            cat /tmp/t.json >> /tmp/test.json 2>/dev/null || true
+            # needs longer is hanging, not slow.
+            timeout 300 flutter test "$f" --reporter json --timeout=30s \
+              > /tmp/t.json 2> /tmp/t.err
+            rc=$?
+            case "$rc" in
+              0) ;;   # green
+              124) echo "::error title=flutter test $f::TIMED OUT after 300 s — this file hangs, it is not slow"
+                   status=1 ;;
+              1)   if [ -s /tmp/t.json ]; then
+                     # A genuine test failure; the annotator below reports each one
+                     # by name. Still record the file in case the JSON is truncated.
+                     echo "::warning title=flutter test $f::failed (see per-test annotations)"
+                   else
+                     echo "::error title=flutter test $f::failed with no report — compile or load error"
+                     tail -c 1500 /tmp/t.err | tr '\n' ' '
+                   fi
+                   status=1 ;;
+              *)   echo "::error title=flutter test $f::exited $rc"
+                   tail -c 1500 /tmp/t.err | tr '\n' ' '
+                   status=1 ;;
+            esac
+            # Keep only complete JSON lines: a timed-out file leaves a half-written
+            # line, and a malformed line makes the annotator give up on the rest.
+            grep -E '^\{' /tmp/t.json >> /tmp/test.json 2>/dev/null || true
             echo "::endgroup::"
           done
-          python3 ../../tools/flutter_test_failures.py /tmp/test.json
+          python3 ../../tools/flutter_test_failures.py /tmp/test.json || true
           if [ "$status" -ne 0 ]; then
-            echo "::error title=flutter test::at least one file failed; see the per-test annotations above"
+            echo "::error title=flutter test::at least one file failed; see the annotations above"
             exit 1
           fi
