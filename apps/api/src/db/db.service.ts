@@ -5,6 +5,7 @@ import {
   OnModuleInit,
 } from '@nestjs/common';
 import { Pool, PoolClient, QueryResultRow } from 'pg';
+import { AsyncLocalStorage } from 'node:async_hooks';
 
 export interface RequestUser {
   id: string;
@@ -40,7 +41,20 @@ export class DbService implements OnModuleInit, OnModuleDestroy {
   private readonly logger = new Logger(DbService.name);
   private pool: Pool;
   private adminPool: Pool | null;
-  private inTransaction = false;
+  /**
+   * Per-call-chain flag, NOT an instance field.
+   *
+   * This started life as `private inTransaction = false`, which is wrong the
+   * moment two requests overlap: request A opens a transaction and sets the flag,
+   * then request B — on a *different pooled connection*, perfectly legally —
+   * calls asUser() and is refused with "cannot be nested". A load test with 20
+   * concurrent users turned every dashboard into a 500; the bug is invisible to
+   * a sequential test suite, which is exactly why it survived to Phase 5.
+   *
+   * AsyncLocalStorage follows the async call chain, so the guard now means what
+   * it was always meant to mean: *this* request must not nest its own asUser().
+   */
+  private readonly transactionScope = new AsyncLocalStorage<boolean>();
 
   constructor() {
     const connectionString =
@@ -116,29 +130,31 @@ export class DbService implements OnModuleInit, OnModuleDestroy {
     userId: string | null,
     fn: (client: PoolClient) => Promise<T>,
   ): Promise<T> {
-    if (this.inTransaction) {
+    if (this.transactionScope.getStore()) {
       throw new Error(
         'asUser() cannot be nested: split the work into separate queries or use a single CTE.',
       );
     }
     const client = await this.pool.connect();
-    this.inTransaction = true;
-    try {
-      await client.query('BEGIN');
-      await client.query('SELECT set_config($1, $2, true)', [
-        'app.user_id',
-        userId ?? '',
-      ]);
-      const result = await fn(client);
-      await client.query('COMMIT');
-      return result;
-    } catch (err) {
-      await client.query('ROLLBACK').catch(() => undefined);
-      throw err;
-    } finally {
-      this.inTransaction = false;
-      client.release();
-    }
+    // `run` (not `enterWith`) so the flag is scoped to this callback's chain and
+    // cannot leak into a sibling request that shares the same event-loop turn.
+    return this.transactionScope.run(true, async () => {
+      try {
+        await client.query('BEGIN');
+        await client.query('SELECT set_config($1, $2, true)', [
+          'app.user_id',
+          userId ?? '',
+        ]);
+        const result = await fn(client);
+        await client.query('COMMIT');
+        return result;
+      } catch (err) {
+        await client.query('ROLLBACK').catch(() => undefined);
+        throw err;
+      } finally {
+        client.release();
+      }
+    });
   }
 
   /**

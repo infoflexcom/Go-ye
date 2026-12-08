@@ -20,7 +20,8 @@
     "db:migrate": "tsx src/db/migrate.ts",
     "db:seed": "tsx src/db/scripts/seed.ts",
     "openapi": "nest build && node dist/scripts/write-openapi.js",
-    "test:unit": "jest src/unit"
+    "test:unit": "jest src/unit",
+    "db:seed:scale": "tsx src/db/scripts/seed-scale.ts"
   },
   "dependencies": {
     "@nestjs/common": "^10.4.0",

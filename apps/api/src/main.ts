@@ -1,4 +1,4 @@
-import { BadRequestException, ValidationPipe } from '@nestjs/common';
+import { BadRequestException, Logger, ValidationPipe } from '@nestjs/common';
 import { ValidationError } from 'class-validator';
 import { NestFactory } from '@nestjs/core';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
@@ -96,12 +96,28 @@ export async function createApp() {
     .addBearerAuth()
     .build();
 
-  const document = SwaggerModule.createDocument(app, config);
-  SwaggerModule.setup('docs', app, document, {
-    jsonDocumentUrl: 'openapi.json',
-  });
+  // A schema Swagger cannot resolve throws here, which takes the whole server
+  // down before it ever listens. That is a tooling concern, not a product one:
+  // the dashboard must not be unreachable because a decorator is wrong. So a
+  // failed document costs the docs UI and nothing else.
+  let document: ReturnType<typeof SwaggerModule.createDocument> | undefined;
+  try {
+    document = SwaggerModule.createDocument(app, config);
+    SwaggerModule.setup('docs', app, document, {
+      jsonDocumentUrl: 'openapi.json',
+    });
+  } catch (err) {
+    new Logger('Swagger').error(
+      `OpenAPI document could not be built; /docs is unavailable: ${
+        err instanceof Error ? err.message : String(err)
+      }`,
+    );
+    return { app, document: undefined };
+  }
 
-  // Written at boot so the Dart client generator always has a fresh spec.
+  // Written at boot so the Dart client generator always has a fresh spec. This is
+  // the only thing WRITE_OPENAPI turns off: the document is still SERVED (the
+  // route test asserts /openapi.json), it is just not written to disk.
   if (process.env.WRITE_OPENAPI !== 'false') {
     try {
       writeFileSync(
