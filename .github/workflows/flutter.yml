@@ -105,25 +105,31 @@ jobs:
             esac
             # Keep only complete JSON lines: a timed-out file leaves a half-written
             # line, and a malformed line makes the annotator give up on the rest.
-            grep -E '^\{' /tmp/t.json >> /tmp/test.json 2>/dev/null || true
+            # Each file's report is annotated on its own, not concatenated: test ids
+            # restart at 1 in every `flutter test` process, so merging two files
+            # makes one file's failures overwrite the other's names and messages.
+            case "$rc" in
+              0) ;;
+              124) ;;
+              *) python3 ../../tools/flutter_test_failures.py /tmp/t.json || true ;;
+            esac
+            cp /tmp/t.json "/tmp/report-$(basename "$f" .dart).json" 2>/dev/null || true
           done
           # A short, greppable summary. Annotations are capped and long ones get
           # dropped entirely, so the durable copy is a file uploaded as an artifact
           # (fetchable with `gh run download` even when the job-log endpoint is not).
           {
             echo "flutter test summary — $(date -u +%FT%TZ)"
-            grep -h '"type":"error"' /tmp/test.json 2>/dev/null | cut -c1-400 | head -40
+            grep -h '"type":"error"' /tmp/report-*.json 2>/dev/null | cut -c1-400 | head -40
           } > /tmp/test-summary.txt || true
           tail -c 4000 /tmp/test-summary.txt
-          python3 ../../tools/flutter_test_failures.py /tmp/test.json || true
+
           if [ "$status" -ne 0 ]; then
             # Annotations have been unreliable here (long ones are dropped, and a
             # `::group::` or `set -e` can swallow them), so the failing gate prints
             # the reason on its own run page as well.
             echo "===== failure detail ====="
-            grep -h '"type":"error"' /tmp/test.json 2>/dev/null | head -30 | while IFS= read -r line; do
-              printf '%s\n' "$line" | cut -c1-500
-            done
+            grep -h '"type":"error"' /tmp/report-*.json 2>/dev/null | head -30 | cut -c1-500
             echo "=========================="
             echo "::error title=flutter test::at least one file failed — see the goye-flutter-diagnostics artifact"
             exit 1
@@ -136,6 +142,6 @@ jobs:
           name: goye-flutter-diagnostics
           path: |
             /tmp/test-summary.txt
-            /tmp/test.json
+            /tmp/report-*.json
           if-no-files-found: warn
           retention-days: 7
