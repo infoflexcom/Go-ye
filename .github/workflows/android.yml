@@ -51,8 +51,16 @@ jobs:
           if ! flutter build apk --debug > /tmp/apk.log 2>&1; then
             # Publish *why* Gradle failed: the log itself is not always readable
             # from the environment that reviews the run.
-            grep -E "^(FAILURE|\* What went wrong|> |error:|Execution failed|Caused by)" /tmp/apk.log \
-              | tail -n 12 | tr '\n' '~' | cut -c1-5500 > /tmp/apk-why.txt
+            # Include the raw tail as well as the grepped lines: the actual cause
+            # is often a Gradle message with no prefix the grep knows (this run
+            # reported "Run with --stacktrace" and nothing else, which is advice,
+            # not a cause). 5500 chars is the annotation budget.
+            {
+              grep -E "^(FAILURE|\* What went wrong|> |error:|Execution failed|Caused by|e: |Could not)" /tmp/apk.log \
+                | tail -n 10
+              echo "--- raw tail ---"
+              tail -n 25 /tmp/apk.log
+            } | tr '\n' '~' | cut -c1-5500 > /tmp/apk-why.txt
             tail -n 60 /tmp/apk.log
             echo "::error title=APK build failed::$(cat /tmp/apk-why.txt)"
             exit 1
