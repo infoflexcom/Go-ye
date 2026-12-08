@@ -213,6 +213,26 @@ vitals / TestFlight crash reports for native crashes — and `docs/PILOT_PLAN.md
 states the formula. Recording a green percentage with no traceable source would be
 worse than two honest ones.
 
+### Re-run after 5.3 (the exit-gate load check)
+
+5.3 added work to the error path, so the load test was re-run against the built
+`v0.4` API rather than trusting the 5.2 numbers:
+
+| Run | Samples | Worst p95 | Worst p99 | Result |
+|---|---|---|---|---|
+| 100 VUs / 60 s, 1M converts, `goye_scale` | 6,346 | **1,191 ms** (`dashboard/area`) | 2,547 ms | **12/12 PASS** |
+
+Every dashboard and drill-down stayed inside the 2 s budget with ~40% headroom on
+the worst scenario, so adding crash reporting did not cost throughput.
+
+The re-run also found a defect **in the load harness, not the app**: the script's
+`DATABASE_URL` fallback documents connecting as `goye_app`, but row-level security
+correctly hides `users` from that role, so a documented-usage run fails with "no
+active users found — run `npm run db:seed`" on a fully seeded database. It now
+reports how many `users` rows the connection can see and names RLS as the likely
+cause. A diagnostic that sends the next person to re-seed a healthy database is
+worse than no diagnostic.
+
 ### Task 5.4 — the three named devices
 
 No emulator, no phone and no Windows machine exist in this sandbox, so this task

@@ -168,7 +168,26 @@ async function loadAccounts(db: Client): Promise<Account[]> {
     `,
   );
   if (res.rowCount === 0) {
-    throw new Error('no active users found — run `npm run db:seed` first');
+    // Two very different causes produce this, and the wrong message sends the
+    // next person to re-seed a database that is fine. Row-level security hides
+    // `users` from the app role, so a connection without DATABASE_ADMIN_URL sees
+    // an empty table on a fully seeded database.
+    const who = await db.query<{ u: string; super: boolean }>(
+      `SELECT current_user AS u, usesuper AS super
+         FROM pg_user WHERE usename = current_user`,
+    );
+    const role = who.rows[0]?.u ?? '(unknown)';
+    const total = await db.query<{ n: number }>(
+      'SELECT count(*)::int AS n FROM users',
+    );
+    throw new Error(
+      `no active users found joining users to org_units (connected as "${role}", ` +
+        `${total.rows[0]?.n ?? '?'} rows visible in users).\n` +
+        `If that count is 0 on a database you know is seeded, row-level security ` +
+        `is hiding it: set DATABASE_ADMIN_URL (e.g. ` +
+        `postgresql://postgres:postgres@127.0.0.1:5433/<db>) and re-run. ` +
+        `Otherwise the database really is empty — run the seed.`,
+    );
   }
   return res.rows.map((u) => ({
     id: u.id,
