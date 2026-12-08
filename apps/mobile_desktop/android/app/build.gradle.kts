@@ -1,3 +1,7 @@
+// A Kotlin script cannot resolve `java.util.Properties` from the default imports
+// Gradle provides (that is a Groovy-script habit); the import is required here.
+import java.util.Properties
+
 plugins {
     id("com.android.application")
     // The Flutter Gradle Plugin must be applied after the Android and Kotlin Gradle plugins.
@@ -15,7 +19,7 @@ plugins {
 // `android/app/release.keystore` from repository secrets; a local build without
 // them falls back to the debug key and says so loudly, so `flutter build apk
 // --release` keeps working on a fresh checkout.
-val keystoreProperties = java.util.Properties()
+val keystoreProperties = Properties()
 val keystorePropertiesFile = rootProject.file("key.properties")
 val hasReleaseKeystore = keystorePropertiesFile.exists()
 if (hasReleaseKeystore) {
