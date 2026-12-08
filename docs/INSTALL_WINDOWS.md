@@ -1,0 +1,88 @@
+# Installing Go-Ye on Windows
+
+Phase 4.6. Two ways to run the app on a Windows 10/11 machine: an **installer** that
+adds Start-menu and desktop shortcuts, or a **portable** folder you can copy to a USB
+stick and run without installing anything.
+
+## Which file do I want?
+
+| File | Use it when | Needs administrator? |
+|---|---|---|
+| `GoYe-Setup-<version>.exe` | A normal parish or office computer | Asked, but can be declined (per-user install) |
+| `goye-windows-portable.zip` | A machine you do not administer, or a demo | No |
+
+Both contain the same program. The portable folder must stay together: `goye.exe`
+cannot be moved out of it, because it loads `flutter_windows.dll` and the `data\`
+folder next to it.
+
+## If Windows shows "Windows protected your PC"
+
+A build that has not been code-signed produces this dialog. It is Windows
+SmartScreen, not a virus report; it appears because the publisher is not yet known
+to Microsoft. The app is safe to run, and here is exactly what to click:
+
+1. In the blue box, click **More info** (it is a small link, easy to miss).
+2. Click **Run anyway**.
+3. The installer proceeds normally.
+
+The same dialog appears the first time the portable `goye.exe` runs. If the button
+says **Don't run**, the file is incomplete — download it again rather than turning
+SmartScreen off.
+
+A signed build has no such prompt: SmartScreen asks Microsoft about the
+certificate's reputation instead. Signing is Phase 6; `docs/DECISIONS.md` D-35
+records why the pilot ships unsigned.
+
+## Installing
+
+Run `GoYe-Setup-<version>.exe`, then:
+
+- **Where it installs.** By default `C:\Program Files\Go-Ye` for everyone on the
+  machine. If you decline the administrator prompt, the wizard offers a per-user
+  install under `%LOCALAPPDATA%\Programs\Go-Ye`, which needs no administrator.
+- **Shortcuts.** Start menu always; tick *Create a desktop icon* for a desktop
+  shortcut too.
+- The installer closes a running copy of Go-Ye before replacing it, so you do not
+  have to.
+
+To upgrade, run the newer installer over the old one. Your sign-in and your
+unsynced work are kept (see *Where the app keeps its data*).
+
+## Where the app keeps its data
+
+Two folders, and the difference matters when something goes wrong:
+
+| Folder | Holds | Safe to delete? |
+|---|---|---|
+| `%LOCALAPPDATA%\GoYe` | Sign-in refresh token, the offline cache, and the **queue of changes not yet sent to the server** | Only when you are signed out and everything has synced |
+| `%USERPROFILE%\Downloads` | CSV / Excel exports | Yes — they can be downloaded again |
+
+Uninstalling does **not** delete `%LOCALAPPDATA%\GoYe`. That is deliberate: an
+uninstall during a week of bad connectivity must not throw away a convert's record
+that only exists on this laptop. Delete the folder by hand once the app reports it
+has synced, or after signing out (sign-out clears the token and the cached rows).
+
+## Exports
+
+Dashboard and register exports are written to your **Downloads** folder, the same
+one Explorer shows. The sheet tells you the exact path and offers **Show in
+folder**, which opens Explorer with the file selected.
+
+## Troubleshooting
+
+| Symptom | Cause | Fix |
+|---|---|---|
+| "Windows protected your PC" | unsigned build | **More info → Run anyway** (above) |
+| The app opens to the login screen and says *Cannot reach the server* | the API is unreachable from this machine | check the machine can open `https://<api-host>/health` in a browser; a firewall on the office network is the usual culprit |
+| The window opens blank for a second, then paints | normal first-frame start-up while the saved session is restored | none needed |
+| "Another version of this product is already installed" | an older installer left registry entries | uninstall **Go-Ye** from *Settings → Apps*, then reinstall |
+| Exports fail with *could not save the file* | Downloads is redirected to a read-only network share by group policy | sign in with an account that can write to its Downloads folder; the app falls back to `%LOCALAPPDATA%\GoYe\exports` when the folder is simply missing |
+| Nothing in Start menu after install | per-user install, but you are looking at the all-users list | search "Go-Ye" in the Start menu search box |
+
+## What the pilot build does not do yet
+
+- **No auto-update.** Each new version is installed by hand. (Phase 6.)
+- **No printing** from the app; export to CSV and print from Excel. (Phase 6.)
+- **No code signature**, so SmartScreen warns once. (Phase 6.)
+- Windows on ARM runs the x64 build under emulation; the installer refuses ARM64
+  rather than pretending, because Flutter's Windows engine is x64-only.

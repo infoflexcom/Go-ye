@@ -3,6 +3,8 @@ import 'dart:io';
 
 import 'package:flutter/foundation.dart';
 
+import 'platform_folders.dart';
+
 /// Where the app writes exported CSV / spreadsheet files.
 ///
 /// Deliberately dependency-free (no `path_provider`, no `url_launcher`): the
@@ -12,12 +14,22 @@ import 'package:flutter/foundation.dart';
 /// Android, iOS and Windows with one code path, and it works offline-only for
 /// the parts already cached.
 ///
-/// D-23 records the upgrade to the platform Downloads folder once a plugin that
-/// survives all three stores' permission rules is chosen.
+/// On a desktop the file goes to the user's Downloads folder (D-34), because
+/// that is where a Windows or macOS user looks for a file an app just made. On
+/// Android and iOS the app cannot write there without a permission prompt, so
+/// the file stays next to the local database and the sheet shows its path.
+///
+/// When the Downloads folder exists but is not writable — a managed machine
+/// with a redirected share — this falls back to the app's own directory rather
+/// than failing the export the user just waited for.
 Directory exportDirectory() {
   final Map<String, String> env = Platform.environment;
+  if (Platform.isWindows || Platform.isMacOS || Platform.isLinux) {
+    final Directory? downloads = downloadsDirectory();
+    if (downloads != null) return downloads;
+  }
   if (Platform.isWindows) {
-    final String base = env['LOCALAPPDATA'] ?? env['APPDATA'] ?? '.';
+    final String base = env['LOCALAPPDATA'] ?? env['USERPROFILE'] ?? '.';
     return Directory('$base\\GoYe\\exports');
   }
   if (Platform.isMacOS) {
@@ -38,6 +50,49 @@ class SavedExport {
 
   /// Path plus size, for the sheet that confirms the download.
   String get describe => '$path (${(bytes / 1024).toStringAsFixed(1)} KB)';
+}
+
+/// Opens the folder containing [path] in the OS file manager.
+///
+/// Windows: `explorer.exe /select,"<path>"` — the same call Explorer's own "Show
+/// in folder" makes, and it highlights the file. macOS: `open -R`. Linux:
+/// `xdg-open` on the containing directory, which is as specific as the standard
+/// gets.
+///
+/// Deliberately does *not* open the file itself: a CSV's default handler may be
+/// Excel, which will refuse a file it considers locked or dangerous and show a
+/// security dialog the app cannot explain. Showing the file is useful; opening it
+/// reliably takes an `OpenFile` shell verb through FFI, which is a later step
+/// (D-34). Returns false when there is nothing to select (web, test binding).
+Future<bool> revealInFolder(String path) async {
+  if (kIsWeb) return false;
+  try {
+    final String sep = Platform.pathSeparator;
+    final int cut = path.lastIndexOf(sep);
+    final String dir = cut > 0 ? path.substring(0, cut) : path;
+    final ProcessResult result;
+    if (Platform.isWindows) {
+      // No shell interpolation: the path travels as one argv element, so a name
+      // with a space or an ampersand cannot become a second command.
+      // The comma belongs to the switch: `/select,"C:\path\file.csv"`.
+      result = await Process.run(
+        'explorer.exe',
+        <String>['/select,$path'],
+      );
+      // explorer.exe famously exits 1 even when it succeeds, so the exit code is
+      // not the signal — the directory existing is.
+      return Directory(dir).existsSync();
+    }
+    if (Platform.isMacOS) {
+      result = await Process.run('open', <String>['-R', path]);
+      return result.exitCode == 0;
+    }
+    result = await Process.run('xdg-open', <String>[dir]);
+    return result.exitCode == 0;
+  } catch (e) {
+    debugPrint('GoYe: could not reveal $path: $e');
+    return false;
+  }
 }
 
 /// Writes [content] as [fileName] and returns where it landed, creating

@@ -769,6 +769,14 @@ class Strings {
           GoYeLanguage.fr: 'unités',
           GoYeLanguage.pcm: 'units',
         },
+        'showInFolder': <GoYeLanguage, String>{
+          GoYeLanguage.en: 'Show in folder',
+          GoYeLanguage.yo: 'Fi hàn nínú fódà',
+          GoYeLanguage.ha: 'Nuna a babbar fayil',
+          GoYeLanguage.ig: 'Gosi n’ime folda',
+          GoYeLanguage.fr: 'Afficher dans le dossier',
+          GoYeLanguage.pcm: 'Show am for folder',
+        },
         'bootError': <GoYeLanguage, String>{
           GoYeLanguage.en: 'The app could not start:',
           GoYeLanguage.yo: 'App náà kò lè bẹ̀rẹ̀:',

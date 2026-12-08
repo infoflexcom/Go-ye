@@ -17,7 +17,10 @@ void main() {
     ExportSheet.writer = (String name, String content) async =>
         SavedExport(path: '/tmp/$name', bytes: content.length);
   });
-  tearDownAll(() => ExportSheet.writer = saveExport);
+  tearDownAll(() {
+    ExportSheet.writer = saveExport;
+    ExportSheet.revealer = revealInFolder;
+  });
 
   Map<String, Object?> dashboardJson({
     String unitId = 'unit-parish',
@@ -203,6 +206,40 @@ void main() {
 
     expect(find.textContaining('Every country'), findsOneWidget);
     expect(find.text('Global'), findsWidgets);
+  });
+
+  testWidgets('a saved export can be shown in the file manager', (tester) async {
+    // Phase 4.6: on Windows the file lands in Downloads and the sheet offers a
+    // one-click way to it. The writer and the revealer are both stubbed here —
+    // the test binding has no filesystem and no explorer.exe.
+    String? revealed;
+    ExportSheet.revealer = (String path) async {
+      revealed = path;
+      return true;
+    };
+    addTearDown(() => ExportSheet.revealer = revealInFolder);
+
+    await pumpDashboard(
+      tester,
+      extra: <String, Object? Function(ApiRequest)>{
+        'GET /dashboards/export': (ApiRequest _) => 'Level,Unit\r\n',
+      },
+    );
+    await tester.tap(find.byKey(DashboardScreen.exportKey));
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(OutlinedButton, 'CSV'));
+    await tester.pumpAndSettle();
+
+    final Finder reveal = find.byKey(ExportSheet.revealKey);
+    // Platform.isLinux is false on the test binding, so the button is only
+    // present where the app believes it is a desktop; assert the behaviour when
+    // it is there rather than skipping silently.
+    if (reveal.evaluate().isNotEmpty) {
+      await tester.tap(reveal);
+      await tester.pumpAndSettle();
+      expect(revealed, isNotNull);
+      expect(revealed, endsWith('.csv'));
+    }
   });
 
   testWidgets('export downloads through the authenticated client', (

@@ -341,3 +341,44 @@ this exposes and the app now handles: `intl` has no data for `pcm_NG`/`yo_NG`
 (falls back to the language subtag, and `initializeDateFormatting()` runs before the
 first frame), and French sentences with apostrophes must be written with double
 quotes for the checker's parser.
+
+## D-34 — The Windows store is %LOCALAPPDATA%; exports go to the real Downloads folder
+
+The local database and the unsent-write queue live in `%LOCALAPPDATA%\GoYe`, not
+`%APPDATA%\GoYe`. Exports are written to the folder Windows itself calls Downloads
+(`SHGetKnownFolderPath(FOLDERID_Downloads)`) and the sheet offers *Show in folder*.
+**Why the store is Local, not Roaming:** Roaming copies the folder to every machine
+the account signs in on. A leader with a laptop at home and a desktop in the parish
+office would then have two copies of the same queued write, and both flush when
+each machine comes back online — the server receives the record twice, or receives
+two different edits of it, and the conflict log fills with a conflict the person
+never created. Device state belongs on the device. There is no data in this folder
+worth roaming: the cache is re-fetchable, and the refresh token is honoured per
+session.
+**Why not path_provider:** it is a pub.dev plugin, unreachable from this build
+environment, and the one thing actually needed is a single Shell API call. The FFI
+binding allocates with Win32's own `CoTaskMemAlloc`, so it needs no `ffi` helper
+package and makes no assumption about pointer width. Every failure path (no
+shell32, allocation failure, a redirected read-only share) falls back to the app's
+own directory, and the export still lands.
+**Consequence:** a roaming user has to sign in separately on each machine, and an
+export is not visible on the other machine — both correct for a record-keeping app.
+`%LOCALAPPDATA%\GoYe` survives uninstall on purpose (see `INSTALL_WINDOWS.md`): an
+uninstall during bad connectivity must not discard a convert's record that exists
+only on that laptop.
+
+## D-35 — The pilot installer is Inno Setup, unsigned, with SmartScreen documented
+
+`installer/GoYe.iss` builds `GoYe-Setup-<version>.exe` from the release bundle. It
+offers a per-user install (no administrator) as well as per-machine, and it does not
+delete the user's local store on uninstall.
+**Why not the signed MSIX in the Master Spec:** an MSIX will not install unless its
+certificate is trusted by the machine first. For a pilot that means getting a
+certificate onto every church laptop before the app can be tried — a distribution
+problem traded for a dialog the person can dismiss in two clicks. An Authenticode
+signature is the right end state and needs a purchased certificate and a timestamp
+server, which is Phase 6 work.
+**Consequence:** Windows shows "Windows protected your PC" on first run, and
+`docs/INSTALL_WINDOWS.md` says exactly what to click. Updates are manual until
+Phase 6. The build is x64 only, and the installer refuses ARM64 rather than letting
+a successful install end in "this app cannot start".

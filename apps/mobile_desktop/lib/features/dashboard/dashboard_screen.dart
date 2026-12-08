@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:goye_api/goye_api.dart';
@@ -499,6 +501,12 @@ class ExportSheet extends ConsumerStatefulWidget {
   static Future<SavedExport> Function(String name, String content) writer =
       saveExport;
 
+  /// How a saved file is revealed in the OS file manager. Overridable for the
+  /// same reason as [writer]: a widget test has no `explorer.exe`.
+  static Future<bool> Function(String path) revealer = revealInFolder;
+
+  static const Key revealKey = Key('export-reveal');
+
   @override
   ConsumerState<ExportSheet> createState() => _ExportSheetState();
 }
@@ -506,6 +514,7 @@ class ExportSheet extends ConsumerStatefulWidget {
 class _ExportSheetState extends ConsumerState<ExportSheet> {
   bool _busy = false;
   String? _saved;
+  String? _savedPath;
   String? _error;
 
   Future<void> _export(String format) async {
@@ -530,6 +539,7 @@ class _ExportSheetState extends ConsumerState<ExportSheet> {
         setState(() {
           _busy = false;
           _saved = saved.describe;
+          _savedPath = saved.path;
         });
       }
     } on ApiException catch (e) {
@@ -611,6 +621,23 @@ class _ExportSheetState extends ConsumerState<ExportSheet> {
                       color: GoYeColors.textMuted,
                     ),
                   ),
+                  const SizedBox(height: 8),
+                  // On a desktop the file is in Downloads, one folder away from
+                  // the person who asked for it; on a phone the path above is
+                  // the only way to find it, so this button is desktop-only.
+                  if (_savedPath != null &&
+                      (Platform.isWindows ||
+                          Platform.isMacOS ||
+                          Platform.isLinux))
+                    Align(
+                      alignment: Alignment.centerLeft,
+                      child: TextButton.icon(
+                        key: ExportSheet.revealKey,
+                        onPressed: () => ExportSheet.revealer(_savedPath!),
+                        icon: const Icon(Icons.folder_open, size: 18),
+                        label: Text(context.strings.get('showInFolder')),
+                      ),
+                    ),
                 ],
               ),
             ),

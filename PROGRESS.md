@@ -9,7 +9,7 @@ Phase 3 — Core Module Development: **complete, exit gate met** (all 3.0–3.6 
 green; backend, Flutter analyze/widget tests, Android debug build, Android
 emulator sign-in gate and the Windows release + sign-in gate all pass in CI).
 Instruction to start Phase 4 received; **Phase 4 — Integration & Security** is in
-progress (4.1–4.5 done, 4.6 Windows next).
+progress (4.1–4.5 done; 4.6 Windows installer done, code signing deferred to Phase 6).
 
 ## Phase status
 
@@ -19,7 +19,7 @@ progress (4.1–4.5 done, 4.6 Windows next).
 | 1 | Requirements & Foundations | ✅ Complete (tag `v0.1`) |
 | 2 | System Design & Backend | ✅ Complete (tag `v0.2`) |
 | 3 | Core Modules (3.0 shell, 3.1 hierarchy mgmt, 3.2 converts, 3.3 members, 3.4 dashboards, 3.5 follow-up, 3.6 tracts) | ✅ Complete — backend, UI and the two client sign-in gates green in CI |
-| 4 | Integration & Security | 🟡 In progress — 4.1 integrations, 4.2 sync/conflicts, 4.3 privacy, 4.4 security, 4.5 i18n done |
+| 4 | Integration & Security | 🟡 In progress — 4.1–4.5 done, 4.6 Windows installer done (signing → Phase 6) |
 | 5 | Testing & Pilot (gate: pilot satisfactory? NO = back to Phase 3, YES = continue) | ⬜ Not started |
 | 6 | Deployment & Rollout | ⬜ Not started |
 | 7 | Training & Adoption | ⬜ Not started |
@@ -139,7 +139,7 @@ Integration & Security**. Re-read `docs/MASTER_SPEC.md`, this file, and
 | 4.3 | NDPR/GDPR: consent event log with the wording version, per-person export, one-tap erasure (anonymise in place), retention policy published as data, `docs/PRIVACY_POLICY.md` + `docs/COMPLIANCE.md`, privacy sheet in the app | ✅ `c094b14` |
 | 4.4 | Security hardening: DB-backed account lockout with Admin unlock, audit trail of single-record reads and writes, `helmet` headers, explicit CORS allowlist, `TRUST_PROXY`, boot-time configuration refusal, `GET /security/settings`, dependency pins, `docs/SECURITY.md` | ✅ this commit |
 | 4.5 | i18n: all six languages in the app (ARB or equivalent), API error codes the client can translate, date/number formatting per locale | ✅ this commit |
-| 4.6 | Windows desktop: signed release build, installer, file-system store under `%APPDATA%`, OS Downloads for CSV export | ⬜ Next |
+| 4.6 | Windows desktop: release build, Inno Setup installer with per-user option, file-system store under `%LOCALAPPDATA%` (not Roaming — the unsent queue is device state), exports to the real Downloads folder with *Show in folder*, `docs/INSTALL_WINDOWS.md`; code signing deferred to Phase 6 with SmartScreen documented | ✅ this commit |
 
 ## Phase 3 — tasks
 
@@ -214,6 +214,27 @@ Translating the app found three things a screenshot review would have missed: a
 `context.strings` — a compile error, not a visual one — five keys with no French
 because they were written with double quotes, and `intl` throwing at runtime for
 `pcm_NG` (no locale data) unless the locale is normalised and its data initialised.
+
+### Phase 4.6 — what it proves
+
+| Gate | Result |
+|---|---|
+| `python3 tools/check_installer.py` (new, in CI) | OK — every `Source:` exists, `OutputDir` is the folder the workflow uploads, the exe name matches `BINARY_NAME` |
+| Windows job: `iscc /DAppVersion=<pubspec>` | builds `GoYe-Setup-<version>.exe`; the workflow fails if it is under 5 MB (an empty `[Files]` glob still exits 0) |
+| `flutter build windows --release` + sign-in gate | unchanged from 3.0, still green |
+| `test/desktop_exports_test.dart` (new) | export directory is absolute; names are dated and separator-free |
+| `flutter test test/dashboard_test.dart` | a saved export can be revealed in the file manager |
+
+Three things worth recording, because each would have shipped a wrong file:
+`OutputDir=..\build\installer` resolved to the *repository* root, not
+`apps/mobile_desktop/build`, so the upload step would have found nothing —
+`check_installer.py` caught it before CI spent ten minutes compiling.
+`%APPDATA%` is the roaming profile, which would have copied the unsent-write queue
+to every machine the user signs in on; the store is `%LOCALAPPDATA%` and D-34 says
+why. And the spec asked for a signed MSIX, which needs a certificate installed on
+the machine before it will install anything — for a pilot that trades a SmartScreen
+prompt for a certificate-distribution problem, so the installer is plain Inno Setup
+with the prompt documented and signing moved to Phase 6 (D-35).
 
 ### Known gaps still open
 

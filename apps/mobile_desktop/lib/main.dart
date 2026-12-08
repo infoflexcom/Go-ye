@@ -93,10 +93,17 @@ Future<void> main() async {
 
 /// Per-platform writable location for the local database.
 ///
-/// Windows: %LOCALAPPDATA%\GoYe; Android/iOS: the app's private directory,
-/// derived from TMPDIR (the framework has no path_provider here). Using env
-/// vars keeps this dependency-free; D-18 moves it into SQLCipher + a proper
-/// platform directory API.
+/// Windows: %LOCALAPPDATA%\GoYe — deliberately *Local*, not Roaming. This folder
+/// holds the replay queue for writes that have not reached the server yet, and
+/// those writes were made at a particular device by a particular person off an
+/// intermittent connection. Roaming would copy the queue to every machine the
+/// account signs in on (an office desktop and a home laptop), where two copies of
+/// the same unsent write would then race each other onto the server. Device state
+/// belongs on the device; the server is the only thing that should roam.
+///
+/// Android/iOS: the app's private directory, derived from TMPDIR (the framework
+/// has no path_provider here). Using env vars keeps this dependency-free; D-18
+/// moves it into SQLCipher + a proper platform directory API.
 Directory _supportDirectory() {
   final Map<String, String> env = Platform.environment;
   // An explicit override wins: useful for the desktop gate and for a shared
@@ -116,7 +123,8 @@ Directory _supportDirectory() {
     return Directory.systemTemp;
   }
   if (Platform.isWindows) {
-    final String base = env['LOCALAPPDATA'] ?? env['APPDATA'] ?? '.';
+    // APPDATA is the Roaming profile; LOCALAPPDATA is the device one. See above.
+    final String base = env['LOCALAPPDATA'] ?? env['USERPROFILE'] ?? '.';
     return Directory('$base\\GoYe');
   }
   if (Platform.isMacOS) {
