@@ -67,13 +67,43 @@ void main() {
   });
 
   /// Rebinds on a fresh port, which is how a test says "the network is back".
+  ///
+  /// The old server MUST be closed first. Overwriting `server` leaves the previous
+  /// `HttpServer` listening on its port with a live subscription, and a leaked
+  /// listener keeps the test isolate alive after the last test — `flutter test`
+  /// then hangs with no output and no failure, which is what happened in CI before
+  /// this was added.
   Future<void> rebind() async {
+    await server.close(force: true);
     server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
     listen(server);
   }
 
+  /// Every transport this suite opened. Each owns an `HttpClient` with keep-alive
+  /// connections; one idle pooled socket is enough to keep the test isolate alive
+  /// after the last test, and `flutter test` then hangs with no output.
+  final List<IoApiTransport> transports = <IoApiTransport>[];
+
   tearDown(() async {
-    await server.close(force: true);
+    for (final IoApiTransport t in transports) {
+      t.close();
+    }
+    transports.clear();
+    try {
+      await server.close(force: true);
+    } on StateError {
+      // Already closed by a test that simulated the network going away.
+    }
+  });
+
+  // Nothing above guarantees the process can exit if a test throws before its
+  // teardown; this does.
+  tearDownAll(() async {
+    try {
+      await server.close(force: true);
+    } on StateError {
+      // already closed
+    }
   });
 
   /// Read at request time, not captured: several tests rebind `server` to a new
@@ -92,6 +122,7 @@ void main() {
     final MemoryLocalStore local = store ?? MemoryLocalStore();
     await local.open();
     final IoApiTransport transport = IoApiTransport();
+    transports.add(transport);
     final SyncQueue queue = SyncQueue(
       local,
       now: now ?? DateTime.now,

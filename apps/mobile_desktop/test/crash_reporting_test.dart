@@ -1,3 +1,8 @@
+// A socket test that leaks a listener hangs the whole job; 30 s per test turns
+// that into a failure that names the test.
+@Timeout(Duration(seconds: 30))
+library;
+
 import 'dart:convert';
 import 'dart:io';
 

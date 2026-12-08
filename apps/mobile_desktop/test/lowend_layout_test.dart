@@ -1,3 +1,9 @@
+// Layout-only tests: 30 s each is generous, and a tighter bound than the global
+// 90 s keeps one unsettled screen from eating the job's budget. The workflow caps
+// the step at 25 minutes as a backstop.
+@Timeout(Duration(seconds: 30))
+library;
+
 import 'package:flutter/foundation.dart' show FlutterExceptionHandler;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
