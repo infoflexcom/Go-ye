@@ -105,8 +105,11 @@ void main() {
   ) async {
     await pumpPrivacy(tester);
 
-    expect(find.text('Privacy — Ada Obi'), findsOneWidget);
-    expect(find.text('Consent given'), findsOneWidget);
+    expectText('Privacy — Ada Obi');
+    expectText(
+      'Consent given',
+      because: 'the sheet should show consent as given',
+    );
     expect(find.text('text 2026-12-v1'), findsOneWidget);
 
     await tester.tap(find.byKey(PrivacySheet.consentKey));
@@ -134,13 +137,7 @@ void main() {
       ),
     );
 
-    // The sheet is one long column; if the whole body is missing the failure
-    // above says so, and this line says which branch it took.
-    expect(
-      find.textContaining('Consent withdrawn'),
-      findsWidgets,
-      reason: 'the withdrawn state did not render',
-    );
+    expectText('Consent withdrawn');
     expect(find.textContaining('withdrawn'), findsWidgets);
     expect(find.textContaining('Asked us to stop calling'), findsOneWidget);
   });
