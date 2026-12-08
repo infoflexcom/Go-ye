@@ -104,8 +104,27 @@ jobs:
             grep -E '^\{' /tmp/t.json >> /tmp/test.json 2>/dev/null || true
             echo "::endgroup::"
           done
+          # A short, greppable summary. Annotations are capped and long ones get
+          # dropped entirely, so the durable copy is a file uploaded as an artifact
+          # (fetchable with `gh run download` even when the job-log endpoint is not).
+          {
+            echo "flutter test summary — $(date -u +%FT%TZ)"
+            grep -h '"type":"error"' /tmp/test.json 2>/dev/null | cut -c1-400 | head -40
+          } > /tmp/test-summary.txt || true
+          tail -c 4000 /tmp/test-summary.txt
           python3 ../../tools/flutter_test_failures.py /tmp/test.json || true
           if [ "$status" -ne 0 ]; then
-            echo "::error title=flutter test::at least one file failed; see the annotations above"
+            echo "::error title=flutter test::at least one file failed — see the goye-flutter-diagnostics artifact"
             exit 1
           fi
+
+      - name: Upload test diagnostics
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: goye-flutter-diagnostics
+          path: |
+            /tmp/test-summary.txt
+            /tmp/test.json
+          if-no-files-found: warn
+          retention-days: 7
