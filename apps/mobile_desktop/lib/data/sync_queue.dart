@@ -267,14 +267,21 @@ class SyncQueue {
       _items.sort(
         (PendingWrite a, PendingWrite b) => a.createdAt.compareTo(b.createdAt),
       );
-      // Walk a copy: items may be removed while iterating, and skipping a
-      // backed-off item must not reorder the ones behind it.
+      // Walk a copy: items may be removed while iterating.
+      //
+      // A waiting item STOPS the run; it does not get skipped. Skipping it let a
+      // newer write overtake an older one that is merely in a backoff window, which
+      // reorders the user's records on the server — a convert created first could
+      // land second, and a follower created after their leader could arrive first.
+      // The queue is ordered precisely so that cannot happen, and the order the user
+      // worked in is the only order that makes sense to replay.
       for (final PendingWrite head in List<PendingWrite>.of(_items)) {
         final DateTime clock = now();
         if (head.isWaiting(clock)) {
           waiting++;
           retryAfter ??= head.nextAttemptAt;
-          continue;
+          reason ??= 'waiting to retry';
+          break;
         }
         try {
           await _push(head);

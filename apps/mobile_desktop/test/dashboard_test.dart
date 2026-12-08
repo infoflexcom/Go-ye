@@ -69,17 +69,22 @@ void main() {
     /// Overrides the name/level the scope dashboard reports. Null keeps the
     /// default fixture, which is what every test that does not care wants.
     String? scopeName,
-    String scopeLevel = 'area',
+    String scopeLevel = 'parish',
   }) async {
     final FakeTransport transport = FakeTransport(<String, Object? Function(ApiRequest)>{
-      'GET /dashboards/me': (ApiRequest _) => dashboardJson(),
+      // The drill-down lists the children of whatever unit `/dashboards/me`
+      // reports, so the scope and the route table must agree. Driving both from
+      // `scopeUnitId` makes that impossible to get wrong again.
+      'GET /dashboards/me': (ApiRequest _) => dashboardJson(
+        unitId: scopeUnitId,
+        level: scopeLevel,
+        name: scopeName ?? 'Grace Parish',
+      ),
       'GET /dashboards/children': (ApiRequest _) => children,
-      // The drill-down table asks for the children of the scope the dashboard
-      // reported, which is the caller's own unit unless Admin has no unit.
       'GET /dashboards/unit/$scopeUnitId/children': (ApiRequest _) => children,
       // Tapping a child opens a drill-down for THAT unit, which fetches its own
-      // KPIs. Registering one per child means a test cannot point at a unit it
-      // forgot to route — the defect that made the isSelf test unreachable.
+      // KPIs. Registering one per child means a test cannot tap a unit it forgot
+      // to route — the omission that made the isSelf test unreachable.
       for (final Map<String, Object?> child in children)
         'GET /dashboards/unit/${child['unitId']}': (ApiRequest _) =>
             dashboardJson(
@@ -89,14 +94,6 @@ void main() {
               directConverts: child['directConverts'] as int? ?? 0,
               totalConverts: child['totalConverts'] as int? ?? 0,
             ),
-      if (scopeName != null)
-        'GET /dashboards/unit/$scopeUnitId': (ApiRequest _) => dashboardJson(
-          unitId: scopeUnitId,
-          level: scopeLevel,
-          name: scopeName,
-          directConverts: 1,
-          totalConverts: 14,
-        ),
       ...extra,
     });
     await tester.pumpWidget(
