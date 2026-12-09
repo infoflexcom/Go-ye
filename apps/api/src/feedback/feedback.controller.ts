@@ -36,6 +36,11 @@ import { AuthedRequest, callerOf } from '../auth/authed-request';
 import { Roles, RolesGuard } from '../auth/guards';
 import { JwtAuthGuard } from '../auth/guards';
 import {
+  FeatureRequestModel,
+  FeedbackInboxModel,
+  FeedbackModel,
+} from '../common/api-models';
+import {
   FEATURE_STATUSES,
   FEEDBACK_CATEGORIES,
   FEEDBACK_STATUSES,
@@ -204,7 +209,10 @@ export class FeedbackController {
 
   @Post()
   @ApiOperation({ summary: 'Send feedback. Any signed-in user.' })
-  @ApiCreatedResponse({ description: 'The stored message.' })
+  @ApiCreatedResponse({
+    type: FeedbackModel,
+    description: 'The stored message.',
+  })
   async create(@Req() req: AuthedRequest, @Body() dto: CreateFeedbackDto) {
     return this.feedback.create(callerOf(req), {
       category: dto.category as never,
@@ -218,7 +226,7 @@ export class FeedbackController {
   @ApiOperation({
     summary: 'Your own feedback, newest first, with Admin’s replies.',
   })
-  @ApiOkResponse({ description: 'Up to 200 messages.' })
+  @ApiOkResponse({ type: [FeedbackModel], description: 'Up to 200 messages.' })
   async mine(@Req() req: AuthedRequest) {
     return this.feedback.mine(callerOf(req));
   }
@@ -228,7 +236,10 @@ export class FeedbackController {
   @ApiOperation({
     summary: 'Admin: everything users have sent, unhandled first.',
   })
-  @ApiOkResponse({ description: 'A page plus counts per status.' })
+  @ApiOkResponse({
+    type: FeedbackInboxModel,
+    description: 'A page plus counts per status.',
+  })
   async inbox(@Req() req: AuthedRequest, @Query() q: InboxQuery) {
     return this.feedback.inbox(callerOf(req), {
       status: q.status as never,
@@ -242,7 +253,7 @@ export class FeedbackController {
   @ApiOperation({
     summary: 'Admin: record the status and the reply to a message.',
   })
-  @ApiOkResponse({ description: 'The updated message.' })
+  @ApiOkResponse({ type: FeedbackModel, description: 'The updated message.' })
   async update(
     @Req() req: AuthedRequest,
     @Param('id', ParseUUIDPipe) id: string,
@@ -273,7 +284,10 @@ export class FeatureRequestController {
   @ApiOperation({
     summary: 'The feature-request log, most-wanted first. Any user.',
   })
-  @ApiOkResponse({ description: 'Up to 200 ideas, with your own vote marked.' })
+  @ApiOkResponse({
+    type: [FeatureRequestModel],
+    description: 'Up to 200 ideas, with your own vote marked.',
+  })
   async list(@Req() req: AuthedRequest, @Query() q: FeatureQuery) {
     return this.feedback.features(callerOf(req), q.status as never);
   }
@@ -281,6 +295,7 @@ export class FeatureRequestController {
   @Post()
   @ApiOperation({ summary: 'Propose an idea.' })
   @ApiCreatedResponse({
+    type: FeatureRequestModel,
     description: 'The stored idea, already carrying your vote.',
   })
   async create(@Req() req: AuthedRequest, @Body() dto: CreateFeatureDto) {
@@ -299,7 +314,10 @@ export class FeatureRequestController {
   @ApiOperation({
     summary: 'Vote for an idea. Idempotent — a second tap changes nothing.',
   })
-  @ApiOkResponse({ description: 'The idea with the recomputed count.' })
+  @ApiOkResponse({
+    type: FeatureRequestModel,
+    description: 'The idea with the recomputed count.',
+  })
   async vote(
     @Req() req: AuthedRequest,
     @Param('id', ParseUUIDPipe) id: string,
@@ -309,7 +327,10 @@ export class FeatureRequestController {
 
   @Delete(':id/vote')
   @ApiOperation({ summary: 'Withdraw your vote. Idempotent.' })
-  @ApiOkResponse({ description: 'The idea with the recomputed count.' })
+  @ApiOkResponse({
+    type: FeatureRequestModel,
+    description: 'The idea with the recomputed count.',
+  })
   async unvote(
     @Req() req: AuthedRequest,
     @Param('id', ParseUUIDPipe) id: string,
@@ -322,7 +343,10 @@ export class FeatureRequestController {
   @ApiOperation({
     summary: 'Admin: decide on an idea, and name the release when it ships.',
   })
-  @ApiOkResponse({ description: 'The updated idea.' })
+  @ApiOkResponse({
+    type: FeatureRequestModel,
+    description: 'The updated idea.',
+  })
   async update(
     @Req() req: AuthedRequest,
     @Param('id', ParseUUIDPipe) id: string,

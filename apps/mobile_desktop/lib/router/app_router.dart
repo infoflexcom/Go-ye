@@ -5,6 +5,8 @@ import 'package:go_router/go_router.dart';
 import '../common/language.dart';
 import '../data/session.dart';
 import '../features/admin/kpi_report_screen.dart';
+import '../features/feedback/feedback_inbox_screen.dart';
+import '../features/feedback/feedback_screen.dart';
 import '../features/admin/messages_screen.dart';
 import '../features/auth/change_password_screen.dart';
 import '../features/auth/login_screen.dart';
@@ -55,6 +57,21 @@ abstract final class GoYeRoutes {
 
   static const String messages = 'messages';
   static const String messagesPath = '/admin/messages';
+
+  /// Phase 8.3 — tell the office about a problem, and see the reply.
+  ///
+  /// Not Admin-only: every signed-in user may send feedback, which is the point
+  /// of a feedback button.
+  static const String feedback = 'feedback';
+  static const String feedbackPath = '/feedback';
+
+  /// Phase 8.3 — the feature-request log. Readable and votable by everyone.
+  static const String featureRequests = 'feature-requests';
+  static const String featureRequestsPath = '/feature-requests';
+
+  /// Phase 8.3 — the Admin inbox. Admin-only, like the other consoles.
+  static const String feedbackInbox = 'feedback-inbox';
+  static const String feedbackInboxPath = '/admin/feedback';
 
   /// Phase 8.1 — the Directorate's quarterly and annual report.
   static const String kpiReport = 'kpi-report';
@@ -152,6 +169,30 @@ List<GoYeDestination> goYeDestinations(SessionState session) {
         icon: Icons.sms_outlined,
         selectedIcon: Icons.sms,
         key: 'messages',
+      ),
+    // Phase 8.3. Both of these are for every role: anyone may report a problem
+    // or suggest an idea, and the log is only useful if everyone can see it.
+    // They are not `primary`, so they sit in "More" rather than taking a
+    // bottom-bar slot from the daily work.
+    const GoYeDestination(
+      path: GoYeRoutes.feedbackPath,
+      icon: Icons.feedback_outlined,
+      selectedIcon: Icons.feedback,
+      key: 'feedback',
+    ),
+    const GoYeDestination(
+      path: GoYeRoutes.featureRequestsPath,
+      icon: Icons.lightbulb_outline,
+      selectedIcon: Icons.lightbulb,
+      key: 'featureRequests',
+    ),
+    // The inbox shows everything everyone sent, so it is Admin's.
+    if (session.isAdmin)
+      const GoYeDestination(
+        path: GoYeRoutes.feedbackInboxPath,
+        icon: Icons.inbox_outlined,
+        selectedIcon: Icons.inbox,
+        key: 'feedbackInbox',
       ),
     // Phase 8.1. Admin-only for the same reason as the messages screen: the
     // endpoint refuses everyone else, so hiding it is courtesy, not security.
@@ -293,6 +334,24 @@ final Provider<GoRouter> appRouterProvider = Provider<GoRouter>((Ref ref) {
             path: GoYeRoutes.kpiReportPath,
             builder: (BuildContext context, GoRouterState state) =>
                 const KpiReportScreen(),
+          ),
+          GoRoute(
+            name: GoYeRoutes.feedback,
+            path: GoYeRoutes.feedbackPath,
+            builder: (BuildContext context, GoRouterState state) =>
+                const FeedbackScreen(),
+          ),
+          GoRoute(
+            name: GoYeRoutes.featureRequests,
+            path: GoYeRoutes.featureRequestsPath,
+            builder: (BuildContext context, GoRouterState state) =>
+                const FeatureRequestsScreen(),
+          ),
+          GoRoute(
+            name: GoYeRoutes.feedbackInbox,
+            path: GoYeRoutes.feedbackInboxPath,
+            builder: (BuildContext context, GoRouterState state) =>
+                const FeedbackInboxScreen(),
           ),
           GoRoute(
             name: GoYeRoutes.messages,

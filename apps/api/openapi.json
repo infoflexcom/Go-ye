@@ -1888,7 +1888,14 @@
         },
         "responses": {
           "201": {
-            "description": "The stored message."
+            "description": "The stored message.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FeedbackModel"
+                }
+              }
+            }
           }
         },
         "tags": [
@@ -1908,7 +1915,17 @@
         "parameters": [],
         "responses": {
           "200": {
-            "description": "Up to 200 messages."
+            "description": "Up to 200 messages.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/FeedbackModel"
+                  }
+                }
+              }
+            }
           }
         },
         "tags": [
@@ -1964,7 +1981,14 @@
         ],
         "responses": {
           "200": {
-            "description": "A page plus counts per status."
+            "description": "A page plus counts per status.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FeedbackInboxModel"
+                }
+              }
+            }
           }
         },
         "tags": [
@@ -2003,7 +2027,14 @@
         },
         "responses": {
           "200": {
-            "description": "The updated message."
+            "description": "The updated message.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FeedbackModel"
+                }
+              }
+            }
           }
         },
         "tags": [
@@ -2039,7 +2070,17 @@
         ],
         "responses": {
           "200": {
-            "description": "Up to 200 ideas, with your own vote marked."
+            "description": "Up to 200 ideas, with your own vote marked.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/FeatureRequestModel"
+                  }
+                }
+              }
+            }
           }
         },
         "tags": [
@@ -2067,7 +2108,14 @@
         },
         "responses": {
           "201": {
-            "description": "The stored idea, already carrying your vote."
+            "description": "The stored idea, already carrying your vote.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FeatureRequestModel"
+                }
+              }
+            }
           }
         },
         "tags": [
@@ -2096,7 +2144,14 @@
         ],
         "responses": {
           "200": {
-            "description": "The idea with the recomputed count."
+            "description": "The idea with the recomputed count.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FeatureRequestModel"
+                }
+              }
+            }
           }
         },
         "tags": [
@@ -2123,7 +2178,14 @@
         ],
         "responses": {
           "200": {
-            "description": "The idea with the recomputed count."
+            "description": "The idea with the recomputed count.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FeatureRequestModel"
+                }
+              }
+            }
           }
         },
         "tags": [
@@ -2162,7 +2224,14 @@
         },
         "responses": {
           "200": {
-            "description": "The updated idea."
+            "description": "The updated idea.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FeatureRequestModel"
+                }
+              }
+            }
           }
         },
         "tags": [
@@ -5676,6 +5745,155 @@
           "body"
         ]
       },
+      "FeedbackModel": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "user_id": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "user_name": {
+            "type": "string",
+            "example": "Ada Obi"
+          },
+          "user_role": {
+            "type": "string",
+            "example": "SOUL_WINNER"
+          },
+          "org_unit_id": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "category": {
+            "type": "string",
+            "enum": [
+              "bug",
+              "question",
+              "praise",
+              "complaint",
+              "other"
+            ]
+          },
+          "body": {
+            "type": "string",
+            "example": "The follow-up list shows a blank name."
+          },
+          "screen": {
+            "type": "string",
+            "nullable": true,
+            "example": "/followup"
+          },
+          "app_version": {
+            "type": "string",
+            "nullable": true,
+            "example": "0.8.0"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "new",
+              "in_progress",
+              "answered",
+              "closed"
+            ]
+          },
+          "admin_note": {
+            "type": "string",
+            "nullable": true
+          },
+          "handled_by": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "handled_at": {
+            "type": "string",
+            "nullable": true,
+            "format": "date-time"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "user_id",
+          "user_name",
+          "user_role",
+          "org_unit_id",
+          "category",
+          "body",
+          "screen",
+          "app_version",
+          "status",
+          "admin_note",
+          "handled_by",
+          "handled_at",
+          "created_at",
+          "updated_at"
+        ]
+      },
+      "FeedbackCountsModel": {
+        "type": "object",
+        "properties": {
+          "newCount": {
+            "type": "number",
+            "example": 3
+          },
+          "inProgress": {
+            "type": "number",
+            "example": 1
+          },
+          "answered": {
+            "type": "number",
+            "example": 12
+          },
+          "closed": {
+            "type": "number",
+            "example": 4
+          }
+        },
+        "required": [
+          "newCount",
+          "inProgress",
+          "answered",
+          "closed"
+        ]
+      },
+      "FeedbackInboxModel": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FeedbackModel"
+            }
+          },
+          "total": {
+            "type": "number",
+            "example": 20
+          },
+          "counts": {
+            "$ref": "#/components/schemas/FeedbackCountsModel"
+          }
+        },
+        "required": [
+          "items",
+          "total",
+          "counts"
+        ]
+      },
       "UpdateFeedbackDto": {
         "type": "object",
         "properties": {
@@ -5695,6 +5913,85 @@
             "description": "What Admin did, shown back to the sender."
           }
         }
+      },
+      "FeatureRequestModel": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "user_id": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "user_name": {
+            "type": "string",
+            "example": "Ada Obi"
+          },
+          "user_role": {
+            "type": "string",
+            "example": "SOUL_WINNER"
+          },
+          "title": {
+            "type": "string",
+            "example": "Offline mode for the soul-winner form"
+          },
+          "detail": {
+            "type": "string",
+            "example": "Our area has no network on Sundays."
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "proposed",
+              "planned",
+              "declined",
+              "shipped"
+            ]
+          },
+          "shipped_in": {
+            "type": "string",
+            "nullable": true,
+            "example": "0.9.0"
+          },
+          "admin_note": {
+            "type": "string",
+            "nullable": true
+          },
+          "votes": {
+            "type": "number",
+            "example": 7
+          },
+          "voted": {
+            "type": "boolean",
+            "example": true
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "user_id",
+          "user_name",
+          "user_role",
+          "title",
+          "detail",
+          "status",
+          "shipped_in",
+          "admin_note",
+          "votes",
+          "voted",
+          "created_at",
+          "updated_at"
+        ]
       },
       "CreateFeatureDto": {
         "type": "object",

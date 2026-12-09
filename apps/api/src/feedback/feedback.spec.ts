@@ -161,12 +161,32 @@ describe('FeedbackService — the Admin inbox', () => {
     const inbox = await service.inbox(ADMIN);
 
     expect(inbox.total).toBe(5);
-    expect(inbox.counts.new).toBe(3);
+    expect(inbox.counts.newCount).toBe(3);
     expect(inbox.counts.answered).toBe(2);
     // A status with no rows must read 0, not be missing — a screen that does
     // `counts.in_progress` on undefined shows "undefined waiting".
-    expect(inbox.counts.in_progress).toBe(0);
+    expect(inbox.counts.inProgress).toBe(0);
     expect(inbox.counts.closed).toBe(0);
+  });
+
+  it('names the counts so none is a Dart reserved word', async () => {
+    // A key called `new` becomes `new_` in the generated client (the generator
+    // escapes reserved words). That is a compile-clean field nobody wants to
+    // read, and it would surface in the app, not here — so it is pinned here.
+    const { db } = dbFor([
+      { match: 'LIMIT $2 OFFSET $3', rows: [] },
+      { match: 'GROUP BY status', rows: [] },
+    ]);
+    const service = new FeedbackService(db);
+
+    const inbox = await service.inbox(ADMIN);
+
+    expect(Object.keys(inbox.counts).sort()).toEqual([
+      'answered',
+      'closed',
+      'inProgress',
+      'newCount',
+    ]);
   });
 
   it('parses counts from text, because count() comes back as a string', async () => {
@@ -179,7 +199,7 @@ describe('FeedbackService — the Admin inbox', () => {
     const inbox = await service.inbox(ADMIN);
 
     expect(inbox.total).toBe(41);
-    expect(typeof inbox.counts.new).toBe('number');
+    expect(typeof inbox.counts.newCount).toBe('number');
   });
 
   it('bounds the page size so one request cannot ask for everything', async () => {
@@ -257,14 +277,14 @@ describe('FeedbackService — the feature-request log', () => {
     const { db, calls } = dbFor([
       {
         match: 'FROM feature_request f',
-        rows: [{ id: 'i1', voted_by_caller: true }],
+        rows: [{ id: 'i1', voted: true }],
       },
     ]);
     const service = new FeedbackService(db);
 
     const rows = await service.features(USER);
 
-    expect(rows[0].voted_by_caller).toBe(true);
+    expect(rows[0].voted).toBe(true);
     const q = calls.find((c) => c.sql.includes('FROM feature_request f'));
     expect(q!.sql).toContain('EXISTS');
     expect(q!.params[0]).toBe(USER.id);
@@ -288,14 +308,14 @@ describe('FeedbackService — the feature-request log', () => {
       { match: 'INSERT INTO feature_request', rows: [{ id: 'i1' }] },
       {
         match: 'FROM feature_request f WHERE f.id',
-        rows: [{ id: 'i1', vote_count: 1 }],
+        rows: [{ id: 'i1', votes: 1 }],
       },
     ]);
     const service = new FeedbackService(db);
 
     const idea = await service.createFeature(USER, { title: 'Offline mode' });
 
-    expect(idea.vote_count).toBe(1);
+    expect(idea.votes).toBe(1);
     const vote = calls.find((c) =>
       c.sql.includes('INSERT INTO feature_request_vote'),
     );
@@ -319,7 +339,7 @@ describe('FeedbackService — the feature-request log', () => {
       { match: 'INSERT INTO feature_request_vote', rows: [] },
       {
         match: 'UPDATE feature_request f',
-        rows: [{ id: 'i1', vote_count: 7 }],
+        rows: [{ id: 'i1', votes: 7 }],
       },
     ]);
     const service = new FeedbackService(db);
@@ -331,7 +351,7 @@ describe('FeedbackService — the feature-request log', () => {
     );
     // An increment drifts on a double tap; COUNT(*) cannot.
     expect(update!.sql).toContain('SELECT count(*) FROM feature_request_vote');
-    expect(idea.vote_count).toBe(7);
+    expect(idea.votes).toBe(7);
   });
 
   it('withdraws a vote with a delete, then recomputes', async () => {
@@ -339,7 +359,7 @@ describe('FeedbackService — the feature-request log', () => {
       { match: 'DELETE FROM feature_request_vote', rows: [] },
       {
         match: 'UPDATE feature_request f',
-        rows: [{ id: 'i1', vote_count: 6 }],
+        rows: [{ id: 'i1', votes: 6 }],
       },
     ]);
     const service = new FeedbackService(db);
@@ -349,7 +369,7 @@ describe('FeedbackService — the feature-request log', () => {
     expect(
       calls.some((c) => c.sql.includes('DELETE FROM feature_request_vote')),
     ).toBe(true);
-    expect(idea.vote_count).toBe(6);
+    expect(idea.votes).toBe(6);
   });
 
   it('refuses to mark an idea shipped without naming the release', async () => {

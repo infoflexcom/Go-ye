@@ -60,9 +60,10 @@ export interface FeatureRequestRow {
   status: FeatureStatus;
   shipped_in: string | null;
   admin_note: string | null;
-  vote_count: number;
-  /** True when the caller has voted for this idea. */
-  voted_by_caller: boolean;
+  /** The count the log sorts on. */
+  votes: number;
+  /** Whether the caller has voted for this idea. */
+  voted: boolean;
   created_at: string;
   updated_at: string;
 }
@@ -71,8 +72,18 @@ export interface FeedbackInbox {
   /** Newest first, unhandled first. */
   items: FeedbackRow[];
   total: number;
-  /** Counts per status, so the screen can show the shape without paging. */
-  counts: Record<FeedbackStatus, number>;
+  /**
+   * Counts per state, so the screen can show the shape without paging.
+   *
+   * Named per state rather than a map, and `newCount` rather than `new`: a Dart
+   * field called `new` is a reserved word that the generator escapes to `new_`.
+   */
+  counts: {
+    newCount: number;
+    inProgress: number;
+    answered: number;
+    closed: number;
+  };
 }
 
 export interface CreateFeedback {
@@ -225,19 +236,20 @@ export class FeedbackService {
         )
       ).rows;
 
-      const byStatus: Record<FeedbackStatus, number> = {
-        new: 0,
-        in_progress: 0,
-        answered: 0,
-        closed: 0,
-      };
+      const counts_ = { newCount: 0, inProgress: 0, answered: 0, closed: 0 };
       let total = 0;
       for (const row of counts) {
-        byStatus[row.status] = Number(row.n);
-        total += Number(row.n);
+        const n = Number(row.n);
+        // A state the API does not name is still counted in the total, so the
+        // header cannot disagree with the sum of its own parts.
+        if (row.status === 'new') counts_.newCount = n;
+        else if (row.status === 'in_progress') counts_.inProgress = n;
+        else if (row.status === 'answered') counts_.answered = n;
+        else if (row.status === 'closed') counts_.closed = n;
+        total += n;
       }
 
-      return { items, total, counts: byStatus };
+      return { items, total, counts: counts_ };
     });
   }
 
@@ -301,10 +313,11 @@ export class FeedbackService {
         (
           await c.query<FeatureRequestRow>(
             `SELECT f.id, f.user_id, f.user_name, f.user_role, f.title, f.detail,
-                f.status, f.shipped_in, f.admin_note, f.vote_count,
+                f.status, f.shipped_in, f.admin_note,
+                f.vote_count AS votes,
                 EXISTS (SELECT 1 FROM feature_request_vote v
                          WHERE v.feature_request_id = f.id
-                           AND v.user_id = $1::uuid) AS voted_by_caller,
+                           AND v.user_id = $1::uuid) AS voted,
                 f.created_at, f.updated_at
            FROM feature_request f
           WHERE ($2::text IS NULL OR f.status = $2::text)
@@ -361,8 +374,8 @@ export class FeedbackService {
       const fresh = (
         await c.query<FeatureRequestRow>(
           `SELECT f.id, f.user_id, f.user_name, f.user_role, f.title, f.detail,
-                f.status, f.shipped_in, f.admin_note, f.vote_count,
-                true AS voted_by_caller, f.created_at, f.updated_at
+                f.status, f.shipped_in, f.admin_note,
+                f.vote_count AS votes, true AS voted, f.created_at, f.updated_at
            FROM feature_request f WHERE f.id = $1::uuid`,
           [row.id],
         )
@@ -406,10 +419,11 @@ export class FeedbackService {
                                WHERE v.feature_request_id = f.id)
           WHERE f.id = $1::uuid
           RETURNING f.id, f.user_id, f.user_name, f.user_role, f.title, f.detail,
-                    f.status, f.shipped_in, f.admin_note, f.vote_count,
+                    f.status, f.shipped_in, f.admin_note,
+                    f.vote_count AS votes,
                     EXISTS (SELECT 1 FROM feature_request_vote v
                              WHERE v.feature_request_id = f.id
-                               AND v.user_id = $2::uuid) AS voted_by_caller,
+                               AND v.user_id = $2::uuid) AS voted,
                     f.created_at, f.updated_at`,
           [id, caller.id],
         )
@@ -459,10 +473,11 @@ export class FeedbackService {
                 admin_note = COALESCE($4::text, f.admin_note)
           WHERE f.id = $1::uuid
           RETURNING f.id, f.user_id, f.user_name, f.user_role, f.title, f.detail,
-                    f.status, f.shipped_in, f.admin_note, f.vote_count,
+                    f.status, f.shipped_in, f.admin_note,
+                    f.vote_count AS votes,
                     EXISTS (SELECT 1 FROM feature_request_vote v
                              WHERE v.feature_request_id = f.id
-                               AND v.user_id = $5::uuid) AS voted_by_caller,
+                               AND v.user_id = $5::uuid) AS voted,
                     f.created_at, f.updated_at`,
           [
             id,

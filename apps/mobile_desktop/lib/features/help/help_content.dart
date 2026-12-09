@@ -80,6 +80,15 @@ abstract final class Tours {
         route: '/admin/messages',
         iconName: 'sms',
       ),
+      // Phase 8.3. The inbox is where the feedback button's output is dealt
+      // with, so a tour that mentions neither leaves a new Admin with a button
+      // nobody reads.
+      TourStep(
+        titleKey: 'tourAdminFeedbackTitle',
+        bodyKey: 'tourAdminFeedbackBody',
+        route: '/admin/feedback',
+        iconName: 'inbox',
+      ),
     ],
   );
 

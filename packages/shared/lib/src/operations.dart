@@ -486,11 +486,11 @@ extension GoYeApi on ApiClient {
   }
 
   /// The feature-request log, most-wanted first. Any user.
-  Future<ApiResponse<dynamic>> featureRequestControllerList({
+  Future<ApiResponse<List<FeatureRequestModel>>> featureRequestControllerList({
     String? status, // query
     String? bearerToken,
   }) {
-    return call<dynamic>((
+    return call<List<FeatureRequestModel>>((
       String baseUrl,
       Map<String, String> headers,
     ) => ApiRequest(
@@ -505,15 +505,16 @@ extension GoYeApi on ApiClient {
       expectStatus: 200,
     ),
       bearerToken: bearerToken,
+      decode: (json) => FeatureRequestModel.listFromJson(json),
     );
   }
 
   /// Propose an idea.
-  Future<ApiResponse<dynamic>> featureRequestControllerCreate({
+  Future<ApiResponse<FeatureRequestModel>> featureRequestControllerCreate({
     required CreateFeatureDto body,
     String? bearerToken,
   }) {
-    return call<dynamic>((
+    return call<FeatureRequestModel>((
       String baseUrl,
       Map<String, String> headers,
     ) => ApiRequest(
@@ -526,16 +527,17 @@ extension GoYeApi on ApiClient {
       expectStatus: 201,
     ),
       bearerToken: bearerToken,
+      decode: (json) => FeatureRequestModel.fromJson(json as Map<String, dynamic>),
     );
   }
 
   /// Admin: decide on an idea, and name the release when it ships.
-  Future<ApiResponse<dynamic>> featureRequestControllerUpdate({
+  Future<ApiResponse<FeatureRequestModel>> featureRequestControllerUpdate({
     required String id, // path
     required UpdateFeatureDto body,
     String? bearerToken,
   }) {
-    return call<dynamic>((
+    return call<FeatureRequestModel>((
       String baseUrl,
       Map<String, String> headers,
     ) => ApiRequest(
@@ -548,15 +550,16 @@ extension GoYeApi on ApiClient {
       expectStatus: 200,
     ),
       bearerToken: bearerToken,
+      decode: (json) => FeatureRequestModel.fromJson(json as Map<String, dynamic>),
     );
   }
 
   /// Withdraw your vote. Idempotent.
-  Future<ApiResponse<dynamic>> featureRequestControllerUnvote({
+  Future<ApiResponse<FeatureRequestModel>> featureRequestControllerUnvote({
     required String id, // path
     String? bearerToken,
   }) {
-    return call<dynamic>((
+    return call<FeatureRequestModel>((
       String baseUrl,
       Map<String, String> headers,
     ) => ApiRequest(
@@ -569,15 +572,16 @@ extension GoYeApi on ApiClient {
       expectStatus: 200,
     ),
       bearerToken: bearerToken,
+      decode: (json) => FeatureRequestModel.fromJson(json as Map<String, dynamic>),
     );
   }
 
   /// Vote for an idea. Idempotent — a second tap changes nothing.
-  Future<ApiResponse<dynamic>> featureRequestControllerVote({
+  Future<ApiResponse<FeatureRequestModel>> featureRequestControllerVote({
     required String id, // path
     String? bearerToken,
   }) {
-    return call<dynamic>((
+    return call<FeatureRequestModel>((
       String baseUrl,
       Map<String, String> headers,
     ) => ApiRequest(
@@ -590,15 +594,16 @@ extension GoYeApi on ApiClient {
       expectStatus: 200,
     ),
       bearerToken: bearerToken,
+      decode: (json) => FeatureRequestModel.fromJson(json as Map<String, dynamic>),
     );
   }
 
   /// Send feedback. Any signed-in user.
-  Future<ApiResponse<dynamic>> feedbackControllerCreate({
+  Future<ApiResponse<FeedbackModel>> feedbackControllerCreate({
     required CreateFeedbackDto body,
     String? bearerToken,
   }) {
-    return call<dynamic>((
+    return call<FeedbackModel>((
       String baseUrl,
       Map<String, String> headers,
     ) => ApiRequest(
@@ -611,17 +616,18 @@ extension GoYeApi on ApiClient {
       expectStatus: 201,
     ),
       bearerToken: bearerToken,
+      decode: (json) => FeedbackModel.fromJson(json as Map<String, dynamic>),
     );
   }
 
   /// Admin: everything users have sent, unhandled first.
-  Future<ApiResponse<dynamic>> feedbackControllerInbox({
+  Future<ApiResponse<FeedbackInboxModel>> feedbackControllerInbox({
     String? status, // query
     double? limit, // query
     double? offset, // query
     String? bearerToken,
   }) {
-    return call<dynamic>((
+    return call<FeedbackInboxModel>((
       String baseUrl,
       Map<String, String> headers,
     ) => ApiRequest(
@@ -638,14 +644,15 @@ extension GoYeApi on ApiClient {
       expectStatus: 200,
     ),
       bearerToken: bearerToken,
+      decode: (json) => FeedbackInboxModel.fromJson(json as Map<String, dynamic>),
     );
   }
 
   /// Your own feedback, newest first, with Admin’s replies.
-  Future<ApiResponse<dynamic>> feedbackControllerMine({
+  Future<ApiResponse<List<FeedbackModel>>> feedbackControllerMine({
     String? bearerToken,
   }) {
-    return call<dynamic>((
+    return call<List<FeedbackModel>>((
       String baseUrl,
       Map<String, String> headers,
     ) => ApiRequest(
@@ -658,16 +665,17 @@ extension GoYeApi on ApiClient {
       expectStatus: 200,
     ),
       bearerToken: bearerToken,
+      decode: (json) => FeedbackModel.listFromJson(json),
     );
   }
 
   /// Admin: record the status and the reply to a message.
-  Future<ApiResponse<dynamic>> feedbackControllerUpdate({
+  Future<ApiResponse<FeedbackModel>> feedbackControllerUpdate({
     required String id, // path
     required UpdateFeedbackDto body,
     String? bearerToken,
   }) {
-    return call<dynamic>((
+    return call<FeedbackModel>((
       String baseUrl,
       Map<String, String> headers,
     ) => ApiRequest(
@@ -680,6 +688,7 @@ extension GoYeApi on ApiClient {
       expectStatus: 200,
     ),
       bearerToken: bearerToken,
+      decode: (json) => FeedbackModel.fromJson(json as Map<String, dynamic>),
     );
   }
 

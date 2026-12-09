@@ -1602,3 +1602,141 @@ export class OperationsReportModel {
   @ApiProperty({ enum: ['ok', 'warn', 'critical'] })
   status: 'ok' | 'warn' | 'critical';
 }
+
+// ---------------------------------------------------------------- feedback
+
+/**
+ * One message a user sent from inside the app.
+ *
+ * Fields are the database's snake_case columns, like the other raw-row models:
+ * the generated Dart client reads both spellings (A-22), so this does not have
+ * to be translated into camelCase and back.
+ */
+export class FeedbackModel {
+  @ApiProperty({ format: 'uuid' })
+  id: string;
+
+  @ApiProperty({ format: 'uuid', nullable: true, type: String })
+  user_id: string | null;
+
+  @ApiProperty({ example: 'Ada Obi' })
+  user_name: string;
+
+  @ApiProperty({ example: 'SOUL_WINNER' })
+  user_role: string;
+
+  @ApiProperty({ format: 'uuid', nullable: true, type: String })
+  org_unit_id: string | null;
+
+  @ApiProperty({ enum: ['bug', 'question', 'praise', 'complaint', 'other'] })
+  category: 'bug' | 'question' | 'praise' | 'complaint' | 'other';
+
+  @ApiProperty({ example: 'The follow-up list shows a blank name.' })
+  body: string;
+
+  @ApiProperty({ nullable: true, type: String, example: '/followup' })
+  screen: string | null;
+
+  @ApiProperty({ nullable: true, type: String, example: '0.8.0' })
+  app_version: string | null;
+
+  @ApiProperty({ enum: ['new', 'in_progress', 'answered', 'closed'] })
+  status: 'new' | 'in_progress' | 'answered' | 'closed';
+
+  @ApiProperty({ nullable: true, type: String })
+  admin_note: string | null;
+
+  @ApiProperty({ format: 'uuid', nullable: true, type: String })
+  handled_by: string | null;
+
+  @ApiProperty({ nullable: true, type: String, format: 'date-time' })
+  handled_at: string | null;
+
+  @ApiProperty({ format: 'date-time' })
+  created_at: string;
+
+  @ApiProperty({ format: 'date-time' })
+  updated_at: string;
+}
+
+/**
+ * How many messages sit in each state.
+ *
+ * Spelled out per state rather than as a map, because the generated client turns
+ * a map into `Map<String, dynamic>` and every reader then casts. `new` is named
+ * `newCount` deliberately: a field literally called `new` is a Dart reserved word,
+ * and the generator would have escaped it to `new_`, which is worse to read than
+ * a clearer name.
+ */
+export class FeedbackCountsModel {
+  @ApiProperty({ example: 3 })
+  newCount: number;
+
+  @ApiProperty({ example: 1 })
+  inProgress: number;
+
+  @ApiProperty({ example: 12 })
+  answered: number;
+
+  @ApiProperty({ example: 4 })
+  closed: number;
+}
+
+/** A page of the Admin inbox, with the counts for the header. */
+export class FeedbackInboxModel {
+  @ApiProperty({ type: [FeedbackModel] })
+  items: FeedbackModel[];
+
+  @ApiProperty({ example: 20 })
+  total: number;
+
+  @ApiProperty({ type: FeedbackCountsModel })
+  counts: FeedbackCountsModel;
+}
+
+/**
+ * One idea in the feature-request log.
+ *
+ * `votes` is the count the log sorts on; `voted` is whether *you* voted, so the
+ * screen does not need a second request per row.
+ */
+export class FeatureRequestModel {
+  @ApiProperty({ format: 'uuid' })
+  id: string;
+
+  @ApiProperty({ format: 'uuid', nullable: true, type: String })
+  user_id: string | null;
+
+  @ApiProperty({ example: 'Ada Obi' })
+  user_name: string;
+
+  @ApiProperty({ example: 'SOUL_WINNER' })
+  user_role: string;
+
+  @ApiProperty({ example: 'Offline mode for the soul-winner form' })
+  title: string;
+
+  @ApiProperty({ example: 'Our area has no network on Sundays.' })
+  detail: string;
+
+  @ApiProperty({ enum: ['proposed', 'planned', 'declined', 'shipped'] })
+  status: 'proposed' | 'planned' | 'declined' | 'shipped';
+
+  @ApiProperty({ nullable: true, type: String, example: '0.9.0' })
+  shipped_in: string | null;
+
+  @ApiProperty({ nullable: true, type: String })
+  admin_note: string | null;
+
+  @ApiProperty({ example: 7 })
+  votes: number;
+
+  @ApiProperty({ example: true })
+  voted: boolean;
+
+  @ApiProperty({ format: 'date-time' })
+  created_at: string;
+
+  @ApiProperty({ format: 'date-time' })
+  updated_at: string;
+}

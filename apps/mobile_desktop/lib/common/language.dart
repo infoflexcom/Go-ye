@@ -111,6 +111,294 @@ class Strings {
           GoYeLanguage.pcm: 'Na here Directorate dey read how di work dey go: di quarter decisions, tracts, follow-up against di 60% target, and every country and region. Export am for meeting.',
         },
 
+        // ------------------------------------------------ Phase 8.3 — feedback
+        'feedback': <GoYeLanguage, String>{
+          GoYeLanguage.en: 'Feedback',
+          GoYeLanguage.yo: 'Ìdáhùn',
+          GoYeLanguage.ha: 'Ra\'ayi',
+          GoYeLanguage.ig: 'Nkwughachi',
+          GoYeLanguage.fr: 'Retour',
+          GoYeLanguage.pcm: 'Feedback',
+        },
+
+        'sendFeedback': <GoYeLanguage, String>{
+          GoYeLanguage.en: 'Send feedback',
+          GoYeLanguage.yo: 'Fi ìdáhùn ránṣẹ́',
+          GoYeLanguage.ha: 'Aika ra\'ayi',
+          GoYeLanguage.ig: 'Zipu nkwughachi',
+          GoYeLanguage.fr: 'Envoyer un avis',
+          GoYeLanguage.pcm: 'Send feedback',
+        },
+
+        'howCanWeHelp': <GoYeLanguage, String>{
+          GoYeLanguage.en: 'What went wrong, or what would help?',
+          GoYeLanguage.yo: 'Kí ni kò ṣẹ́, tàbí kí ni yóò ràn ọ́ lọ́wọ́?',
+          GoYeLanguage.ha: 'Me ya lalace, ko me zai taimaka?',
+          GoYeLanguage.ig: 'Gịnị mebiri, ma ọ bụ gịnị ga-enyere aka?',
+          GoYeLanguage.fr: 'Qu\'est-ce qui ne va pas, ou qu\'est-ce qui aiderait ?',
+          GoYeLanguage.pcm: 'Wetin spoil, or wetin go help?',
+        },
+
+        'feedbackHint': <GoYeLanguage, String>{
+          GoYeLanguage.en: 'Describe it in your own words.',
+          GoYeLanguage.yo: 'Ṣàpèjúwe rẹ̀ ní ọ̀rọ̀ tirẹ.',
+          GoYeLanguage.ha: 'Bayyana shi da kalmominka.',
+          GoYeLanguage.ig: 'Kọwaa ya n\'okwu gị.',
+          GoYeLanguage.fr: 'Décrivez-le avec vos mots.',
+          GoYeLanguage.pcm: 'Talk am with your own word.',
+        },
+
+        'feedbackSent': <GoYeLanguage, String>{
+          GoYeLanguage.en: 'Thank you — it has been sent to the office.',
+          GoYeLanguage.yo: 'Ẹ ṣé — a ti rán an sí ọ́fíìsì.',
+          GoYeLanguage.ha: 'Na gode — an aika shi ofis.',
+          GoYeLanguage.ig: 'Daalụ — eziterela ya n\'ọfịs.',
+          GoYeLanguage.fr: 'Merci — le message est parti au bureau.',
+          GoYeLanguage.pcm: 'Thank you — we don send am go office.',
+        },
+
+        'feedbackEmptyMessage': <GoYeLanguage, String>{
+          GoYeLanguage.en: 'Nothing to send yet.',
+          GoYeLanguage.yo: 'Kò sí ohun tí a ó fi ránṣẹ́.',
+          GoYeLanguage.ha: 'Babu abin aikawa tukuna.',
+          GoYeLanguage.ig: 'Ọ dịghị ihe ị ga-eziga.',
+          GoYeLanguage.fr: 'Rien à envoyer pour l\'instant.',
+          GoYeLanguage.pcm: 'Nothing to send yet.',
+        },
+
+        'feedbackCategory': <GoYeLanguage, String>{
+          GoYeLanguage.en: 'What kind of message is it?',
+          GoYeLanguage.yo: 'Irú ìdáhùn wo ni?',
+          GoYeLanguage.ha: 'Wane irin saƙo ne?',
+          GoYeLanguage.ig: 'Olee ụdị ozi ọ bụ?',
+          GoYeLanguage.fr: 'Quel type de message ?',
+          GoYeLanguage.pcm: 'Wetin kind message be dis?',
+        },
+
+        'categoryBug': <GoYeLanguage, String>{
+          GoYeLanguage.en: 'Something is broken',
+          GoYeLanguage.yo: 'Ohun kan ti bàjẹ́',
+          GoYeLanguage.ha: 'Wani abu ya lalace',
+          GoYeLanguage.ig: 'Ihe mebiri',
+          GoYeLanguage.fr: 'Quelque chose ne marche pas',
+          GoYeLanguage.pcm: 'Something spoil',
+        },
+
+        'categoryQuestion': <GoYeLanguage, String>{
+          GoYeLanguage.en: 'I have a question',
+          GoYeLanguage.yo: 'Mo ní ìbéèrè',
+          GoYeLanguage.ha: 'Ina da tambaya',
+          GoYeLanguage.ig: 'Enwere m ajụjụ',
+          GoYeLanguage.fr: 'J\'ai une question',
+          GoYeLanguage.pcm: 'I get question',
+        },
+
+        'categoryPraise': <GoYeLanguage, String>{
+          GoYeLanguage.en: 'Thank you',
+          GoYeLanguage.yo: 'Ẹ ṣé',
+          GoYeLanguage.ha: 'Na gode',
+          GoYeLanguage.ig: 'Daalụ',
+          GoYeLanguage.fr: 'Merci',
+          GoYeLanguage.pcm: 'Thank you',
+        },
+
+        'categoryComplaint': <GoYeLanguage, String>{
+          GoYeLanguage.en: 'A complaint',
+          GoYeLanguage.yo: 'Ìráhùn',
+          GoYeLanguage.ha: 'Koke',
+          GoYeLanguage.ig: 'Mkpesa',
+          GoYeLanguage.fr: 'Une réclamation',
+          GoYeLanguage.pcm: 'Complain',
+        },
+
+        'categoryOther': <GoYeLanguage, String>{
+          GoYeLanguage.en: 'Something else',
+          GoYeLanguage.yo: 'Ohun mìíràn',
+          GoYeLanguage.ha: 'Wani abu dabam',
+          GoYeLanguage.ig: 'Ihe ọzọ',
+          GoYeLanguage.fr: 'Autre chose',
+          GoYeLanguage.pcm: 'Another thing',
+        },
+
+        'messageInbox': <GoYeLanguage, String>{
+          GoYeLanguage.en: 'Feedback inbox',
+          GoYeLanguage.yo: 'Àpótí ìdáhùn',
+          GoYeLanguage.ha: 'Akwatin ra\'ayi',
+          GoYeLanguage.ig: 'Igbe nkwughachi',
+          GoYeLanguage.fr: 'Boîte de réception',
+          GoYeLanguage.pcm: 'Feedback inbox',
+        },
+
+        'messageMine': <GoYeLanguage, String>{
+          GoYeLanguage.en: 'My messages',
+          GoYeLanguage.yo: 'Àwọn ìdáhùn mi',
+          GoYeLanguage.ha: 'Saƙonnina',
+          GoYeLanguage.ig: 'Ozi m',
+          GoYeLanguage.fr: 'Mes messages',
+          GoYeLanguage.pcm: 'My messages',
+        },
+
+        'statusNew': <GoYeLanguage, String>{
+          GoYeLanguage.en: 'New',
+          GoYeLanguage.yo: 'Tuntun',
+          GoYeLanguage.ha: 'Sabo',
+          GoYeLanguage.ig: 'Ọhụrụ',
+          GoYeLanguage.fr: 'Nouveau',
+          GoYeLanguage.pcm: 'New',
+        },
+
+        'statusInProgress': <GoYeLanguage, String>{
+          GoYeLanguage.en: 'Being looked at',
+          GoYeLanguage.yo: 'À ń wò ó',
+          GoYeLanguage.ha: 'Ana dubawa',
+          GoYeLanguage.ig: 'A na-ele ya',
+          GoYeLanguage.fr: 'En cours',
+          GoYeLanguage.pcm: 'Dem dey look am',
+        },
+
+        'statusAnswered': <GoYeLanguage, String>{
+          GoYeLanguage.en: 'Answered',
+          GoYeLanguage.yo: 'A dá a lóhùn',
+          GoYeLanguage.ha: 'An amsa',
+          GoYeLanguage.ig: 'Azara ya',
+          GoYeLanguage.fr: 'Répondu',
+          GoYeLanguage.pcm: 'Answered',
+        },
+
+        'statusClosed': <GoYeLanguage, String>{
+          GoYeLanguage.en: 'Closed',
+          GoYeLanguage.yo: 'Ti pàdé',
+          GoYeLanguage.ha: 'An rufe',
+          GoYeLanguage.ig: 'Emechiri',
+          GoYeLanguage.fr: 'Clos',
+          GoYeLanguage.pcm: 'Closed',
+        },
+
+        'noMessagesYet': <GoYeLanguage, String>{
+          GoYeLanguage.en: 'No messages yet.',
+          GoYeLanguage.yo: 'Kò sí ìdáhùn síbẹ̀.',
+          GoYeLanguage.ha: 'Babu saƙo tukuna.',
+          GoYeLanguage.ig: 'Enweghị ozi ọ bụla.',
+          GoYeLanguage.fr: 'Aucun message pour l\'instant.',
+          GoYeLanguage.pcm: 'No message yet.',
+        },
+
+        'adminReply': <GoYeLanguage, String>{
+          GoYeLanguage.en: 'Office reply',
+          GoYeLanguage.yo: 'Ìdáhùn ọ́fíìsì',
+          GoYeLanguage.ha: 'Amsar ofis',
+          GoYeLanguage.ig: 'Azịza ọfịs',
+          GoYeLanguage.fr: 'Réponse du bureau',
+          GoYeLanguage.pcm: 'Office reply',
+        },
+
+        'writeReply': <GoYeLanguage, String>{
+          GoYeLanguage.en: 'Write a reply',
+          GoYeLanguage.yo: 'Kọ ìdáhùn',
+          GoYeLanguage.ha: 'Rubuta amsa',
+          GoYeLanguage.ig: 'Dee azịza',
+          GoYeLanguage.fr: 'Écrire une réponse',
+          GoYeLanguage.pcm: 'Write reply',
+        },
+
+        'markAnswered': <GoYeLanguage, String>{
+          GoYeLanguage.en: 'Mark answered',
+          GoYeLanguage.yo: 'Sàmì sí dáhùn',
+          GoYeLanguage.ha: 'Yi alama an amsa',
+          GoYeLanguage.ig: 'Kaa akara azara',
+          GoYeLanguage.fr: 'Marquer répondu',
+          GoYeLanguage.pcm: 'Mark am answered',
+        },
+
+        'featureRequests': <GoYeLanguage, String>{
+          GoYeLanguage.en: 'Ideas and requests',
+          GoYeLanguage.yo: 'Àwọn èrò àti ìbéèrè',
+          GoYeLanguage.ha: 'Ra\'ayoyi da buƙatu',
+          GoYeLanguage.ig: 'Echiche na arịrịọ',
+          GoYeLanguage.fr: 'Idées et demandes',
+          GoYeLanguage.pcm: 'Ideas and requests',
+        },
+
+        'proposeIdea': <GoYeLanguage, String>{
+          GoYeLanguage.en: 'Suggest an idea',
+          GoYeLanguage.yo: 'Dábàá èrò',
+          GoYeLanguage.ha: 'Ba da shawara',
+          GoYeLanguage.ig: 'Tụpụta echiche',
+          GoYeLanguage.fr: 'Proposer une idée',
+          GoYeLanguage.pcm: 'Suggest idea',
+        },
+
+        'ideaTitle': <GoYeLanguage, String>{
+          GoYeLanguage.en: 'The idea in one line',
+          GoYeLanguage.yo: 'Èrò náà ní ìlà kan',
+          GoYeLanguage.ha: 'Ra\'ayin a layi ɗaya',
+          GoYeLanguage.ig: 'Echiche ahụ n\'ahịrị',
+          GoYeLanguage.fr: 'L\'idée en une ligne',
+          GoYeLanguage.pcm: 'Di idea for one line',
+        },
+
+        'ideaDetail': <GoYeLanguage, String>{
+          GoYeLanguage.en: 'Why would it help?',
+          GoYeLanguage.yo: 'Báwo ni yóò ṣe ràn ọ́ lọ́wọ́?',
+          GoYeLanguage.ha: 'Me zai taimaka?',
+          GoYeLanguage.ig: 'Kedu ka ọ ga-esi nyere aka?',
+          GoYeLanguage.fr: 'En quoi aiderait-elle ?',
+          GoYeLanguage.pcm: 'Why e go help?',
+        },
+
+        'vote': <GoYeLanguage, String>{
+          GoYeLanguage.en: 'Vote',
+          GoYeLanguage.yo: 'Dìbò',
+          GoYeLanguage.ha: 'Zaɓa',
+          GoYeLanguage.ig: 'Tụọ vootu',
+          GoYeLanguage.fr: 'Voter',
+          GoYeLanguage.pcm: 'Vote',
+        },
+
+        'voted': <GoYeLanguage, String>{
+          GoYeLanguage.en: 'Voted',
+          GoYeLanguage.yo: 'Ti dìbò',
+          GoYeLanguage.ha: 'An zaɓa',
+          GoYeLanguage.ig: 'Atụla vootu',
+          GoYeLanguage.fr: 'A voté',
+          GoYeLanguage.pcm: 'You vote am',
+        },
+
+        'votesCount': <GoYeLanguage, String>{
+          GoYeLanguage.en: '{count} votes',
+          GoYeLanguage.yo: 'Ìdìbò {count}',
+          GoYeLanguage.ha: 'Zaɓe {count}',
+          GoYeLanguage.ig: 'Vootu {count}',
+          GoYeLanguage.fr: '{count} votes',
+          GoYeLanguage.pcm: '{count} votes',
+        },
+
+        'ideaShippedIn': <GoYeLanguage, String>{
+          GoYeLanguage.en: 'Arriving in version {version}',
+          GoYeLanguage.yo: 'Yóò dé ní ẹ̀yà {version}',
+          GoYeLanguage.ha: 'Zai zo a sigar {version}',
+          GoYeLanguage.ig: 'Ọ ga-abịa na ụdị {version}',
+          GoYeLanguage.fr: 'Arrive en version {version}',
+          GoYeLanguage.pcm: 'E go land for version {version}',
+        },
+
+        'noIdeasYet': <GoYeLanguage, String>{
+          GoYeLanguage.en: 'No ideas yet. Be the first.',
+          GoYeLanguage.yo: 'Kò sí èrò síbẹ̀. Jẹ́ àkọ́kọ́.',
+          GoYeLanguage.ha: 'Babu ra\'ayi tukuna. Ka zama na farko.',
+          GoYeLanguage.ig: 'Enweghị echiche. Bụrụ onye mbụ.',
+          GoYeLanguage.fr: 'Aucune idée encore. Soyez le premier.',
+          GoYeLanguage.pcm: 'No idea yet. Be di first.',
+        },
+
+        'feedbackUnavailable': <GoYeLanguage, String>{
+          GoYeLanguage.en: 'Feedback could not be sent. Try again.',
+          GoYeLanguage.yo: 'A kò lè fi ìdáhùn ránṣẹ́. Gbìyànjú lẹ́ẹ̀kan sí.',
+          GoYeLanguage.ha: 'Ba a iya aika ra\'ayi. Sake gwadawa.',
+          GoYeLanguage.ig: 'Enweghị ike izipu nkwughachi. Nwaa ọzọ.',
+          GoYeLanguage.fr: 'L\'avis n\'a pas pu être envoyé. Réessayez.',
+          GoYeLanguage.pcm: 'Feedback no gree send. Try again.',
+        },
         // ------------------------------------------------ Phase 8.1 — KPI report
         'kpiReport': <GoYeLanguage, String>{
           GoYeLanguage.en: 'KPI report',
@@ -4004,6 +4292,37 @@ class Strings {
           GoYeLanguage.ig: 'Ihe a na-eji ego SMS eme',
           GoYeLanguage.fr: 'À quoi sert le budget SMS',
           GoYeLanguage.pcm: 'Wetin the SMS money dey do',
+        },
+        'tourAdminFeedbackTitle': <GoYeLanguage, String>{
+          GoYeLanguage.en: 'Reading what people send',
+          GoYeLanguage.yo: 'Kíkà ohun tí àwọn ènìyàn rán',
+          GoYeLanguage.ha: 'Karanta abin da mutane suka aika',
+          GoYeLanguage.ig: 'Ịgụ ihe ndị mmadụ zitere',
+          GoYeLanguage.fr: 'Lire ce que les gens envoient',
+          GoYeLanguage.pcm: 'Read wetin people send',
+        },
+        'tourAdminFeedbackBody': <GoYeLanguage, String>{
+          GoYeLanguage.en:
+              'Every message a leader sends from the feedback screen lands '
+              'here, newest unanswered first. Write the reply, then mark it '
+              'answered — the person who reported it sees your reply on their '
+              'own screen.',
+          GoYeLanguage.yo:
+              'Gbogbo ìdáhùn tí aṣáájú èyíkéyìí rán láti ojú-ìwé ìdáhùn wà níbí. '
+              'Kọ ìdáhùn, kí o sì sàmì sí dáhùn — ẹni tí ó rò yóò rí i.',
+          GoYeLanguage.ha:
+              'Duk saƙon da shugaba ya aika daga shafin ra\'ayi na nan. Rubuta '
+              'amsa, sannan ka yi alama an amsa — wanda ya kawo zai gan ta.',
+          GoYeLanguage.ig:
+              'Ozi ọ bụla onye ndu zitere site na nkwughachi na-abịa ebe a. Dee '
+              'azịza, kaa akara azara — onye zitere ya ga-ahụ ya.',
+          GoYeLanguage.fr:
+              'Chaque message envoyé depuis l\'écran de retour arrive ici, les '
+              'sans réponse en premier. Écrivez la réponse, puis marquez-la : '
+              'l\'auteur la verra sur son propre écran.',
+          GoYeLanguage.pcm:
+              'Every message wey leader send from feedback screen dey land here. '
+              'Write di reply, mark am answered — di person go see am.',
         },
         'tourAdminMessagesBody': <GoYeLanguage, String>{
           GoYeLanguage.en:

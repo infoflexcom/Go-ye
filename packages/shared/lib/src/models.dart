@@ -2092,6 +2092,328 @@ class EscalateDto {
           .toList();
 }
 
+/// `FeatureRequestModel` from the OpenAPI schema.
+class FeatureRequestModel {
+  final String id;
+  final String? userId;
+  final String userName;
+  final String userRole;
+  final String title;
+  final String detail;
+  final String status;
+  final String? shippedIn;
+  final String? adminNote;
+  final double votes;
+  final bool voted;
+  final String createdAt;
+  final String updatedAt;
+
+  const FeatureRequestModel({
+    required this.id,
+    required this.userId,
+    required this.userName,
+    required this.userRole,
+    required this.title,
+    required this.detail,
+    required this.status,
+    required this.shippedIn,
+    required this.adminNote,
+    required this.votes,
+    required this.voted,
+    required this.createdAt,
+    required this.updatedAt,
+  });
+
+  factory FeatureRequestModel.fromJson(Map<String, dynamic> json) {
+    return FeatureRequestModel(
+      id: json['id'] as String,
+      userId: (json['user_id'] ?? json['userId']) as String?,
+      userName: (json['user_name'] ?? json['userName']) as String,
+      userRole: (json['user_role'] ?? json['userRole']) as String,
+      title: json['title'] as String,
+      detail: json['detail'] as String,
+      status: json['status'] as String,
+      shippedIn: (json['shipped_in'] ?? json['shippedIn']) as String?,
+      adminNote: (json['admin_note'] ?? json['adminNote']) as String?,
+      votes: (json['votes'] as num).toDouble(),
+      voted: json['voted'] as bool,
+      createdAt: (json['created_at'] ?? json['createdAt']) as String,
+      updatedAt: (json['updated_at'] ?? json['updatedAt']) as String,
+    );
+  }
+
+  Map<String, dynamic> toJson() {
+    final map = <String, dynamic>{};
+    map['id'] = id;
+    map['user_id'] = userId;
+    map['user_name'] = userName;
+    map['user_role'] = userRole;
+    map['title'] = title;
+    map['detail'] = detail;
+    map['status'] = status;
+    map['shipped_in'] = shippedIn;
+    map['admin_note'] = adminNote;
+    map['votes'] = votes;
+    map['voted'] = voted;
+    map['created_at'] = createdAt;
+    map['updated_at'] = updatedAt;
+    return map;
+  }
+
+  FeatureRequestModel copyWith({
+    String? id,
+    String? userId,
+    String? userName,
+    String? userRole,
+    String? title,
+    String? detail,
+    String? status,
+    String? shippedIn,
+    String? adminNote,
+    double? votes,
+    bool? voted,
+    String? createdAt,
+    String? updatedAt,
+  }) {
+    return FeatureRequestModel(
+      id: id ?? this.id,
+      userId: userId ?? this.userId,
+      userName: userName ?? this.userName,
+      userRole: userRole ?? this.userRole,
+      title: title ?? this.title,
+      detail: detail ?? this.detail,
+      status: status ?? this.status,
+      shippedIn: shippedIn ?? this.shippedIn,
+      adminNote: adminNote ?? this.adminNote,
+      votes: votes ?? this.votes,
+      voted: voted ?? this.voted,
+      createdAt: createdAt ?? this.createdAt,
+      updatedAt: updatedAt ?? this.updatedAt,
+    );
+  }
+
+  static List<FeatureRequestModel> listFromJson(dynamic json) =>
+      (json as List<dynamic>? ?? const <dynamic>[])
+          .map((e) => FeatureRequestModel.fromJson(e as Map<String, dynamic>))
+          .toList();
+}
+
+/// `FeedbackCountsModel` from the OpenAPI schema.
+class FeedbackCountsModel {
+  final double newCount;
+  final double inProgress;
+  final double answered;
+  final double closed;
+
+  const FeedbackCountsModel({
+    required this.newCount,
+    required this.inProgress,
+    required this.answered,
+    required this.closed,
+  });
+
+  factory FeedbackCountsModel.fromJson(Map<String, dynamic> json) {
+    return FeedbackCountsModel(
+      newCount: ((json['newCount'] ?? json['new_count']) as num).toDouble(),
+      inProgress: ((json['inProgress'] ?? json['in_progress']) as num).toDouble(),
+      answered: (json['answered'] as num).toDouble(),
+      closed: (json['closed'] as num).toDouble(),
+    );
+  }
+
+  Map<String, dynamic> toJson() {
+    final map = <String, dynamic>{};
+    map['newCount'] = newCount;
+    map['inProgress'] = inProgress;
+    map['answered'] = answered;
+    map['closed'] = closed;
+    return map;
+  }
+
+  FeedbackCountsModel copyWith({
+    double? newCount,
+    double? inProgress,
+    double? answered,
+    double? closed,
+  }) {
+    return FeedbackCountsModel(
+      newCount: newCount ?? this.newCount,
+      inProgress: inProgress ?? this.inProgress,
+      answered: answered ?? this.answered,
+      closed: closed ?? this.closed,
+    );
+  }
+
+  static List<FeedbackCountsModel> listFromJson(dynamic json) =>
+      (json as List<dynamic>? ?? const <dynamic>[])
+          .map((e) => FeedbackCountsModel.fromJson(e as Map<String, dynamic>))
+          .toList();
+}
+
+/// `FeedbackInboxModel` from the OpenAPI schema.
+class FeedbackInboxModel {
+  final List<FeedbackModel> items;
+  final double total;
+  final FeedbackCountsModel counts;
+
+  const FeedbackInboxModel({
+    required this.items,
+    required this.total,
+    required this.counts,
+  });
+
+  factory FeedbackInboxModel.fromJson(Map<String, dynamic> json) {
+    return FeedbackInboxModel(
+      items: (json['items'] as List<dynamic>).map((e) => FeedbackModel.fromJson(e as Map<String, dynamic>)).toList(),
+      total: (json['total'] as num).toDouble(),
+      counts: FeedbackCountsModel.fromJson(json['counts'] as Map<String, dynamic>),
+    );
+  }
+
+  Map<String, dynamic> toJson() {
+    final map = <String, dynamic>{};
+    map['items'] = items.map((e) => e.toJson()).toList();
+    map['total'] = total;
+    map['counts'] = counts.toJson();
+    return map;
+  }
+
+  FeedbackInboxModel copyWith({
+    List<FeedbackModel>? items,
+    double? total,
+    FeedbackCountsModel? counts,
+  }) {
+    return FeedbackInboxModel(
+      items: items ?? this.items,
+      total: total ?? this.total,
+      counts: counts ?? this.counts,
+    );
+  }
+
+  static List<FeedbackInboxModel> listFromJson(dynamic json) =>
+      (json as List<dynamic>? ?? const <dynamic>[])
+          .map((e) => FeedbackInboxModel.fromJson(e as Map<String, dynamic>))
+          .toList();
+}
+
+/// `FeedbackModel` from the OpenAPI schema.
+class FeedbackModel {
+  final String id;
+  final String? userId;
+  final String userName;
+  final String userRole;
+  final String? orgUnitId;
+  final String category;
+  final String body;
+  final String? screen;
+  final String? appVersion;
+  final String status;
+  final String? adminNote;
+  final String? handledBy;
+  final String? handledAt;
+  final String createdAt;
+  final String updatedAt;
+
+  const FeedbackModel({
+    required this.id,
+    required this.userId,
+    required this.userName,
+    required this.userRole,
+    required this.orgUnitId,
+    required this.category,
+    required this.body,
+    required this.screen,
+    required this.appVersion,
+    required this.status,
+    required this.adminNote,
+    required this.handledBy,
+    required this.handledAt,
+    required this.createdAt,
+    required this.updatedAt,
+  });
+
+  factory FeedbackModel.fromJson(Map<String, dynamic> json) {
+    return FeedbackModel(
+      id: json['id'] as String,
+      userId: (json['user_id'] ?? json['userId']) as String?,
+      userName: (json['user_name'] ?? json['userName']) as String,
+      userRole: (json['user_role'] ?? json['userRole']) as String,
+      orgUnitId: (json['org_unit_id'] ?? json['orgUnitId']) as String?,
+      category: json['category'] as String,
+      body: json['body'] as String,
+      screen: json['screen'] as String?,
+      appVersion: (json['app_version'] ?? json['appVersion']) as String?,
+      status: json['status'] as String,
+      adminNote: (json['admin_note'] ?? json['adminNote']) as String?,
+      handledBy: (json['handled_by'] ?? json['handledBy']) as String?,
+      handledAt: (json['handled_at'] ?? json['handledAt']) as String?,
+      createdAt: (json['created_at'] ?? json['createdAt']) as String,
+      updatedAt: (json['updated_at'] ?? json['updatedAt']) as String,
+    );
+  }
+
+  Map<String, dynamic> toJson() {
+    final map = <String, dynamic>{};
+    map['id'] = id;
+    map['user_id'] = userId;
+    map['user_name'] = userName;
+    map['user_role'] = userRole;
+    map['org_unit_id'] = orgUnitId;
+    map['category'] = category;
+    map['body'] = body;
+    map['screen'] = screen;
+    map['app_version'] = appVersion;
+    map['status'] = status;
+    map['admin_note'] = adminNote;
+    map['handled_by'] = handledBy;
+    map['handled_at'] = handledAt;
+    map['created_at'] = createdAt;
+    map['updated_at'] = updatedAt;
+    return map;
+  }
+
+  FeedbackModel copyWith({
+    String? id,
+    String? userId,
+    String? userName,
+    String? userRole,
+    String? orgUnitId,
+    String? category,
+    String? body,
+    String? screen,
+    String? appVersion,
+    String? status,
+    String? adminNote,
+    String? handledBy,
+    String? handledAt,
+    String? createdAt,
+    String? updatedAt,
+  }) {
+    return FeedbackModel(
+      id: id ?? this.id,
+      userId: userId ?? this.userId,
+      userName: userName ?? this.userName,
+      userRole: userRole ?? this.userRole,
+      orgUnitId: orgUnitId ?? this.orgUnitId,
+      category: category ?? this.category,
+      body: body ?? this.body,
+      screen: screen ?? this.screen,
+      appVersion: appVersion ?? this.appVersion,
+      status: status ?? this.status,
+      adminNote: adminNote ?? this.adminNote,
+      handledBy: handledBy ?? this.handledBy,
+      handledAt: handledAt ?? this.handledAt,
+      createdAt: createdAt ?? this.createdAt,
+      updatedAt: updatedAt ?? this.updatedAt,
+    );
+  }
+
+  static List<FeedbackModel> listFromJson(dynamic json) =>
+      (json as List<dynamic>? ?? const <dynamic>[])
+          .map((e) => FeedbackModel.fromJson(e as Map<String, dynamic>))
+          .toList();
+}
+
 /// `FollowupSummaryModel` from the OpenAPI schema.
 class FollowupSummaryModel {
   final int dueToday;
