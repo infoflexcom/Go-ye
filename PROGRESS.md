@@ -1352,3 +1352,6 @@ method rather than the generated operation.
 checkers OK, i18n 487 × 6. Counts in `FINAL_REPORT.md`, `PHASE_8_VERIFICATION.md`,
 `phase-8-demo.md` and this file updated from 97 to 98.
 
+**CI green on `df92a00`, all seven** — including `OpenAPI + Dart client`, which is the job
+that would have failed had the spec and the generated client been regenerated out of step.
+
