@@ -383,6 +383,50 @@ server, which is Phase 6 work.
 Phase 6. The build is x64 only, and the installer refuses ARM64 rather than letting
 a successful install end in "this app cannot start".
 
+## D-53 — `npm run test:e2e` must work with nothing exported
+
+`test/jest-e2e.json` now loads `test/hierarchy/setup-env.ts` as its `setupFiles`, the
+same file every other jest config already loaded, and its `rootDir`/`testRegex` were
+corrected to match `test/**.e2e-spec.ts` from the package root.
+
+**Why:** until this pass the documented command was broken in a way no CI job saw,
+because no workflow runs it — `api.yml` runs `test:cov`, which carries its own config.
+Run bare, `jest-e2e.json` had no `setupFiles`, so `DATABASE_URL` fell back to
+`DbService`'s in-code default of `:5432` instead of the sandbox's `:5433`, and 161 of
+172 tests failed at `pool.connect()` with a bare `AggregateError` naming nothing —
+the same shape of failure as `::notice::` counting as noise. It only appeared to pass
+when six variables were exported by hand, which is not a gate, it is a ritual.
+
+**Consequence:** the suite now needs no exported environment to run, and its default
+ports agree with the database every other config migrates. Running it twice within
+ten minutes still fails on `RATE_LIMIT_*`, which is a real property of the suite (see
+the note in `phase-6-demo.md` §7) and remains the one thing to know before trusting a
+red run.
+
+## D-54 — The committed `openapi.json` was stale, and that is a client bug
+
+`npm run openapi` added 30 keys that were missing from the committed document: every
+`minLength`/`maxLength`/`pattern` constraint on `CreateMemberDto`, `UpdateMemberDto`,
+`UpdateUserDto`, `CreateUserDto`, `UpdateOrgUnitDto`, `CreateConvertDto`,
+`UpdateConvertDto`, `ConsentRecordDto`, `EraseDto`, and the `consentGiven` enum
+(`['true','false']`) on both convert DTOs, plus the description of
+`POST /auth/password/change`. Nothing was removed.
+
+**Why it matters:** those decorators exist in the source (`@MinLength(2)`,
+`@MaxLength(160)` on `CreateMemberDto.fullName`, and so on), so the API has always
+enforced them — but `tools/gen_dart_client.py` generates the Dart client from
+`openapi.json`. A client built from the old file had no idea a name must be at least
+two characters, that a phone number is at most 32, or that `consentGiven` is a boolean
+sent as a string. Client-side validation would have accepted input the server rejects,
+surfacing as a 400 the app never warned about. `check_dart_client.py` compares the
+client *against the JSON* and so passed for exactly the reason it could not catch
+this: the two agreed with each other and both disagreed with the server.
+
+**Consequence:** the JSON is regenerated and committed with the decorators that define
+it. The structural check validates the client against the contract, not the contract
+against the code — that gap is worth closing with a test that asserts a DTO's
+decorators reach `components.schemas`, but it is not closed here.
+
 ## D-36 — The coverage gate runs the unit specs as well as the e2e suites
 
 `test/jest-coverage.json` matches `src/**/*.spec.ts` and `test/hierarchy/*.e2e-spec.ts`

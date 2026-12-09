@@ -597,7 +597,7 @@ packages and the evidence are complete enough for the answer to be a fact.
 | 6.6 `CREDENTIALS_NEEDED.md` | Ten credentials, each with where it goes, what breaks without it, cost, and the order to buy them; two defects found while checking it (D-51) | ✅ |
 | 6.7 Production smoke test | `tools/production_smoke.sh` **12/12 pass against a real `dist` API**; exits 77 when no client is attached; wired into `deploy.yml` read-only. Real-device half is manual and listed | 🟨 script ✅, devices manual |
 | API suite | 339/339, 20 suites, 90.78 / 78.37 / 91.05 / 91.97 | ✅ |
-| e2e suite | 172/172, 9 suites — only with `RATE_LIMIT_*` raised; the suite exhausts the per-IP buckets itself | ✅ (see note) |
+| e2e suite | 172/172, 9 suites — `npm run test:e2e` bare since D-53 (it used to need six exported variables); still needs `RATE_LIMIT_*` raised on a second run in ten minutes, which the suite does to itself | ✅ |
 | `tsc --noEmit`, `eslint`, `npm run build` | clean; 20 migrations copied | ✅ |
 | `check_dart_client` / `check_i18n` / `check_installer` / `check_terraform` / `check_store_copy` | OK — 77 models, 364 keys × 6, 80 resources, every store field within its limit with its stated count right | ✅ |
 | `docs/phase-6-demo.md` | written; every number from a command run here | ✅ |

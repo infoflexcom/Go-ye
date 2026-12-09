@@ -300,7 +300,7 @@ in that list is stated as designed or CI-only, never as "works":
 | The app compiles | **No Dart SDK.** Seven new client files, checked by `check_dart_client.py` (which caught a missing import), by hand against the generated models, and against the i18n gate — but never compiled. CI is the first compiler |
 | A signed Android `.aab` exists | No keystore. `android-release.yml` fails on purpose without one, naming the missing secret (D-44) |
 | iOS builds | **Has never been built.** No macOS runner; `ios.yml` is an `if: false` stub that says so |
-| The e2e suite passes | **Yes, 172/172 in 9 suites** — but only with `RATE_LIMIT_*` raised, because the suite itself exhausts the per-IP OTP and login buckets. CI is a fresh runner and does not see it; a developer running it twice in ten minutes will |
+| The e2e suite passes | **Yes, 172/172 in 9 suites** — but only with `RATE_LIMIT_*` raised, because the suite itself exhausts the per-IP OTP and login buckets. CI is a fresh runner and does not see it; a developer running it twice in ten minutes will. The command itself used to need six exported variables before it would run at all (D-53); it does not any more |
 
 ---
 
