@@ -825,6 +825,11 @@ a report of zeros — the one failure that looks like success.
 **Status: complete.** Two endpoints, 35 tests, and the measurements that shaped
 them. Nothing here is described as working that was not run.
 
+**CI: all seven workflows green on `aeb3294`** (API, OpenAPI + Dart client,
+Flutter, Infra, Docker, Windows, Android), read from the run list rather than
+asserted. `jest` is 230/230 in 16 suites; `tsc` and `eslint --max-warnings=0` are
+clean; `openapi.json` is 65 paths and 89 schemas.
+
 **What it does.** `GET /metrics` returns Prometheus text exposition
 (`text/plain; version=0.0.4`, `cache-control: no-store`): process up, uptime,
 total requests, a per-route latency histogram over the 11 Prometheus default
