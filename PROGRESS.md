@@ -44,6 +44,19 @@ SDK, Windows toolchain or emulator in this sandbox), iOS is **documented, not
 built** (no macOS runner), and the 60-second form, the 24-hour contact rate, data
 loss and leaders' totals are **field questions** the pilot exists to answer.
 
+### Phase 6 — Deployment & Rollout, in progress
+
+| Task | State |
+|---|---|
+| 6.1 Production IaC, tested restore, alerts | ✅ committed — Terraform stack (RDS Multi-AZ + 30-day PITR, ElastiCache, ECS + autoscaling, S3/CloudFront, ACM/Route 53, two envs, SSM secrets, health checks, CloudWatch + SNS alarms), `infra/scripts/test-restore.sh` (5 stages, exit 77 without client tools), `deploy.yml` (OIDC, ECR **digest** pin, migrate before rollout, `/health` asserting `"schema":true`), `infra.yml` (weekly restore drill into a separate `goye_restore_test`) |
+| 6.2 First Admin, forced password change, org import | ✅ committed — `bootstrap-admin` CLI (no password in argv or env history), signed `pwd` JWT claim enforced in one guard (D-48), `ChangePasswordScreen` + router status `mustChangePassword`, CSV org import with 11 tests |
+| 6.3 Android release + store pack | ⬜ not done |
+| 6.4 iOS release + store pack | ⬜ not done |
+| 6.5 Windows release + update endpoint | 🟨 this commit — `GET /releases/latest` (public, throttled, numeric version compare), the app's updater (hand-written SHA-256, verified against `hashlib` on 5 inputs; https-only; refuses an unverified or short download), `UpdateBanner` in the shell (a *required* update is not dismissible), version stamped from `pubspec.yaml` 0.5.0+5. **Not done here:** no Windows toolchain, so nothing was installed, upgraded or uninstalled; the installer is unsigned until a certificate exists |
+| 6.6 `docs/CREDENTIALS_NEEDED.md` | ⬜ not done |
+| 6.7 Smoke test on every platform | ⬜ not done |
+
+
 ## Phase status
 
 | Phase | Name | Status |
@@ -54,7 +67,7 @@ loss and leaders' totals are **field questions** the pilot exists to answer.
 | 3 | Core Modules (3.0 shell, 3.1 hierarchy mgmt, 3.2 converts, 3.3 members, 3.4 dashboards, 3.5 follow-up, 3.6 tracts) | ✅ Complete — backend, UI and the two client sign-in gates green in CI |
 | 4 | Integration & Security | ✅ Complete, tagged `v0.3` — seven CI workflows green (signing → Phase 6) |
 | 5 | Testing & Pilot (gate: pilot satisfactory? NO = back to Phase 3, YES = continue) | ✅ Complete, tagged `v0.4` — pilot execution is a field activity, not a build task |
-| 6 | Deployment & Rollout | ⬜ Not started |
+| 6 | Deployment & Rollout | 🟨 In progress — 6.1 (IaC), 6.2 (first Admin, org import) and 6.5 (Windows release) committed; 6.3, 6.4, 6.6, 6.7 to finish |
 | 7 | Training & Adoption | ⬜ Not started |
 | 8 | Monitoring & Continuous Improvement | ⬜ Not started |
 

@@ -111,6 +111,177 @@ class Strings {
           GoYeLanguage.fr: 'Se connecter',
           GoYeLanguage.pcm: 'Sign in',
         },
+        'chooseYourPassword': <GoYeLanguage, String>{
+          GoYeLanguage.en: 'Choose your password',
+          GoYeLanguage.yo: 'Yan ọ̀rọ̀ ìpamọ́ rẹ',
+          GoYeLanguage.ha: 'Zaɓi kalmar sirrinka',
+          GoYeLanguage.ig: 'Họrọ paswọọdụ gị',
+          GoYeLanguage.fr: 'Choisissez votre mot de passe',
+          GoYeLanguage.pcm: 'Pick your password',
+        },
+        'chooseYourPasswordWhy': <GoYeLanguage, String>{
+          GoYeLanguage.en:
+              'You were given a password to start with. Choose your own now, '
+              'and the one you were given stops working.',
+          GoYeLanguage.yo:
+              'Wọ́n fún ọ ní ọ̀rọ̀ ìpamọ́ láti bẹ̀rẹ̀. Yan tìrẹ báyìí, '
+              'ẹ̀yí tí wọ́n fún ọ kò ní ṣiṣẹ́ mọ́.',
+          GoYeLanguage.ha:
+              'An ba ka kalmar sirri don farawa. Zaɓi naka yanzu, '
+              'wadda aka ba ka ba za ta ƙara aiki ba.',
+          GoYeLanguage.ig:
+              'E nyere gị paswọọdụ ka ị malite. Họrọ nke gị ugbu a, '
+              'nke e nyere gị agaghị arụ ọrụ ọzọ.',
+          GoYeLanguage.fr:
+              'Un mot de passe vous a été remis pour commencer. Choisissez le '
+              'vôtre maintenant ; celui qui vous a été remis cessera de '
+              'fonctionner.',
+          GoYeLanguage.pcm:
+              'Dem give you password to start. Pick your own now, '
+              'the one dem give you no go work again.',
+        },
+        'currentPassword': <GoYeLanguage, String>{
+          GoYeLanguage.en: 'The password you were given',
+          GoYeLanguage.yo: 'Ọ̀rọ̀ ìpamọ́ tí wọ́n fún ọ',
+          GoYeLanguage.ha: 'Kalmar sirrin da aka ba ka',
+          GoYeLanguage.ig: 'Paswọọdụ e nyere gị',
+          GoYeLanguage.fr: 'Le mot de passe qui vous a été remis',
+          GoYeLanguage.pcm: 'The password dem give you',
+        },
+        'newPassword': <GoYeLanguage, String>{
+          GoYeLanguage.en: 'Your new password',
+          GoYeLanguage.yo: 'Ọ̀rọ̀ ìpamọ́ tuntun rẹ',
+          GoYeLanguage.ha: 'Sabuwar kalmar sirrinka',
+          GoYeLanguage.ig: 'Paswọọdụ ọhụrụ gị',
+          GoYeLanguage.fr: 'Votre nouveau mot de passe',
+          GoYeLanguage.pcm: 'Your new password',
+        },
+        'confirmPassword': <GoYeLanguage, String>{
+          GoYeLanguage.en: 'Type it again',
+          GoYeLanguage.yo: 'Tẹ̀ ẹ́ lẹ́ẹ̀kan sí i',
+          GoYeLanguage.ha: 'Sake rubuta shi',
+          GoYeLanguage.ig: 'Pịnye ya ọzọ',
+          GoYeLanguage.fr: 'Saisissez-le à nouveau',
+          GoYeLanguage.pcm: 'Type am again',
+        },
+        'passwordHelper': <GoYeLanguage, String>{
+          GoYeLanguage.en: 'At least 12 characters. A short sentence works well.',
+          GoYeLanguage.yo: 'Ó kéré tán lẹ́tà 12. Gbólóhùn kúkúrú dára.',
+          GoYeLanguage.ha: 'Akalla haruffa 12. Gajerun jimla ya fi.',
+          GoYeLanguage.ig: 'Opekarịrị mkpụrụedemede 12. Ahịrịokwu dị mkpụmkpụ dị mma.',
+          GoYeLanguage.fr: 'Au moins 12 caractères. Une courte phrase convient.',
+          GoYeLanguage.pcm: 'At least 12 letters. Short sentence good.',
+        },
+        'showPassword': <GoYeLanguage, String>{
+          GoYeLanguage.en: 'Show password',
+          GoYeLanguage.yo: 'Fi ọ̀rọ̀ ìpamọ́ hàn',
+          GoYeLanguage.ha: 'Nuna kalmar sirri',
+          GoYeLanguage.ig: 'Gosi paswọọdụ',
+          GoYeLanguage.fr: 'Afficher le mot de passe',
+          GoYeLanguage.pcm: 'Show password',
+        },
+        'savePassword': <GoYeLanguage, String>{
+          GoYeLanguage.en: 'Save and continue',
+          GoYeLanguage.yo: 'Fipamọ́ kí o sì tẹ̀síwájú',
+          GoYeLanguage.ha: 'Ajiye sannan ka ci gaba',
+          GoYeLanguage.ig: 'Chekwaa ma gaa n'ihu',
+          GoYeLanguage.fr: 'Enregistrer et continuer',
+          GoYeLanguage.pcm: 'Save am continue',
+        },
+        'enterCurrentPassword': <GoYeLanguage, String>{
+          GoYeLanguage.en: 'Enter the password you were given.',
+          GoYeLanguage.yo: 'Tẹ ọ̀rọ̀ ìpamọ́ tí wọ́n fún ọ.',
+          GoYeLanguage.ha: 'Shigar da kalmar sirrin da aka ba ka.',
+          GoYeLanguage.ig: 'Tinye paswọọdụ e nyere gị.',
+          GoYeLanguage.fr: 'Saisissez le mot de passe qui vous a été remis.',
+          GoYeLanguage.pcm: 'Put the password dem give you.',
+        },
+        'passwordTooShort': <GoYeLanguage, String>{
+          GoYeLanguage.en: 'Use at least 12 characters.',
+          GoYeLanguage.yo: 'Lo lẹ́tà 12 ó kéré tán.',
+          GoYeLanguage.ha: 'Yi amfani da akalla haruffa 12.',
+          GoYeLanguage.ig: 'Jiri opekarịrị mkpụrụedemede 12.',
+          GoYeLanguage.fr: 'Utilisez au moins 12 caractères.',
+          GoYeLanguage.pcm: 'Use at least 12 letters.',
+        },
+        'passwordsDoNotMatch': <GoYeLanguage, String>{
+          GoYeLanguage.en: 'The two passwords are not the same.',
+          GoYeLanguage.yo: 'Ọ̀rọ̀ ìpamọ́ méjèèjì kò yẹ.',
+          GoYeLanguage.ha: 'Kalmomin sirrin biyu ba ɗaya suke ba.',
+          GoYeLanguage.ig: 'Paswọọdụ abụọ a adabaghị.',
+          GoYeLanguage.fr: 'Les deux mots de passe ne correspondent pas.',
+          GoYeLanguage.pcm: 'The two password no match.',
+        },
+        'passwordUnchanged': <GoYeLanguage, String>{
+          GoYeLanguage.en: 'Choose something different from the password you were given.',
+          GoYeLanguage.yo: 'Yan ohun tí ó yàtọ̀ sí ọ̀rọ̀ ìpamọ́ tí wọ́n fún ọ.',
+          GoYeLanguage.ha: 'Zaɓi wani abu dabam da kalmar sirrin da aka ba ka.',
+          GoYeLanguage.ig: 'Họrọ ihe dị iche na paswọọdụ e nyere gị.',
+          GoYeLanguage.fr: 'Choisissez autre chose que le mot de passe remis.',
+          GoYeLanguage.pcm: 'Pick something different from the password dem give you.',
+        },
+        'passwordChanged': <GoYeLanguage, String>{
+          GoYeLanguage.en: 'Password saved.',
+          GoYeLanguage.yo: 'A ti fi ọ̀rọ̀ ìpamọ́ pamọ́.',
+          GoYeLanguage.ha: 'An ajiye kalmar sirri.',
+          GoYeLanguage.ig: 'Echekwara paswọọdụ.',
+          GoYeLanguage.fr: 'Mot de passe enregistré.',
+          GoYeLanguage.pcm: 'Password don save.',
+        },
+        'updateAvailable': <GoYeLanguage, String>{
+          GoYeLanguage.en: 'A newer version of Go-Ye is available.',
+          GoYeLanguage.yo: 'Ẹ̀yà tuntun ti Go-Ye wà.',
+          GoYeLanguage.ha: 'Akwai sabon sigar Go-Ye.',
+          GoYeLanguage.ig: 'Ụdị Go-Ye ọhụrụ dị.',
+          GoYeLanguage.fr: 'Une nouvelle version de Go-Ye est disponible.',
+          GoYeLanguage.pcm: 'New Go-Ye dey available.',
+        },
+        'updateNow': <GoYeLanguage, String>{
+          GoYeLanguage.en: 'Update now',
+          GoYeLanguage.yo: 'Ṣe àtúnṣe báyìí',
+          GoYeLanguage.ha: 'Sabunta yanzu',
+          GoYeLanguage.ig: 'Melite ugbu a',
+          GoYeLanguage.fr: 'Mettre à jour',
+          GoYeLanguage.pcm: 'Update am now',
+        },
+        'later': <GoYeLanguage, String>{
+          GoYeLanguage.en: 'Later',
+          GoYeLanguage.yo: 'Lẹ́yìn náà',
+          GoYeLanguage.ha: 'Daga baya',
+          GoYeLanguage.ig: 'Mgbe ọzọ',
+          GoYeLanguage.fr: 'Plus tard',
+          GoYeLanguage.pcm: 'Later',
+        },
+        'updateRestartToFinish': <GoYeLanguage, String>{
+          GoYeLanguage.en: 'Go-Ye will close and reopen when the update finishes.',
+          GoYeLanguage.yo:
+              'Go-Ye yóò pa, yóò sì tún ṣí nígbà tí àtúnṣe bá parí.',
+          GoYeLanguage.ha: 'Go-Ye zai rufe ya sake buɗewa idan an gama sabuntawa.',
+          GoYeLanguage.ig: 'Go-Ye ga-emechi ma mepee ọzọ mgbe mmelite gwuchara.',
+          GoYeLanguage.fr:
+              'Go-Ye va se fermer et se rouvrir à la fin de la mise à jour.',
+          GoYeLanguage.pcm: 'Go-Ye go close, e go open again when update finish.',
+        },
+        'updateFailed': <GoYeLanguage, String>{
+          GoYeLanguage.en: 'The update could not be installed. Please try again.',
+          GoYeLanguage.yo: 'A kò lè fi àtúnṣe sínú. Jọ̀wọ́ tún gbìyànjú.',
+          GoYeLanguage.ha: 'An kasa saka sabuntawa. Don Allah sake gwadawa.',
+          GoYeLanguage.ig: 'Enweghị ike itinye mmelite. Biko nwaa ọzọ.',
+          GoYeLanguage.fr:
+              "La mise à jour n'a pas pu être installée. Veuillez réessayer.",
+          GoYeLanguage.pcm: 'Update no gree install. Abeg try again.',
+        },
+        'updateRequired': <GoYeLanguage, String>{
+          GoYeLanguage.en: 'This version is too old to use. Please update to continue.',
+          GoYeLanguage.yo:
+              'Ẹ̀yà yìí ti gbó jù láti lò. Jọ̀wọ́ ṣe àtúnṣe kí o lè tẹ̀síwájú.',
+          GoYeLanguage.ha: 'Wannan sigar ta tsufa. Don Allah sabunta don ci gaba.',
+          GoYeLanguage.ig: 'Ụdị a emeela ochie. Biko melite ka ị gaa n'ihu.',
+          GoYeLanguage.fr:
+              'Cette version est trop ancienne. Veuillez mettre à jour pour '
+              'continuer.',
+          GoYeLanguage.pcm: 'This version don old. Abeg update make you continue.',
+        },
         'signOut': <GoYeLanguage, String>{
           GoYeLanguage.en: 'Sign out',
           GoYeLanguage.yo: 'Jáde',

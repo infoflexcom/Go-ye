@@ -5,5 +5,10 @@ abstract final class GoYeStrings {
   static const String tagline = 'Soul-Winning & Follow-Up Portal';
   static const String organisation = 'RCCG Evangelism Directorate';
   static const String builtBy = 'Built by Infoflex';
-  static const String version = '0.3.0';
+  /// The display version. Unused by the product today — the version a build
+  /// actually *reports* comes from `AppVersion.compileTime()` in
+  /// `data/updater.dart`, because an update check must agree with the artefact
+  /// the store published — but kept in step so a future "About" screen cannot
+  /// quote a version two releases old.
+  static const String version = '0.5.0';
 }

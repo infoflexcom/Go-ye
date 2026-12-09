@@ -4202,6 +4202,112 @@ class UnlockResultModel {
           .toList();
 }
 
+/// `UpdateCheckModel` from the OpenAPI schema.
+class UpdateCheckModel {
+  final String platform;
+  final String latestVersion;
+  final double latestBuild;
+  final String minimumVersion;
+  final bool updateAvailable;
+  final bool updateRequired;
+  final String url;
+  final String notes;
+  final String publishedAt;
+  final double? sizeBytes;
+  final String? sha256;
+  final String checkedVersion;
+  final double? checkedBuild;
+
+  const UpdateCheckModel({
+    required this.platform,
+    required this.latestVersion,
+    required this.latestBuild,
+    required this.minimumVersion,
+    required this.updateAvailable,
+    required this.updateRequired,
+    required this.url,
+    required this.notes,
+    required this.publishedAt,
+    this.sizeBytes,
+    this.sha256,
+    required this.checkedVersion,
+    this.checkedBuild,
+  });
+
+  factory UpdateCheckModel.fromJson(Map<String, dynamic> json) {
+    return UpdateCheckModel(
+      platform: json['platform'] as String,
+      latestVersion: (json['latestVersion'] ?? json['latest_version']) as String,
+      latestBuild: ((json['latestBuild'] ?? json['latest_build']) as num).toDouble(),
+      minimumVersion: (json['minimumVersion'] ?? json['minimum_version']) as String,
+      updateAvailable: (json['updateAvailable'] ?? json['update_available']) as bool,
+      updateRequired: (json['updateRequired'] ?? json['update_required']) as bool,
+      url: json['url'] as String,
+      notes: json['notes'] as String,
+      publishedAt: (json['publishedAt'] ?? json['published_at']) as String,
+      sizeBytes: ((json['sizeBytes'] ?? json['size_bytes']) as num?)?.toDouble(),
+      sha256: json['sha256'] as String?,
+      checkedVersion: (json['checkedVersion'] ?? json['checked_version']) as String,
+      checkedBuild: ((json['checkedBuild'] ?? json['checked_build']) as num?)?.toDouble(),
+    );
+  }
+
+  Map<String, dynamic> toJson() {
+    final map = <String, dynamic>{};
+    map['platform'] = platform;
+    map['latestVersion'] = latestVersion;
+    map['latestBuild'] = latestBuild;
+    map['minimumVersion'] = minimumVersion;
+    map['updateAvailable'] = updateAvailable;
+    map['updateRequired'] = updateRequired;
+    map['url'] = url;
+    map['notes'] = notes;
+    map['publishedAt'] = publishedAt;
+    if (sizeBytes != null) map['sizeBytes'] = sizeBytes;
+    if (sha256 != null) map['sha256'] = sha256;
+    map['checkedVersion'] = checkedVersion;
+    if (checkedBuild != null) map['checkedBuild'] = checkedBuild;
+    return map;
+  }
+
+  UpdateCheckModel copyWith({
+    String? platform,
+    String? latestVersion,
+    double? latestBuild,
+    String? minimumVersion,
+    bool? updateAvailable,
+    bool? updateRequired,
+    String? url,
+    String? notes,
+    String? publishedAt,
+    double? sizeBytes,
+    String? sha256,
+    String? checkedVersion,
+    double? checkedBuild,
+  }) {
+    return UpdateCheckModel(
+      platform: platform ?? this.platform,
+      latestVersion: latestVersion ?? this.latestVersion,
+      latestBuild: latestBuild ?? this.latestBuild,
+      minimumVersion: minimumVersion ?? this.minimumVersion,
+      updateAvailable: updateAvailable ?? this.updateAvailable,
+      updateRequired: updateRequired ?? this.updateRequired,
+      url: url ?? this.url,
+      notes: notes ?? this.notes,
+      publishedAt: publishedAt ?? this.publishedAt,
+      sizeBytes: sizeBytes ?? this.sizeBytes,
+      sha256: sha256 ?? this.sha256,
+      checkedVersion: checkedVersion ?? this.checkedVersion,
+      checkedBuild: checkedBuild ?? this.checkedBuild,
+    );
+  }
+
+  static List<UpdateCheckModel> listFromJson(dynamic json) =>
+      (json as List<dynamic>? ?? const <dynamic>[])
+          .map((e) => UpdateCheckModel.fromJson(e as Map<String, dynamic>))
+          .toList();
+}
+
 /// `UpdateConvertDto` from the OpenAPI schema.
 class UpdateConvertDto {
   final String? fullName;

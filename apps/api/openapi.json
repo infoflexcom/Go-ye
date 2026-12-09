@@ -2633,6 +2633,28 @@
           }
         ]
       }
+    },
+    "/releases/latest": {
+      "get": {
+        "operationId": "ReleasesController_check",
+        "summary": "Latest published release for a platform, and whether this build must update",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UpdateCheckModel"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "releases"
+        ]
+      }
     }
   },
   "info": {
@@ -5554,6 +5576,88 @@
           "requestId",
           "method",
           "clearedFields"
+        ]
+      },
+      "UpdateCheckModel": {
+        "type": "object",
+        "properties": {
+          "platform": {
+            "type": "string",
+            "example": "windows",
+            "enum": [
+              "android",
+              "ios",
+              "windows"
+            ]
+          },
+          "latestVersion": {
+            "type": "string",
+            "example": "0.5.0"
+          },
+          "latestBuild": {
+            "type": "number",
+            "example": 5
+          },
+          "minimumVersion": {
+            "type": "string",
+            "example": "0.4.0",
+            "description": "Below this the client must update before it can be used."
+          },
+          "updateAvailable": {
+            "type": "boolean",
+            "example": true
+          },
+          "updateRequired": {
+            "type": "boolean",
+            "example": false,
+            "description": "A hard gate: the app must refuse to continue."
+          },
+          "url": {
+            "type": "string",
+            "example": "https://downloads.goye.ng/GoYe-Setup-0.5.0.exe"
+          },
+          "notes": {
+            "type": "string",
+            "example": "Pilot release for the desktop office."
+          },
+          "publishedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "sizeBytes": {
+            "type": "number",
+            "example": 48234496,
+            "nullable": true,
+            "description": "Installer size, when the operator published it. Null rather than 0: a zero size would be a lie a client could act on."
+          },
+          "sha256": {
+            "type": "string",
+            "example": null,
+            "nullable": true,
+            "description": "SHA-256 of the installer. The desktop updater verifies this before running the download; null means no hash was published, and the updater refuses rather than running an unverified file."
+          },
+          "checkedVersion": {
+            "type": "string",
+            "example": "0.4.0",
+            "description": "What the caller reported."
+          },
+          "checkedBuild": {
+            "type": "number",
+            "example": null,
+            "nullable": true
+          }
+        },
+        "required": [
+          "platform",
+          "latestVersion",
+          "latestBuild",
+          "minimumVersion",
+          "updateAvailable",
+          "updateRequired",
+          "url",
+          "notes",
+          "publishedAt",
+          "checkedVersion"
         ]
       }
     }

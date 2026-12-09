@@ -33,7 +33,7 @@ on:
   workflow_dispatch:
     inputs:
       version:
-        description: 'Version name to stamp (e.g. 0.4.0). Defaults to pubspec.'
+        description: 'Version name to stamp (e.g. 0.5.0). Defaults to pubspec.yaml.'
         required: false
         default: ''
   push:
@@ -56,6 +56,11 @@ jobs:
         working-directory: apps/mobile_desktop
     env:
       GOYE_SENTRY_DSN: ${{ secrets.GOYE_SENTRY_DSN }}
+      # Declared once, used by every step. `inputs.version` is empty on a tag
+      # push, so the fallback is the version in pubspec.yaml — one number, in one
+      # place, rather than three steps each deciding for themselves (Phase 6.3
+      # found three different versions being stamped by the same job).
+      GOYE_VERSION_NAME: ${{ inputs.version || '' }}
 
     steps:
       - uses: actions/checkout@v4
@@ -117,18 +122,33 @@ jobs:
       - name: Pub get
         run: flutter pub get
 
+      - name: Resolve the version to stamp
+        id: ver
+        run: |
+          VERSION="${GOYE_VERSION_NAME}"
+          if [ -z "$VERSION" ]; then
+            # `version: 0.5.0+5` in pubspec.yaml -> 0.5.0
+            VERSION=$(sed -n 's/^version: *\([0-9][0-9.]*\).*/\1/p' pubspec.yaml | head -1)
+          fi
+          if [ -z "$VERSION" ]; then
+            echo "::error title=No version::neither an input nor pubspec.yaml supplied one"
+            exit 1
+          fi
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          echo "Stamping Go-Ye $VERSION"
+
       - name: Build the App Bundle
         run: |
           flutter build appbundle --release \
             --dart-define=GOYE_SENTRY_DSN="$GOYE_SENTRY_DSN" \
-            --dart-define=GOYE_VERSION="${{ inputs.version || '0.4.0' }}" \
+            --dart-define=GOYE_VERSION="${{ steps.ver.outputs.version }}" \
             --dart-define=GOYE_API_URL="${{ vars.GOYE_API_URL }}"
 
       - name: Build the pilot APK
         run: |
           flutter build apk --release \
             --dart-define=GOYE_SENTRY_DSN="$GOYE_SENTRY_DSN" \
-            --dart-define=GOYE_VERSION="${{ inputs.version || '0.4.0' }}" \
+            --dart-define=GOYE_VERSION="${{ steps.ver.outputs.version }}" \
             --dart-define=GOYE_API_URL="${{ vars.GOYE_API_URL }}"
 
       # The build succeeding is not the build being right. This is the gate.
@@ -146,7 +166,7 @@ jobs:
 
       - name: Name the artifacts for a human
         run: |
-          VERSION="${{ inputs.version || '0.4.0' }}"
+          VERSION="${{ steps.ver.outputs.version }}"
           mkdir -p build/pilot
           cp build/app/outputs/flutter-apk/app-release.apk \
              "build/pilot/GoYe-${VERSION}-pilot.apk"

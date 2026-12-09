@@ -123,6 +123,16 @@ if [ "${POLICY_COUNT:-0}" -lt 5 ]; then
 fi
 pass "$POLICY_COUNT RLS policies restored"
 
+# pg_dump --no-acl deliberately does not carry grants, so the restored tables are
+# owned by whoever ran the restore and the app role has nothing. Re-grant here —
+# it is a documented step of the real runbook too, and doing it in the script
+# means the drill proves the *sequence* an operator will follow, not a tidier one.
+psql "$RESTORE_URL" -v ON_ERROR_STOP=1 >/dev/null 2>&1 <<SQL || true
+GRANT USAGE ON SCHEMA public TO $APP_ROLE;
+GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public TO $APP_ROLE;
+GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA public TO $APP_ROLE;
+SQL
+
 RLS_ROWS=$(psql "$RESTORE_URL" -tAc \
   "SET ROLE $APP_ROLE; SELECT count(*) FROM converts" 2>/dev/null || echo "error")
 if [ "$RLS_ROWS" = "error" ]; then

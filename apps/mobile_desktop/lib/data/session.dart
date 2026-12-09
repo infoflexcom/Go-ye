@@ -64,6 +64,13 @@ enum AuthStatus {
   /// No usable session: the login screen is the only route.
   signedOut,
 
+  /// Signed in, but holding an operator-issued password (Phase 6.2).
+  ///
+  /// A distinct state, not a boolean on `signedIn`: the router must send every
+  /// route to the change screen, and the rest of the app must not mount a shell
+  /// that would immediately fail its first API call with `password_change_required`.
+  mustChangePassword,
+
   /// Signed in with a token and a resolved caller.
   signedIn,
 }
@@ -103,6 +110,9 @@ class SessionState {
   final bool busy;
 
   bool get isSignedIn => status == AuthStatus.signedIn;
+
+  /// True while the account still has the password an operator gave it.
+  bool get needsPasswordChange => status == AuthStatus.mustChangePassword;
   bool get isAdmin => user?.role == 'ADMIN';
 
   /// Levels at which a leader may create units directly beneath their own.
@@ -178,6 +188,14 @@ class AuthController extends Notifier<SessionState> {
       return;
     }
     try {
+      // A restored session can still be one that owes a password change: a
+      // restricted refresh token is valid for 30 days, and a phone left on the
+      // change screen must not come back into the dashboard by restarting.
+      //
+      // The refresh response carries tokens only, so the flag is discovered from
+      // the first authenticated call — `/users/me`, which `_applyTokens` already
+      // makes. A 403 `password_change_required` there is not a failure: it is the
+      // answer, and `_applyTokens` turns it into the right status.
       await _applyTokens(refreshToken: saved, accessToken: null);
     } catch (_) {
       await store.remove(_refreshKey);
@@ -282,13 +300,35 @@ class AuthController extends Notifier<SessionState> {
       accessToken: result.accessToken,
       refreshToken: result.refreshToken,
       user: result.user,
+      mustChangePassword: result.mustChangePassword,
     );
+  }
+
+  /// Phase 6.2 — replaces an operator-issued password and adopts the full
+  /// session the API returns. The password fields are validated by the server;
+  /// the screen only checks that the two entries match, because a rule stated in
+  /// two places drifts.
+  Future<bool> changePassword({
+    required String currentPassword,
+    required String newPassword,
+  }) {
+    return _run(() async {
+      final ApiResponse<AuthResultModel> res = await _api
+          .authControllerChangePassword(
+            body: ChangePasswordDto(
+              currentPassword: currentPassword,
+              newPassword: newPassword,
+            ),
+          );
+      await _adopt(res.data);
+    });
   }
 
   Future<void> _applyTokens({
     required String? accessToken,
     required String? refreshToken,
     SessionUserModel? user,
+    bool mustChangePassword = false,
   }) async {
     String? access = accessToken;
     String? refresh = refreshToken;
@@ -308,28 +348,43 @@ class AuthController extends Notifier<SessionState> {
     }
 
     _api.bearerToken = access;
-    final ApiResponse<CallerModel> me = await _api.usersControllerMe();
+
+    // `/users/me` is the one authenticated call a restricted session cannot make.
+    // A 403 with `password_change_required` is therefore how a restored session
+    // learns it owes a password change — the refresh response carries tokens only.
+    CallerModel? me;
+    bool restricted = mustChangePassword;
+    try {
+      me = (await _api.usersControllerMe()).data;
+    } on ApiException catch (e) {
+      if (e.code != 'password_change_required') rethrow;
+      restricted = true;
+    }
     caller ??= SessionUserModel(
-      id: me.data.id,
+      id: me?.id ?? '',
       name: 'Signed in',
-      role: me.data.role,
-      orgUnitId: me.data.orgUnitId,
+      role: me?.role ?? '',
+      orgUnitId: me?.orgUnitId,
     );
 
     if (refresh != null) await _store.write(_refreshKey, refresh);
     state = SessionState(
-      status: AuthStatus.signedIn,
+      // The restricted session is still a session: the token works, for one
+      // endpoint. Status is what stops the app from using it for anything else.
+      status: restricted || mustChangePassword
+          ? AuthStatus.mustChangePassword
+          : AuthStatus.signedIn,
       user: SessionUserModel(
         id: caller.id,
         name: caller.name,
         phone: caller.phone,
         email: caller.email,
         role: caller.role,
-        orgUnitId: me.data.orgUnitId ?? caller.orgUnitId,
+        orgUnitId: me?.orgUnitId ?? caller.orgUnitId,
       ),
       accessToken: access,
       refreshToken: refresh,
-      orgUnitPath: me.data.orgUnitPath,
+      orgUnitPath: me?.orgUnitPath,
     );
   }
 }

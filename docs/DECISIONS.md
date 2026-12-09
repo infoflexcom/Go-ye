@@ -586,3 +586,123 @@ on healthy runs. Where a log is unreachable, the run page carries the diagnosis.
 never to a tag: `v0.4` points at a commit on which the client suites never passed.
 The tag stays as the phase's scope marker; the green evidence is `d015ed1` onward,
 and the file says so.
+
+## D-46 — Infrastructure is Terraform in the repository, and the restore is a drill
+
+**Context.** Phase 6.1 asks for managed PostgreSQL with backups, Redis, autoscaling
+API containers, object storage, TLS, separated environments, secret management and
+alerting. The cheapest wrong answer is a runbook: a document describing a console
+clicked through once, which no one can diff, review or reproduce.
+
+**Decision.** All of it is `infra/terraform`, two environments from one module
+(`env/staging.tfvars`, `env/prod.tfvars`), state in S3 with locking, secrets only in
+SSM (`/goye-<env>/*`) — never in a `.tf` file or a workflow `env:`. Choices worth
+recording: two AZs rather than three (the pilot's read/write ratio does not justify
+the third); RDS Multi-AZ with 30-day PITR and `deletion_protection` in prod only;
+Redis `noeviction`, because a dropped queue write is a follow-up reminder that
+silently never happens; `deployment_minimum_healthy_percent = 100`, so a rollout
+cannot take the API below capacity on a Sunday morning.
+
+**A backup nobody has restored is a backup nobody has.** `infra/scripts/test-restore.sh`
+dumps, restores into a **separate** database (`goye_restore_test`), re-grants the app
+role (a `--no-acl` dump carries no privileges), and then asserts three things that
+would otherwise be assumed: 40 RLS policies exist, zero units have a broken ltree
+path, zero units sit at the wrong depth. `infra.yml` runs it weekly. It exits **77**
+when the PostgreSQL client tools are absent rather than reporting a green that
+tested nothing — the same rule as D-45.
+
+**What was and was not verified here.** No Docker, no Terraform binary, no
+`pg_dump`/`psql` in this sandbox. `tools/check_terraform.py` checks structure, the
+YAML was parsed, and the three restore assertions were run as direct SQL against the
+local PostgreSQL — 40 policies, 0 bad paths, 0 wrong depths, and `goye_app` sees 0
+`converts` with no identity. `terraform validate` has only ever run in CI.
+
+## D-47 — The release catalogue is code, not a table
+
+**Context.** `GET /releases/latest` has to answer "what is the current Windows
+installer, and is my build too old" per platform.
+
+**Decision.** A hard-coded catalogue in `ReleasesService`, overridable by
+`RELEASE_<PLATFORM>_{VERSION,BUILD,URL,NOTES,MINIMUM,DATE,SIZE,SHA256}`. A table
+would need an admin screen, a permission, an audit trail and a second deploy path
+before it could be edited safely — for a handful of rows that change once a
+release. When it becomes a table, it will be because someone needs to publish
+without a deploy, and that is a different requirement.
+
+Two details that are not cosmetic:
+
+- **Version comparison is numeric, not lexical.** `'0.10.0' < '0.9.0'` as strings,
+  so a lexical compare stops offering updates after 0.9 and nobody notices until
+  users are stuck. `isNewer` parses per segment, zero-pads and treats garbage as
+  zero — an update check must never throw.
+- **A missing hash is `null`, not `''`, and a missing size is `null`, not `0`.** An
+  empty string is the flavour of "missing" a client forgets to check, and then runs
+  an unverified installer; a zero size is a promise that the file is empty, which
+  every real download fails. Both were `''`/`0` in the first cut of this endpoint
+  and were changed the moment the generated client showed the client-side
+  consequence.
+
+## D-48 — An operator-issued password is a signed claim, enforced in one guard
+
+**Context.** The first Admin is created by a CLI with a generated password that must
+be replaced before the account is usable (6.2).
+
+**Decision.** The JWT carries `pwd: true`; the guard rejects every route that has
+not opted in with `@AllowPendingPasswordChange()` — exactly two routes today,
+`POST /auth/password/change` and `POST /auth/logout` (`/health` needs no
+exemption: it is public and never passes the guard). In one place, so a route
+added later cannot forget. The client models this as a distinct `AuthStatus.mustChangePassword`, not a
+boolean on `signedIn`, because the router must redirect *every* location — a shell
+that mounted and then 403'd on its first call is a worse first impression than a
+form that explains itself.
+
+**The restore path is the part that is easy to get wrong.** A refresh response
+carries tokens only, so a returning user's flag has to come from the first
+authenticated call: `_applyTokens` treats a `/users/me` 403 with
+`password_change_required` as the answer (not a failure), rather than returning
+early before the call is made.
+
+## D-49 — The updater is the one place the app runs a downloaded file
+
+**Context.** Windows must update itself (6.5). A self-updater is a program that
+downloads and executes code with the user's privileges — the highest-consequence
+code in the product, and the code least able to be tested here (no Windows
+toolchain, unsigned installer).
+
+**Decision.** Four rules, each enforced by a test rather than by care:
+
+1. **https only.** An `http:` download is a man-in-the-middle; the hash protects
+   the second download, not the first.
+2. **The published SHA-256 must match, before the file is written and before
+   anything is launched.** A mismatch, a missing hash, a malformed hash, or a body
+   shorter than the published size is a refusal, not a warning.
+3. **A required update is not dismissible.** The API refuses requests from below
+   `minimumVersion`; a dismissible banner would leave the user in an app where
+   every screen errors and nothing explains why.
+4. **SHA-256 is hand-written** (`lib/common/sha256.dart`), for the reason D-43
+   gives: this sandbox cannot reach pub.dev, so a dependency added here cannot be
+   compiled until CI says so. It is checked against three NIST vectors, the 55/56
+   byte padding boundary, and long multi-block inputs; the algorithm was
+   cross-checked against Python's `hashlib` on five inputs before being trusted.
+
+**How the endpoint is proven.** `test/app.e2e-spec.ts` builds the app with
+`createApp()` — the real boot, including the global `ValidationPipe` and helmet —
+and asks for the release with **no token**, which is the only way this route is ever
+used. That test caught two things a service unit test cannot: the route needed to
+be reachable before sign-in, and the `platform` enum rejection only happens through
+the production pipe. One thing it also taught: `tsx src/main.ts` is *not* a valid
+NestJS runtime here (esbuild emits no decorator metadata), so it answers 500 on
+**every** route including `/health`; do not diagnose API behaviour from it. Use the
+e2e suite, which runs through ts-jest.
+
+**The e2e suite and the rate limiter.** Run locally after a few iterations, three
+suites fail with `cap_reached` (429) — the per-IP OTP and login limits (`5`,
+`10` per 10 min by default) are consumed by the suite itself, not by a defect. With
+`RATE_LIMIT_OTP_REQUEST=200 RATE_LIMIT_LOGIN=200 RATE_LIMIT_OTP_VERIFY=200` all
+**9 suites / 172 tests pass**. CI is a fresh runner each time, so it does not see
+this; anyone running the suite twice in ten minutes will.
+
+**What is not proven.** Nothing was installed, upgraded or uninstalled — that needs
+a Windows machine. `docs/INSTALL_WINDOWS.md` carries the SmartScreen steps for the
+unsigned installer, and 6.6 records the certificate as something only the owner can
+supply.

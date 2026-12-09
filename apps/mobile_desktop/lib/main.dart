@@ -13,6 +13,7 @@ import 'data/file_local_store.dart';
 import 'data/local_store.dart';
 import 'data/session.dart';
 import 'data/sync_providers.dart';
+import 'data/updater.dart';
 
 /// Entry point for Android, iOS and Windows — one `main`, one app.
 Future<void> main() async {
@@ -44,10 +45,10 @@ Future<void> main() async {
   // place the app has failed before (the Android cwd is `/`). The DSN arrives at
   // build time; with none set, reporting is off and crashes are printed, which is
   // what a developer running locally wants.
-  final String version = const String.fromEnvironment(
-    'GOYE_VERSION',
-    defaultValue: '0.4.0',
-  );
+  // One source for "what version is this": the updater's AppVersion reads the
+  // same two build-time constants, so a crash report and an update check can
+  // never disagree about the build the user is running.
+  final AppVersion appVersion = AppVersion.compileTime();
   final ProviderContainer container = ProviderContainer(
     overrides: [
       localStoreProvider.overrideWithValue(store),
@@ -101,7 +102,7 @@ Future<void> main() async {
     endpoint: CrashEndpoint.parse(
       const String.fromEnvironment('GOYE_SENTRY_DSN'),
     ),
-    appVersion: version,
+    appVersion: appVersion.version,
     installId: await installIdFor(store),
   );
   installCrashHandlers(crashReporter);

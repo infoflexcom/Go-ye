@@ -1101,6 +1101,27 @@ extension GoYeApi on ApiClient {
     );
   }
 
+  /// Latest published release for a platform, and whether this build must update
+  Future<ApiResponse<UpdateCheckModel>> releasesControllerCheck({
+    String? bearerToken,
+  }) {
+    return call<UpdateCheckModel>((
+      String baseUrl,
+      Map<String, String> headers,
+    ) => ApiRequest(
+      method: 'GET',
+      url: '/releases/latest',
+      baseUrl: baseUrl,
+      headers: headers,
+      query: null,
+      body: null,
+      expectStatus: 200,
+    ),
+      bearerToken: bearerToken,
+      decode: (json) => UpdateCheckModel.fromJson(json as Map<String, dynamic>),
+    );
+  }
+
   /// Security settings in force, plus any production-boot problems
   Future<ApiResponse<SecuritySettingsModel>> securityControllerSettings({
     String? bearerToken,

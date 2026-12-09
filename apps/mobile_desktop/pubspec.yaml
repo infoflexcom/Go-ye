@@ -1,7 +1,7 @@
 name: goye
 description: "Go-Ye — RCCG Soul-Winning & Follow-Up Portal (Android, iOS, Windows). Built by Infoflex."
 publish_to: 'none'
-version: 0.4.0+4
+version: 0.5.0+5
 
 environment:
   sdk: ^3.11.0

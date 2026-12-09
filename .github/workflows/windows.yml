@@ -236,7 +236,19 @@ jobs:
           # Tee to a file and annotate on failure. The job log endpoint is not
           # always reachable, and a red step that says only "exit code 1" is not
           # actionable — this step has to name its own reason.
+          # Phase 6.5: stamp the version and build number from pubspec, so the
+          # update endpoint compares like with like. Without these the app falls
+          # back to its compiled-in defaults, which is how a build ends up
+          # believing it is older than it is and nagging for an update it has.
+          $line = Select-String -Path pubspec.yaml -Pattern '^version:\s*([0-9.]+\.[0-9.]+\.[0-9]+)(?:\+([0-9]+))?' |
+                  Select-Object -First 1
+          $ver = $line.Matches.Groups[1].Value
+          $buildNo = if ($line.Matches.Groups[2].Success) { $line.Matches.Groups[2].Value } else { '0' }
+          Write-Host "stamping GOYE_VERSION=$ver GOYE_BUILD=$buildNo"
           flutter build windows --release `
+            --build-name=$ver --build-number=$buildNo `
+            --dart-define=GOYE_VERSION=$ver `
+            --dart-define=GOYE_BUILD=$buildNo `
             --dart-define=GOYE_API_URL=http://127.0.0.1:3099 `
             --dart-define=GOYE_GATE_EMAIL=admin@goye.test `
             --dart-define=GOYE_GATE_PASSWORD=GoYeAdminPass2026 2>&1 |

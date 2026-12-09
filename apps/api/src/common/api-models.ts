@@ -1242,3 +1242,67 @@ export class UnlockResultModel {
   })
   clearedFailures: number;
 }
+
+export class UpdateCheckModel {
+  @ApiProperty({ example: 'windows', enum: ['android', 'ios', 'windows'] })
+  platform: string;
+
+  @ApiProperty({ example: '0.5.0' })
+  latestVersion: string;
+
+  @ApiProperty({ example: 5 })
+  latestBuild: number;
+
+  @ApiProperty({
+    example: '0.4.0',
+    description: 'Below this the client must update before it can be used.',
+  })
+  minimumVersion: string;
+
+  @ApiProperty({ example: true })
+  updateAvailable: boolean;
+
+  @ApiProperty({
+    example: false,
+    description: 'A hard gate: the app must refuse to continue.',
+  })
+  updateRequired: boolean;
+
+  @ApiProperty({
+    example: 'https://downloads.goye.ng/GoYe-Setup-0.5.0.exe',
+  })
+  url: string;
+
+  @ApiProperty({ example: 'Pilot release for the desktop office.' })
+  notes: string;
+
+  @ApiProperty({ format: 'date-time' })
+  publishedAt: string;
+
+  @ApiProperty({
+    example: 48234496,
+    nullable: true,
+    required: false,
+    description:
+      'Installer size, when the operator published it. Null rather than 0: a ' +
+      'zero size would be a lie a client could act on.',
+  })
+  sizeBytes?: number | null;
+
+  @ApiProperty({
+    example: null,
+    nullable: true,
+    required: false,
+    description:
+      'SHA-256 of the installer. The desktop updater verifies this before ' +
+      'running the download; null means no hash was published, and the updater ' +
+      'refuses rather than running an unverified file.',
+  })
+  sha256?: string | null;
+
+  @ApiProperty({ example: '0.4.0', description: 'What the caller reported.' })
+  checkedVersion: string;
+
+  @ApiProperty({ example: null, nullable: true, required: false })
+  checkedBuild?: number | null;
+}

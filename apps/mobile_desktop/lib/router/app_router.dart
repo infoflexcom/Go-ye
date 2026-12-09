@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import '../common/language.dart';
 import '../data/session.dart';
 import '../features/admin/messages_screen.dart';
+import '../features/auth/change_password_screen.dart';
 import '../features/auth/login_screen.dart';
 import '../features/converts/converts_screen.dart';
 import '../features/dashboard/dashboard_screen.dart';
@@ -24,6 +25,10 @@ abstract final class GoYeRoutes {
 
   static const String login = 'login';
   static const String loginPath = '/login';
+
+  /// The one screen a session with an operator-issued password may reach.
+  static const String changePassword = 'change-password';
+  static const String changePasswordPath = '/change-password';
 
   static const String dashboard = 'dashboard';
   static const String dashboardPath = '/dashboard';
@@ -153,8 +158,16 @@ final Provider<GoRouter> appRouterProvider = Provider<GoRouter>((Ref ref) {
           return atSplash ? null : GoYeRoutes.splashPath;
         case AuthStatus.signedOut:
           return atLogin ? null : GoYeRoutes.loginPath;
+        case AuthStatus.mustChangePassword:
+          // Everything is redirected here, including the splash: the account
+          // cannot use any other screen, and the API would refuse it anyway with
+          // a 403 the shell would render as an empty page.
+          final bool atChange = location == GoYeRoutes.changePasswordPath;
+          return atChange ? null : GoYeRoutes.changePasswordPath;
         case AuthStatus.signedIn:
-          if (atSplash || atLogin) return GoYeRoutes.dashboardPath;
+          if (atSplash || atLogin || location == GoYeRoutes.changePasswordPath) {
+            return GoYeRoutes.dashboardPath;
+          }
           return null;
       }
     },
@@ -170,6 +183,12 @@ final Provider<GoRouter> appRouterProvider = Provider<GoRouter>((Ref ref) {
         path: GoYeRoutes.loginPath,
         builder: (BuildContext context, GoRouterState state) =>
             const LoginScreen(),
+      ),
+      GoRoute(
+        name: GoYeRoutes.changePassword,
+        path: GoYeRoutes.changePasswordPath,
+        builder: (BuildContext context, GoRouterState state) =>
+            const ChangePasswordScreen(),
       ),
       ShellRoute(
         builder: (BuildContext context, GoRouterState state, Widget child) =>

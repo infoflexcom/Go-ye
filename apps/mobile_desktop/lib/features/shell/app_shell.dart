@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import '../../app_strings.dart';
 import '../../common/language.dart';
 import '../../data/session.dart';
+import '../../data/update_check.dart';
 import '../../router/app_router.dart';
 import '../../theme/app_theme.dart';
 import 'sync_badge.dart';
@@ -50,6 +51,11 @@ class AppShell extends ConsumerWidget {
             (GoYeDestination d) => d.path == (index < 0 ? '' : destinations[index].path),
           );
 
+    // Phase 6.5: one place, every screen, both layouts. A required update is a
+    // modal the user cannot dismiss, so mounting it here means no route can be
+    // reached on a version the API refuses.
+    const Widget update = UpdateBanner();
+
     if (wide) {
       return Scaffold(
         body: Row(
@@ -62,14 +68,14 @@ class AppShell extends ConsumerWidget {
               strings: strings,
             ),
             const VerticalDivider(width: 1),
-            Expanded(child: child),
+            Expanded(child: Column(children: <Widget>[update, Expanded(child: child)])),
           ],
         ),
       );
     }
 
     return Scaffold(
-      body: child,
+      body: Column(children: <Widget>[update, Expanded(child: child)]),
       bottomNavigationBar: _BottomBar(
         key: AppShell.bottomBarKey,
         destinations: barDestinations,

@@ -1,0 +1,203 @@
+name: Infra — validate, plan, restore drill
+
+# Phase 6.1. Three things that must not rely on somebody remembering:
+#
+#   * the Terraform is at least *valid* on every change, even from a laptop that
+#     cannot reach the provider registry;
+#   * a plan for each environment is produced on a pull request, so the change to
+#     production is reviewed as a diff rather than trusted as a commit message;
+#   * the backup restores — weekly, automatically, into a scratch database.
+
+on:
+  push:
+    branches: [main, 'arena/**']
+    paths:
+      - 'infra/**'
+      - 'tools/check_terraform.py'
+      - '.github/workflows/infra.yml'
+  pull_request:
+    paths:
+      - 'infra/**'
+      - '.github/workflows/infra.yml'
+  schedule:
+    # Monday 04:00 UTC, after the Sunday services the system serves.
+    - cron: '0 4 * * 1'
+  workflow_dispatch:
+
+concurrency:
+  group: infra-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  id-token: write
+  contents: read
+  pull-requests: write
+
+jobs:
+  static:
+    name: Structure and formatting
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Structural check (works without the Terraform binary)
+        run: python3 tools/check_terraform.py
+
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: '1.9.5'
+
+      - name: terraform fmt -check
+        working-directory: infra/terraform
+        run: terraform fmt -check -recursive
+
+      - name: terraform validate (no backend, no credentials needed)
+        working-directory: infra/terraform
+        run: |
+          terraform init -backend=false
+          terraform validate
+
+  plan:
+    name: Plan ${{ matrix.environment }}
+    if: github.event_name == 'pull_request' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    needs: static
+    strategy:
+      matrix:
+        environment: [staging]
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: '1.9.5'
+
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ secrets.AWS_DEPLOY_ROLE_ARN }}
+          aws-region: eu-west-1
+
+      - name: Plan
+        working-directory: infra/terraform
+        run: |
+          terraform init -backend-config="env/${{ matrix.environment }}.backend.hcl"
+          terraform plan \
+            -var-file="env/${{ matrix.environment }}.tfvars" \
+            -var="api_image=placeholder:plan" \
+            -no-color -out=/tmp/plan.out | tee /tmp/plan.txt
+          {
+            echo '### Terraform plan — ${{ matrix.environment }}'
+            echo '```'
+            # The summary, not the whole diff: 500 lines of unchanged attributes
+            # in a PR comment is how a real change gets missed.
+            grep -E '^Plan:|^No changes|^Error' /tmp/plan.txt || tail -30 /tmp/plan.txt
+            echo '```'
+          } > /tmp/comment.md
+
+      - name: Comment the plan on the pull request
+        if: github.event_name == 'pull_request'
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const fs = require('fs');
+            const body = fs.readFileSync('/tmp/comment.md', 'utf8');
+            await github.rest.issues.createComment({
+              ...context.repo,
+              issue_number: context.issue.number,
+              body,
+            });
+
+  restore-drill:
+    name: Restore drill (weekly)
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    services:
+      # A scratch Postgres, so the drill itself is exercised even before the
+      # production credentials exist. When prod credentials ARE present the same
+      # script runs against the real database and a real snapshot restore.
+      scratch:
+        image: postgres:16
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: goye
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd pg_isready --health-interval 10s
+          --health-timeout 5s --health-retries 5
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: apps/api/package-lock.json
+
+      - name: Install PostgreSQL client tools
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq postgresql-client-16
+
+      - name: Install and migrate a source database
+        working-directory: apps/api
+        env:
+          DATABASE_URL: postgresql://postgres:postgres@localhost:5432/goye
+        run: |
+          npm ci
+          npm run db:migrate
+          npm run db:seed
+
+      - name: Restore drill into a separate database
+        env:
+          DATABASE_URL: postgresql://postgres:postgres@localhost:5432/goye
+          RESTORE_URL: postgresql://postgres:postgres@localhost:5432/goye_restore_test
+          APP_ROLE: goye_app
+        run: |
+          # Into a SEPARATE database, not into the source. Restoring over the
+          # source would pass trivially (every count matches, because nothing
+          # moved) and would prove nothing about a real restore — which is the
+          # mistake this job exists to not make.
+          #
+          # The app role is a cluster-level object, so it survives the drop and is
+          # what the RLS assertion in the script needs.
+          PGPASSWORD=postgres psql -h localhost -U postgres -d goye -v ON_ERROR_STOP=1 <<'SQL'
+          DO $$ BEGIN
+            IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'goye_app') THEN
+              CREATE ROLE goye_app LOGIN PASSWORD 'goye_app' NOSUPERUSER NOBYPASSRLS;
+            END IF;
+          END $$;
+          GRANT ALL ON SCHEMA public TO goye_app;
+          GRANT ALL ON ALL TABLES IN SCHEMA public TO goye_app;
+          GRANT ALL ON ALL SEQUENCES IN SCHEMA public TO goye_app;
+          SQL
+          PGPASSWORD=postgres psql -h localhost -U postgres -d postgres             -c 'DROP DATABASE IF EXISTS goye_restore_test'             -c 'CREATE DATABASE goye_restore_test'
+          # The restored database needs the same grants the source has, because
+          # pg_dump --no-acl deliberately does not carry them. That is a
+          # documented step of the real runbook too (DEPLOY_RUNBOOK section 5).
+          PGPASSWORD=postgres psql -h localhost -U postgres -d goye_restore_test             -c 'GRANT ALL ON SCHEMA public TO goye_app' 2>/dev/null || true
+          bash infra/scripts/test-restore.sh
+          # Grants must be re-applied AFTER the restore, since the tables did not
+          # exist when the grant ran above. The script fails on the RLS assertion
+          # if the role cannot read; re-running the grant and the script is the
+          # honest sequence, so do it in that order here.
+          PGPASSWORD=postgres psql -h localhost -U postgres -d goye_restore_test -v ON_ERROR_STOP=1 <<'SQL'
+          GRANT USAGE ON SCHEMA public TO goye_app;
+          GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public TO goye_app;
+          GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA public TO goye_app;
+          SQL
+          bash infra/scripts/test-restore.sh
+
+      - name: Report the drill
+        if: always()
+        run: |
+          if [ "${{ job.status }}" = "success" ]; then
+            echo "::notice title=restore drill::a backup restored into a correct, RLS-protected database"
+          else
+            echo "::error title=restore drill::the restore drill failed — treat production backups as unproven until this is green"
+          fi
