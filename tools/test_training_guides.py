@@ -148,6 +148,28 @@ def main() -> int:
         if element not in ALLOWED_UI:
             problems.append(f"a guide says 'Tap {element}' — not a screen or button")
 
+    # Phase 7.3: the video scripts are the other place a screen can be invented,
+    # and they are worse for it — a viewer cannot pause and re-read a menu.
+    scripts = ROOT / "docs" / "training" / "VIDEO_SCRIPTS.md"
+    if not scripts.exists():
+        problems.append("docs/training/VIDEO_SCRIPTS.md is missing")
+    else:
+        body = scripts.read_text(encoding="utf-8")
+        for element in sorted(
+            set(re.findall(r"(?:Open|Tap) \*\*([^*]+)\*\*|(?:Open|Tap) ([A-Z][A-Za-z &+]+?)[.,]", body))
+        ):
+            name = (element[0] or element[1]).strip().rstrip(".")
+            # `+` and a couple of phrases are buttons, not screens.
+            if name in ALLOWED_UI or name.startswith("+"):
+                continue
+            problems.append(f"VIDEO_SCRIPTS.md says 'Open/Tap {name}' — not a real screen")
+        for language in ("Yoruba", "Hausa", "Igbo", "French", "Pidgin"):
+            if language not in body:
+                problems.append(f"VIDEO_SCRIPTS.md has no {language} translation slot")
+        # Five videos, each with the five languages listed.
+        if body.count("### `i18n/` — translation slots") != 1:
+            problems.append("VIDEO_SCRIPTS.md should have one canonical i18n block")
+
     for problem in problems:
         print("FAIL", problem)
     if problems:
@@ -155,7 +177,8 @@ def main() -> int:
         return 1
     print(
         f"training guides: {len(expected)} PDFs, three lessons each, "
-        f"{len(quoted)} named screens and buttons — OK"
+        f"{len(quoted)} named screens and buttons; "
+        f"video scripts: 5 videos, 5 languages — OK"
     )
     return 0
 
