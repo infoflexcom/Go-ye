@@ -16,6 +16,7 @@ const APP_URL = 'postgresql://goye_app:s3cret@db:5432/goye';
 const production = (over: NodeJS.ProcessEnv = {}): NodeJS.ProcessEnv => ({
   NODE_ENV: 'production',
   JWT_SECRET: GOOD_SECRET,
+  TOKEN_PEPPER: 'p'.repeat(48),
   DATABASE_URL: APP_URL,
   DATABASE_ADMIN_URL: 'postgresql://goye_migrator:s3cret@db:5432/goye',
   TRUST_PROXY: '1',
@@ -87,9 +88,67 @@ describe('checkConfiguration', () => {
   });
 });
 
+describe('TOKEN_PEPPER', () => {
+  // D-66: the incident procedure says rotating the pepper ends every session. That
+  // is only true if the pepper is secret. Before this check existed, a production
+  // deploy could run on the pepper printed in the repository, and "rotating" it
+  // during a breach would rotate to a value the attacker already had.
+
+  it('fails the otherwise-correct production environment if it is missing', () => {
+    const env = production();
+    delete env.TOKEN_PEPPER;
+    expect(keys(env)).toContain('TOKEN_PEPPER');
+  });
+
+  it('flags the development pepper as fatal in production', () => {
+    const problem = checkConfiguration(
+      production({ TOKEN_PEPPER: 'goye-dev-pepper' }),
+    ).find((p) => p.key === 'TOKEN_PEPPER')!;
+    expect(problem.fatalInProduction).toBe(true);
+    // The message must say what an operator does about it, not just that it is bad.
+    expect(problem.problem).toMatch(/recomputed from a dump/);
+  });
+
+  it('rejects a short pepper', () => {
+    const problem = checkConfiguration(
+      production({ TOKEN_PEPPER: 'too-short' }),
+    ).find((p) => p.key === 'TOKEN_PEPPER')!;
+    expect(problem.problem).toMatch(/at least 32 random bytes/);
+  });
+
+  it('rejects using the same value for both secrets', () => {
+    // Not cosmetic: one shared value means neither key can be rotated alone, so
+    // the incident runbook's "rotate the pepper" would also be "rotate the JWT
+    // secret", and the operator would not know that.
+    const shared = 's'.repeat(48);
+    const problem = checkConfiguration(
+      production({ JWT_SECRET: shared, TOKEN_PEPPER: shared }),
+    ).find((p) => p.key === 'TOKEN_PEPPER')!;
+    expect(problem.problem).toMatch(/one key must not serve two purposes/);
+  });
+
+  it('applies only to production, so a laptop still boots', () => {
+    expect(
+      keys({ NODE_ENV: 'development', JWT_SECRET: 'dev-jwt-secret-change-me' }),
+    ).toContain('TOKEN_PEPPER');
+    expect(() =>
+      assertConfiguration({
+        NODE_ENV: 'development',
+        JWT_SECRET: 'dev-jwt-secret-change-me',
+      }),
+    ).not.toThrow();
+  });
+});
+
 describe('assertConfiguration', () => {
   it('starts in production when the configuration is sound', () => {
     expect(() => assertConfiguration(production())).not.toThrow();
+  });
+
+  it('refuses to start in production on the development pepper', () => {
+    expect(() =>
+      assertConfiguration(production({ TOKEN_PEPPER: 'goye-dev-pepper' })),
+    ).toThrow(/Refusing to start/);
   });
 
   it('refuses to start in production on the development secret', () => {

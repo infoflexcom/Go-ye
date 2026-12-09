@@ -40,10 +40,14 @@ services:
       DATABASE_ADMIN_URL: postgresql://goye:goye@postgres:5432/goye
       MIGRATE_ON_START: "true"
       # The API image runs with NODE_ENV=production, and the API refuses to
-      # start there on the development default secret — deliberately, because
-      # every token would be forgeable. Local compose therefore supplies a long
-      # *development* secret of its own; a real deployment sets JWT_SECRET.
+      # start there on either development default secret — deliberately, because
+      # every token would be forgeable. Local compose therefore supplies long
+      # *development* secrets of its own; a real deployment sets both.
+      #
+      # They must differ. A single value for both means neither can be rotated
+      # alone, and the incident runbook in COMPLIANCE.md §7.3 rotates both (D-69).
       JWT_SECRET: ${JWT_SECRET:-compose-only-development-secret-not-for-deployment}
+      TOKEN_PEPPER: ${TOKEN_PEPPER:-compose-only-development-pepper-not-for-deployment}
       WRITE_OPENAPI: "false"
       REDIS_URL: redis://redis:6379
     ports:

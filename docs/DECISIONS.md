@@ -1230,3 +1230,48 @@ record; the first tag that names a shipped artefact will be the first one that m
 
 If the tag is ever moved, it will be a deliberate, announced re-tag with the old and new
 commits named — not a quiet force-push to keep a diagram tidy.
+
+---
+
+## D-69 — `TOKEN_PEPPER` is checked at boot, because D-66's procedure assumed it
+
+D-66 established that rotating `TOKEN_PEPPER` — not `JWT_SECRET` — is what ends a
+session. Writing that down exposed a hole beneath it: **`TOKEN_PEPPER` had no boot
+check at all.** `auth.tokens.ts` falls back to a literal `'goye-dev-pepper'` when the
+variable is unset, exactly as `JWT_SECRET` falls back to `'dev-jwt-secret-change-me'` —
+but only the second was refused in production.
+
+Consequences, in order of how much they would have hurt:
+
+| Situation | What it meant |
+|---|---|
+| Production with no `TOKEN_PEPPER` | Every refresh token and OTP hashed under a pepper published in the repository |
+| "Rotate the pepper" during a breach | Rotating to a value the attacker already read in the source |
+| Database dump + known pepper | A six-digit OTP is **one million** HMACs away; the dump becomes working login codes |
+| `TOKEN_PEPPER` set equal to `JWT_SECRET` | Neither can be rotated alone, so the runbook's two steps are secretly one step |
+
+The check is the same shape as the `JWT_SECRET` one — missing, dev default, or under 32
+characters is fatal in production — plus the case that is invisible: **the two secrets
+must not be the same value.** That one is not cosmetic. The incident procedure now tells
+an operator to rotate both, and if they are the same string the operator believes they
+have done two things when they have done one.
+
+**It would not have fired on the terraform path**, and that is the honest part:
+`infra/terraform/main.tf` already generates `random_password.token_pepper` with
+`length = 48` into SSM. So this was a gap for anyone deploying the API by hand or from a
+compose file — which is what a pilot site does — not a hole in the production module. A
+check that only ever guards the path you already got right is still worth having, because
+the next deployment is the one nobody wrote a module for.
+
+**Verified:** 17 unit tests in `security-config.spec.ts`, including all four rejection
+modes and the "a laptop still boots" case. And run for real, not just as a pure function:
+a production environment with `TOKEN_PEPPER=goye-dev-pepper` now exits at startup with
+`Refusing to start: production configuration is unsafe`.
+
+**`COMPLIANCE.md` §7.3 is corrected in this same change.** D-66 left it alone on the
+grounds that a signed-off compliance document should be amended deliberately rather than
+as a runbook side effect. That reasoning still holds, so it is called out here: the
+document now says rotate both, names which one ends a session, and adds the pepper
+pre-check as its own step — with the sign-off table below it still blank, because
+**nobody has signed this document yet.** When a signatory does review it, §7.3 is the
+section to look at first.

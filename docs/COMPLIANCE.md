@@ -108,12 +108,24 @@ Never automate step 3 until Phase 6 has a tested job and an alert on failure.
 ### 7.3 Breach
 
 1. Contain: revoke the leaking account (`PATCH /users/:id` deactivate) and rotate
-   `JWT_SECRET` (all sessions die immediately).
-2. Assess: use `audit_logs` + `consent_events` to establish which records and how
+   **both** `JWT_SECRET` and `TOKEN_PEPPER`.
+   - `JWT_SECRET` signs the access token, which lives fifteen minutes. Rotating it
+     stops the token in flight and nothing more — a client holding a valid refresh
+     token is back in seconds.
+   - `TOKEN_PEPPER` is the HMAC key that refresh-token and OTP hashes are stored
+     under, so rotating **it** is what ends a session. It also invalidates
+     outstanding login codes, which is what you want during containment.
+   - Rotate them together. Rotating only the first gives an attacker one more
+     refresh cycle per rotation, which is the opposite of this step's intent.
+2. Confirm the pepper is not the development default (`goye-dev-pepper`). A known
+   pepper makes "rotate the pepper" meaningless and lets a database dump be turned
+   into working OTP codes offline; the API now refuses to start in production with
+   it (D-69).
+3. Assess: use `audit_logs` + `consent_events` to establish which records and how
    many people.
-3. Notify: the Directorate's data protection contact within 72 hours of becoming
+4. Notify: the Directorate's data protection contact within 72 hours of becoming
    aware; NDPC if the breach is likely to result in risk to data subjects.
-4. Record: what happened, what was contained, what changed. Add it to this file.
+5. Record: what happened, what was contained, what changed. Add it to this file.
 
 ## 8. What is deliberately **not** in Phase 4
 

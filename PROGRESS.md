@@ -1287,3 +1287,39 @@ picture. `v0.8` means "the Phase 8 milestone, reached at `3ba62ae`", which is tr
 nothing more.
 
 **All seven workflows green on `33cad6c`** (the commit recording the above).
+
+## Post-close: `TOKEN_PEPPER` was the hole under the corrected procedure
+
+Correcting `COMPLIANCE.md` §7.3 (D-66) exposed that the document's advice **could not
+have worked as written.** `TOKEN_PEPPER` had no boot check: `auth.tokens.ts` falls back
+to a literal `'goye-dev-pepper'` when the variable is unset, exactly as `JWT_SECRET`
+falls back to its dev value — but only `JWT_SECRET` was refused in production.
+
+So "rotate the pepper to end every session" was, on any deployment that had not set it,
+"rotate the pepper to the value published in the repository". And a known pepper turns a
+six-digit OTP stored as `HMAC(pepper, code)` into one million guesses: a database dump
+becomes working login codes.
+
+**Fixed (`security.ts`)** — missing, dev default, or under 32 characters is fatal in
+production, plus the case that is invisible: **`TOKEN_PEPPER` must not equal
+`JWT_SECRET`.** If they are the same string an operator following §7.3 believes they
+have rotated two keys when they have rotated one.
+
+**One real regression caught before pushing.** `docker-compose.yml` runs
+`NODE_ENV=production` and supplied `JWT_SECRET` but not `TOKEN_PEPPER`; without a fix the
+Docker smoke test would have started refusing to boot. Compose now supplies both, and
+they differ (`compose-only-development-secret…` / `…pepper…`, 50 chars each).
+
+**Verified:** 17 unit tests in `security-config.spec.ts` (all four rejection modes plus
+"a laptop still boots"); **261/261** jest (was 255); `tsc` and `eslint` clean. And run
+against the real boot path rather than only as a pure function — compose's values
+**BOOT**, each of the four defects **REFUSED** with
+`Refusing to start: production configuration is unsafe`.
+
+**What it would not have caught.** `infra/terraform/main.tf` already generates a random
+48-character pepper into SSM, so the AWS path was never exposed. This guards hand-built
+deployments and compose — which is what a pilot site does.
+
+**`COMPLIANCE.md` §7.3** now says rotate **both**, names which one ends a session, and
+adds the pepper pre-check as its own step. Its sign-off table is still blank: **no one
+has signed that document**, so it remains the section a signatory should read first.

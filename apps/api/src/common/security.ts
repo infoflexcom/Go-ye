@@ -5,8 +5,10 @@ import { Logger } from '@nestjs/common';
  *
  * The failure mode this exists for: a deployment goes live with
  * `JWT_SECRET=dev-jwt-secret-change-me`, and every access token in the system is
- * forgeable by anyone who has read the source. A warning is not enough — nobody
- * reads boot logs on a Sunday morning — so in production this REFUSES to start.
+ * forgeable by anyone who has read the source. The same is true of
+ * `TOKEN_PEPPER=goye-dev-pepper` for a different asset — it keys the refresh-token and
+ * OTP hashes (D-69). A warning is not enough — nobody reads boot logs on a Sunday
+ * morning — so in production this REFUSES to start.
  *
  * In dev and CI the same settings are allowed with a loud warning, because the
  * same code has to boot on a laptop and in a container.
@@ -18,6 +20,8 @@ export interface ConfigProblem {
 }
 
 const DEV_JWT_SECRET = 'dev-jwt-secret-change-me';
+/** Must match the fallback in `auth/auth.tokens.ts`. */
+const DEV_TOKEN_PEPPER = 'goye-dev-pepper';
 
 export function checkConfiguration(
   env: NodeJS.ProcessEnv = process.env,
@@ -41,6 +45,52 @@ export function checkConfiguration(
     problems.push({
       key: 'JWT_SECRET',
       problem: `is only ${secret.length} characters; use at least 32 random bytes`,
+      fatalInProduction: true,
+    });
+  }
+
+  // `TOKEN_PEPPER` is the HMAC key behind `sha256()` in `auth/auth.tokens.ts`, which
+  // hashes refresh tokens and OTP codes before storage. It is NOT interchangeable
+  // with `JWT_SECRET`, and it went unchecked until D-66: an incident procedure that
+  // says "rotate the pepper to end every session" is worthless if the pepper is the
+  // default from the repository, because the attacker reading the source has the
+  // one you just rotated to.
+  //
+  // Known pepper is worse for OTPs specifically: a six-digit code stored as
+  // `HMAC(pepper, code)` is one million guesses away when the pepper is public, so a
+  // database dump yields working login codes. With a secret pepper that same dump
+  // yields nothing.
+  const pepper = env.TOKEN_PEPPER ?? '';
+
+  if (!pepper) {
+    problems.push({
+      key: 'TOKEN_PEPPER',
+      problem:
+        'is not set; refresh-token and OTP hashes fall back to the development pepper',
+      fatalInProduction: true,
+    });
+  } else if (pepper === DEV_TOKEN_PEPPER) {
+    problems.push({
+      key: 'TOKEN_PEPPER',
+      problem:
+        'is the development default; refresh-token and OTP hashes can be recomputed from a dump',
+      fatalInProduction: true,
+    });
+  } else if (pepper.length < 32) {
+    problems.push({
+      key: 'TOKEN_PEPPER',
+      problem: `is only ${pepper.length} characters; use at least 32 random bytes`,
+      fatalInProduction: true,
+    });
+  } else if (pepper === secret) {
+    // Reusing one secret for two purposes means neither can be rotated alone:
+    // rotating the pepper to end sessions would also invalidate every access token
+    // mid-request, and rotating the JWT secret during an incident would silently
+    // end every session — the opposite of what an operator expects from either.
+    problems.push({
+      key: 'TOKEN_PEPPER',
+      problem:
+        'is the same value as JWT_SECRET; one key must not serve two purposes, or neither can be rotated alone',
       fatalInProduction: true,
     });
   }

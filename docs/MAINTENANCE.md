@@ -312,8 +312,8 @@ phase signed off:
 
 | Document | Says | Should say | Status |
 |---|---|---|---|
-| `COMPLIANCE.md` §7.3 | rotating `JWT_SECRET` makes "all sessions die immediately" | ends *access* tokens; `TOKEN_PEPPER` is what ends sessions | open — §5.1 |
-| `RELEASES.md` | app version is `0.5.0+5` while the code is at Phase 8 | needs the bump; no `v0.5` tag exists | open — A-31, that document's "Known defect" |
+| `COMPLIANCE.md` §7.3 | rotating `JWT_SECRET` makes "all sessions die immediately" | ends *access* tokens; `TOKEN_PEPPER` is what ends sessions | **corrected** — D-66, D-69 |
+| `RELEASES.md` | app version is `0.5.0+5` while the code is at Phase 8 | needs the bump; no `v0.5` tag exists | **corrected** — A-31 (no `v0.5` tag is deliberate, D-65) |
 | `ASSUMPTIONS.md` A-20 | device store is an app-private file, not encrypted | still true; the audit should decide if it stays acceptable now that feedback stores names | open — §9 |
 
 ---
