@@ -649,8 +649,23 @@ in the phase exit gate rather than claimed here.
 
 ### 7.6 — what was run here, and where
 
-`saved 126 units, 255 users, 252 converts, 252 members` then `128 follow-up tasks`,
+`seeded 126 units, 255 users, 252 converts, 252 members` then `128 follow-up tasks`,
 against a local Postgres on `:5433`. Five of the nine accounts were then used to log
 in to a real `dist` API and read `GET /dashboards/me`: Admin 252 total, country leader
-126, parish pastor 2 — the visibility rule, measured rather than described. The nine
-`demo-tenant` unit tests and the 176-test API suite pass here.
+126, parish pastor 2 — the visibility rule, measured rather than described.
+
+That database did not survive a rebuild of the sandbox, so those figures are the run
+recorded above and in `docs/phase-7-demo.md` §3 rather than something re-runnable
+here. What is re-runnable on the final tree was re-run on it: `demo-tenant --list`,
+the `NODE_ENV=production` guard (exit 2), and the unreachable-database path (exit 1
+with a message — see the `AggregateError` fix in §7.6's script).
+
+The API suite is **179** tests, 13 suites, at the end of the phase — 176 when the demo
+tenant landed, plus the three that pin down that error message.
+
+### The phase exit
+
+`docs/phase-7-demo.md`, tagged **`v0.7`** on `9cae546`. Seven CI workflows green on
+that commit: API, OpenAPI + Dart client, Flutter, Android, Windows, Docker, Infra.
+Android failed once on `ca46a26` with a Maven Central `429` and passed unchanged on a
+re-run; that is written down in the exit document rather than quietly re-run.
