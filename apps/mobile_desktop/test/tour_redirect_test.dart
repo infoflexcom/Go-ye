@@ -112,6 +112,12 @@ void main() {
     addTearDown(tester.view.resetDevicePixelRatio);
 
     await _pump(tester, seen: <String>{});
+    // Printed on purpose: a failing expectation says "no TourScreen", and the
+    // only question worth answering is *where did it go instead*.
+    // ignore: avoid_print
+    print('LANDED ON: ${_Harness.ref!.read(appRouterProvider).state.matchedLocation}');
+    // ignore: avoid_print
+    print('ROUTE STACK: ${_Harness.ref!.read(appRouterProvider).routerDelegate.currentConfiguration.uri}');
 
     expect(find.byType(TourScreen), findsOneWidget);
     expect(find.byType(DashboardScreen), findsNothing);
