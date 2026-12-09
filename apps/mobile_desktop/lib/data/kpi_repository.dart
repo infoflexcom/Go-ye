@@ -12,12 +12,18 @@ class KpiPeriod {
   /// A calendar quarter, `2026 Q1`.
   const KpiPeriod.quarter(String year, int quarter)
     : quarter = '$year-Q$quarter',
-      year = null;
+      year = null,
+      from = null,
+      to = null,
+      countryId = null;
 
   /// A calendar year, `2026`.
-  const KpiPeriod.year(String year)
+  const KpiPeriod.year(String yearValue)
     : quarter = null,
-      this.year = year;
+      year = yearValue,
+      from = null,
+      to = null,
+      countryId = null;
 
   /// The quarter [now] falls in — what the report screen opens on.
   ///
@@ -123,10 +129,11 @@ final Provider<KpiRepository> kpiRepositoryProvider = Provider<KpiRepository>(
 
 /// The report for one period. Invalidate it to refresh.
 ///
-/// `future` rather than `watch`: opening the screen must not re-fetch on every
-/// rebuild, and a period change is a different key, so it fetches once.
-final FutureProviderFamily<KpiReportModel, KpiPeriod> kpiReportProvider =
-    FutureProvider.family<KpiReportModel, KpiPeriod>((
+/// Family-keyed on [KpiPeriod], so a different period is a different provider —
+/// the screen never has to clear a stale answer by hand. `watch` on the
+/// repository is a `Provider` read, so this does not re-fetch on a rebuild; only
+/// a new period or an explicit invalidation does.
+final kpiReportProvider = FutureProvider.family<KpiReportModel, KpiPeriod>((
       Ref ref,
       KpiPeriod period,
     ) async {
