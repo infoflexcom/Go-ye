@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import '../common/language.dart';
 import '../data/session.dart';
+import '../features/admin/kpi_report_screen.dart';
 import '../features/admin/messages_screen.dart';
 import '../features/auth/change_password_screen.dart';
 import '../features/auth/login_screen.dart';
@@ -54,6 +55,10 @@ abstract final class GoYeRoutes {
 
   static const String messages = 'messages';
   static const String messagesPath = '/admin/messages';
+
+  /// Phase 8.1 — the Directorate's quarterly and annual report.
+  static const String kpiReport = 'kpi-report';
+  static const String kpiReportPath = '/admin/kpi';
 
   /// Phase 7.1 — the first-launch tour and the Help & Support screen.
   static const String tour = 'tour';
@@ -147,6 +152,15 @@ List<GoYeDestination> goYeDestinations(SessionState session) {
         icon: Icons.sms_outlined,
         selectedIcon: Icons.sms,
         key: 'messages',
+      ),
+    // Phase 8.1. Admin-only for the same reason as the messages screen: the
+    // endpoint refuses everyone else, so hiding it is courtesy, not security.
+    if (session.isAdmin)
+      const GoYeDestination(
+        path: GoYeRoutes.kpiReportPath,
+        icon: Icons.insights_outlined,
+        selectedIcon: Icons.insights,
+        key: 'kpiReport',
       ),
   ];
 }
@@ -273,6 +287,12 @@ final Provider<GoRouter> appRouterProvider = Provider<GoRouter>((Ref ref) {
             path: GoYeRoutes.tractsPath,
             builder: (BuildContext context, GoRouterState state) =>
                 const TractsScreen(),
+          ),
+          GoRoute(
+            name: GoYeRoutes.kpiReport,
+            path: GoYeRoutes.kpiReportPath,
+            builder: (BuildContext context, GoRouterState state) =>
+                const KpiReportScreen(),
           ),
           GoRoute(
             name: GoYeRoutes.messages,

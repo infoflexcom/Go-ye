@@ -587,6 +587,11 @@ extension GoYeApi on ApiClient {
 
   /// Quarterly or annual KPI report: totals, per country, and per region, with the 60% follow-up target stated and judged
   Future<ApiResponse<KpiReportModel>> kpisControllerReport({
+    String? from, // query
+    String? to, // query
+    String? quarter, // query
+    String? year, // query
+    String? countryId, // query
     String? bearerToken,
   }) {
     return call<KpiReportModel>((
@@ -597,7 +602,13 @@ extension GoYeApi on ApiClient {
       url: '/kpis/report',
       baseUrl: baseUrl,
       headers: headers,
-      query: null,
+      query: buildQuery(<String, String?>{
+        'from': from?.toString(),
+        'to': to?.toString(),
+        'quarter': quarter?.toString(),
+        'year': year?.toString(),
+        'countryId': countryId?.toString(),
+      }),
       body: null,
       expectStatus: 200,
     ),
@@ -608,6 +619,12 @@ extension GoYeApi on ApiClient {
 
   /// The same report as CSV or an Excel-compatible spreadsheet
   Future<ApiResponse<dynamic>> kpisControllerExport({
+    String? from, // query
+    String? to, // query
+    String? quarter, // query
+    String? year, // query
+    String? countryId, // query
+    String? format, // query
     String? bearerToken,
   }) {
     return call<dynamic>((
@@ -618,7 +635,14 @@ extension GoYeApi on ApiClient {
       url: '/kpis/report/export',
       baseUrl: baseUrl,
       headers: headers,
-      query: null,
+      query: buildQuery(<String, String?>{
+        'from': from?.toString(),
+        'to': to?.toString(),
+        'quarter': quarter?.toString(),
+        'year': year?.toString(),
+        'countryId': countryId?.toString(),
+        'format': format?.toString(),
+      }),
       body: null,
       expectStatus: 200,
     ),

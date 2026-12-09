@@ -1651,7 +1651,58 @@
       "get": {
         "operationId": "KpisController_report",
         "summary": "Quarterly or annual KPI report: totals, per country, and per region, with the 60% follow-up target stated and judged",
-        "parameters": [],
+        "parameters": [
+          {
+            "name": "from",
+            "required": false,
+            "in": "query",
+            "description": "Start of an explicit window, inclusive (with `to`).",
+            "schema": {
+              "example": "2026-01-01",
+              "type": "string"
+            }
+          },
+          {
+            "name": "to",
+            "required": false,
+            "in": "query",
+            "description": "End of an explicit window, inclusive (with `from`).",
+            "schema": {
+              "example": "2026-03-31",
+              "type": "string"
+            }
+          },
+          {
+            "name": "quarter",
+            "required": false,
+            "in": "query",
+            "description": "A calendar quarter: 2026-Q1, or 2026q1.",
+            "schema": {
+              "example": "2026-Q1",
+              "type": "string"
+            }
+          },
+          {
+            "name": "year",
+            "required": false,
+            "in": "query",
+            "description": "A calendar year, 1 January to 31 December.",
+            "schema": {
+              "example": "2026",
+              "type": "string"
+            }
+          },
+          {
+            "name": "countryId",
+            "required": false,
+            "in": "query",
+            "description": "Limit the report to one country; omit for all countries.",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "description": "",
@@ -1678,7 +1729,71 @@
       "get": {
         "operationId": "KpisController_export",
         "summary": "The same report as CSV or an Excel-compatible spreadsheet",
-        "parameters": [],
+        "parameters": [
+          {
+            "name": "from",
+            "required": false,
+            "in": "query",
+            "description": "Start of an explicit window, inclusive (with `to`).",
+            "schema": {
+              "example": "2026-01-01",
+              "type": "string"
+            }
+          },
+          {
+            "name": "to",
+            "required": false,
+            "in": "query",
+            "description": "End of an explicit window, inclusive (with `from`).",
+            "schema": {
+              "example": "2026-03-31",
+              "type": "string"
+            }
+          },
+          {
+            "name": "quarter",
+            "required": false,
+            "in": "query",
+            "description": "A calendar quarter: 2026-Q1, or 2026q1.",
+            "schema": {
+              "example": "2026-Q1",
+              "type": "string"
+            }
+          },
+          {
+            "name": "year",
+            "required": false,
+            "in": "query",
+            "description": "A calendar year, 1 January to 31 December.",
+            "schema": {
+              "example": "2026",
+              "type": "string"
+            }
+          },
+          {
+            "name": "countryId",
+            "required": false,
+            "in": "query",
+            "description": "Limit the report to one country; omit for all countries.",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "format",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "default": "csv",
+              "enum": [
+                "csv",
+                "xlsx"
+              ],
+              "type": "string"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "description": ""

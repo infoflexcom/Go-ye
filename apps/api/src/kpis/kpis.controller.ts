@@ -4,6 +4,7 @@ import {
   ApiOkResponse,
   ApiOperation,
   ApiProduces,
+  ApiPropertyOptional,
   ApiTags,
 } from '@nestjs/swagger';
 import { IsIn, IsOptional, IsUUID, Matches } from 'class-validator';
@@ -13,29 +14,59 @@ import { Roles, RolesGuard } from '../auth/guards';
 import { KpiReportModel } from '../common/api-models';
 import { KpiReport, KpisService } from './kpis.service';
 
+/**
+ * The period, and the optional country scope.
+ *
+ * Every field carries `@ApiPropertyOptional` as well as its validator: without
+ * the decorator Nest's Swagger module leaves query parameters out of the spec
+ * entirely, and the generated Dart client then exposes `kpisControllerReport()`
+ * with no arguments — a report the app could ask for only for "now", which is
+ * not a report at all. The decorator is what makes the parameters real.
+ */
 class PeriodQuery {
+  @ApiPropertyOptional({
+    example: '2026-01-01',
+    description: 'Start of an explicit window, inclusive (with `to`).',
+  })
   @IsOptional()
   @Matches(/^\d{4}-\d{2}-\d{2}$/, { message: 'from must be YYYY-MM-DD' })
   from?: string;
 
+  @ApiPropertyOptional({
+    example: '2026-03-31',
+    description: 'End of an explicit window, inclusive (with `from`).',
+  })
   @IsOptional()
   @Matches(/^\d{4}-\d{2}-\d{2}$/, { message: 'to must be YYYY-MM-DD' })
   to?: string;
 
+  @ApiPropertyOptional({
+    example: '2026-Q1',
+    description: 'A calendar quarter: 2026-Q1, or 2026q1.',
+  })
   @IsOptional()
   @Matches(/^\d{4}-?Q[1-4]$/i, { message: 'quarter must look like 2026-Q1' })
   quarter?: string;
 
+  @ApiPropertyOptional({
+    example: '2026',
+    description: 'A calendar year, 1 January to 31 December.',
+  })
   @IsOptional()
   @Matches(/^\d{4}$/, { message: 'year must be four digits' })
   year?: string;
 
+  @ApiPropertyOptional({
+    format: 'uuid',
+    description: 'Limit the report to one country; omit for all countries.',
+  })
   @IsOptional()
   @IsUUID()
   countryId?: string;
 }
 
 class ExportQuery extends PeriodQuery {
+  @ApiPropertyOptional({ enum: ['csv', 'xlsx'], default: 'csv' })
   @IsOptional()
   @IsIn(['csv', 'xlsx'])
   format?: 'csv' | 'xlsx';

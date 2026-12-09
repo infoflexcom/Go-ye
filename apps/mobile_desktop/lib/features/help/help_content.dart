@@ -57,6 +57,12 @@ abstract final class Tours {
         iconName: 'dashboard',
       ),
       TourStep(
+        titleKey: 'tourAdminReportTitle',
+        bodyKey: 'tourAdminReportBody',
+        route: '/admin/kpi',
+        iconName: 'insights',
+      ),
+      TourStep(
         titleKey: 'tourAdminCountryTitle',
         bodyKey: 'tourAdminCountryBody',
         route: '/dashboard',

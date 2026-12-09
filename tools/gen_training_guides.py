@@ -521,6 +521,16 @@ def build_guides() -> list[Guide]:
                             "Admin is the only role that can create a country.",
                         ),
                         (
+                            "Open the KPI report to read a quarter, country by "
+                            "country.",
+                            "Pick the year and quarter, and the report shows that "
+                            "period's decisions, tracts shared and opened, "
+                            "contact within 24 hours, follow-up against its 60% "
+                            "target, baptisms and plantings within six months, "
+                            "and the roll-up by country and region. The download "
+                            "button saves it as a spreadsheet for a meeting.",
+                        ),
+                        (
                             "Open Messages for the SMS budget and its usage.",
                             "Every login code costs money. A parish asking for five "
                             "codes in a minute is a budget line, and a training "

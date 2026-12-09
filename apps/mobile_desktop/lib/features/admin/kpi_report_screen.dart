@@ -1,0 +1,612 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:goye_api/goye_api.dart';
+
+import '../../common/error_text.dart';
+import '../../common/language.dart';
+import '../../common/ui_states.dart';
+import '../../data/export_files.dart';
+import '../../data/kpi_repository.dart';
+import '../../theme/app_theme.dart';
+import '../dashboard/kpi_widgets.dart';
+
+/// 8.1 — the Directorate's quarterly and annual report.
+///
+/// Admin-only, like the endpoint it reads. The screen answers the question the
+/// brief asks ("how is the work going this quarter, country by country") and
+/// deliberately does not try to be the per-unit dashboard: that one answers "how
+/// is *my* unit doing" and is reachable by every leader. Two screens because they
+/// answer two questions, not because the same numbers are drawn twice.
+class KpiReportScreen extends ConsumerStatefulWidget {
+  const KpiReportScreen({super.key});
+
+  static const Key periodKey = Key('kpi-period');
+  static const Key totalsKey = Key('kpi-totals');
+  static const Key targetKey = Key('kpi-target');
+  static const Key countriesKey = Key('kpi-countries');
+  static const Key exportKey = Key('kpi-export');
+
+  /// How a downloaded report is stored. Overridable so a widget test can prove
+  /// the whole download path without a filesystem — the same reason the
+  /// dashboard's export sheet exposes a writer, and the test binding has no
+  /// `dart:io` channels.
+  static Future<SavedExport> Function(String name, String content) writer =
+      saveExport;
+
+  @override
+  ConsumerState<KpiReportScreen> createState() => _KpiReportScreenState();
+}
+
+class _KpiReportScreenState extends ConsumerState<KpiReportScreen> {
+  /// Starts on the current quarter: opening a report screen and seeing last
+  /// year's figures because the app defaulted to 1 January would be a small lie.
+  late KpiPeriod _period = KpiPeriod.containing(DateTime.now());
+  bool _exporting = false;
+  String? _exported;
+  String? _exportPath;
+  String? _exportError;
+
+
+  @override
+  Widget build(BuildContext context) {
+    final Strings strings = context.strings;
+    // One watch: watching the same provider twice builds two subscriptions and
+    // makes it possible for the export button to disagree with the body about
+    // whether there is a report.
+    final AsyncValue<KpiReportModel> async = ref.watch(
+      kpiReportProvider(_period),
+    );
+    final KpiReportModel? report = async.value;
+
+    return Scaffold(
+      appBar: AppBar(
+        title: Text(strings.get('kpiReport')),
+        actions: <Widget>[
+          IconButton(
+            key: KpiReportScreen.exportKey,
+            tooltip: strings.get('exportReport'),
+            onPressed: report == null || _exporting ? null : _export,
+            icon: _exporting
+                ? const SizedBox(
+                    width: 18,
+                    height: 18,
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  )
+                : const Icon(Icons.file_download_outlined),
+          ),
+        ],
+      ),
+      body: RefreshIndicator(
+        onRefresh: () async {
+          ref.invalidate(kpiReportProvider(_period));
+          // Wait for the replacement future, so the spinner ends when the new
+          // figures arrive rather than immediately.
+          await ref.read(kpiReportProvider(_period).future);
+        },
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.all(16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: <Widget>[
+              _PeriodPicker(
+                key: KpiReportScreen.periodKey,
+                period: _period,
+                onChanged: _setPeriod,
+              ),
+              const SizedBox(height: 12),
+              if (_exported != null || _exportError != null)
+                _ExportBanner(
+                  message: _exportError ?? _exported!,
+                  isError: _exportError != null,
+                  path: _exportPath,
+                  onDismiss: () => setState(() {
+                    _exported = null;
+                    _exportError = null;
+                    _exportPath = null;
+                  }),
+                ),
+              async.when(
+                loading: () => SizedBox(
+                  height: 200,
+                  child: LoadingState(message: strings.get('counting')),
+                ),
+                error: (Object error, StackTrace _) => ErrorState(
+                  message: error is ApiException
+                      ? error.message
+                      : strings.get('couldNotLoadReport'),
+                  onRetry: () => ref.invalidate(kpiReportProvider(_period)),
+                ),
+                data: (KpiReportModel data) => _ReportBody(
+                  report: data,
+                  onCountry: (String? id) => setState(() {
+                    _period = _period.inCountry(id);
+                  }),
+                  onTarget: () => _explainTargets(data),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  /// The period selector lives in the state above; the picker is a separate
+  /// widget so the two stay honest about who owns the choice.
+  void _setPeriod(KpiPeriod next) {
+    setState(() {
+      _period = next.inCountry(_period.countryId);
+      _exported = null;
+      _exportError = null;
+    });
+  }
+
+  Future<void> _export() async {
+    setState(() {
+      _exporting = true;
+      _exportError = null;
+      _exported = null;
+    });
+    try {
+      final String body = await ref.read(kpiRepositoryProvider).export(_period);
+      final String name = exportFileName(
+        'goye-kpi-${_period.label.replaceAll(' ', '-')}',
+        extension: 'csv',
+      );
+      // The same default writer the dashboard export uses, so both exports land
+      // in the same folder and behave identically on Windows, Android and iOS.
+      final SavedExport saved = await KpiReportScreen.writer(name, body);
+      if (!mounted) return;
+      setState(() {
+        _exporting = false;
+        _exported = context.strings.get('reportSaved');
+        _exportPath = saved.describe;
+      });
+    } on ApiException catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _exporting = false;
+        _exportError = context.strings.errorText(e);
+      });
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _exporting = false;
+        _exportError = context.strings.get(
+          'couldNotSaveFile',
+          <String, Object?>{'error': e},
+        );
+      });
+    }
+  }
+
+  /// The four judged figures, named as the API names them. Listed explicitly
+  /// because `KpiTargetsModel` is a generated class with four fields, not a map —
+  /// and a `for` over a class is how a report screen silently drops a figure
+  /// somebody added to the API.
+  static List<MapEntry<String, KpiTargetModel>> _targetEntries(
+    KpiTargetsModel t,
+  ) => <MapEntry<String, KpiTargetModel>>[
+    MapEntry<String, KpiTargetModel>('followupCompletionPct', t.followupCompletionPct),
+    MapEntry<String, KpiTargetModel>('contactedWithin24hPct', t.contactedWithin24hPct),
+    MapEntry<String, KpiTargetModel>('baptisedWithin6MonthsPct', t.baptisedWithin6MonthsPct),
+    MapEntry<String, KpiTargetModel>('plantedWithin6MonthsPct', t.plantedWithin6MonthsPct),
+  ];
+
+  void _explainTargets(KpiReportModel report) {
+    final KpiTargetModel followup = report.targets.followupCompletionPct;
+    showDialog<void>(
+      context: context,
+      builder: (BuildContext context) => AlertDialog(
+        title: Text(context.strings.get('targetsExplained')),
+        content: SingleChildScrollView(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            children: <Widget>[
+              for (final MapEntry<String, KpiTargetModel> entry
+                  in _targetEntries(report.targets))
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 10),
+                  child: Text(
+                    '${entry.key}: '
+                    '${entry.value.target == null ? context.strings.get('noTarget') : '${entry.value.target}%'}'
+                    '\n${entry.value.basis}',
+                    style: const TextStyle(fontSize: 13),
+                  ),
+                ),
+              Text(
+                followup.met == true
+                    ? context.strings.get('followupTargetMet')
+                    : context.strings.get('followupTargetNotMet'),
+                style: TextStyle(
+                  fontSize: 13,
+                  fontWeight: FontWeight.w600,
+                  color: followup.met == true ? GoYeColors.green : GoYeColors.red,
+                ),
+              ),
+            ],
+          ),
+        ),
+        actions: <Widget>[
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(),
+            child: Text(context.strings.get('close')),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Quarter and year buttons. Two rows, because "which quarter" and "which year"
+/// are separate questions and a combined dropdown of twenty-four options is what
+/// makes a report screen annoying.
+class _PeriodPicker extends StatelessWidget {
+  const _PeriodPicker({
+    super.key,
+    required this.period,
+    required this.onChanged,
+  });
+
+  final KpiPeriod period;
+  final ValueChanged<KpiPeriod> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final Strings strings = context.strings;
+    final DateTime now = DateTime.now();
+    final int year =
+        int.tryParse(
+          period.quarter?.split('-').first ?? period.year ?? '',
+        ) ??
+        now.year;
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: <Widget>[
+        Row(
+          children: <Widget>[
+            Expanded(
+              child: Text(
+                strings.get('reportPeriod'),
+                style: Theme.of(context).textTheme.labelLarge,
+              ),
+            ),
+            for (final int y in <int>[now.year - 1, now.year])
+              Padding(
+                padding: const EdgeInsets.only(left: 6),
+                child: ChoiceChip(
+                  label: Text('$y'),
+                  selected: year == y,
+                  onSelected: (_) => onChanged(KpiPeriod.year('$y')),
+                ),
+              ),
+          ],
+        ),
+        const SizedBox(height: 6),
+        Wrap(
+          spacing: 6,
+          children: <Widget>[
+            for (int q = 1; q <= 4; q++)
+              ChoiceChip(
+                label: Text('Q$q'),
+                selected: period.quarter == '$year-Q$q',
+                onSelected: (_) => onChanged(KpiPeriod.quarter('$year', q)),
+              ),
+          ],
+        ),
+      ],
+    );
+  }
+}
+
+class _ReportBody extends StatelessWidget {
+  const _ReportBody({
+    required this.report,
+    required this.onCountry,
+    required this.onTarget,
+  });
+
+  final KpiReportModel report;
+  final ValueChanged<String?> onCountry;
+  final VoidCallback onTarget;
+
+  @override
+  Widget build(BuildContext context) {
+    final Strings strings = context.strings;
+    final KpiTotalsModel t = report.totals;
+    final KpiTargetModel followup = report.targets.followupCompletionPct;
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: <Widget>[
+        Text(
+          '${report.period.label}'
+          '${report.countryName == null ? '' : ' · ${report.countryName}'}',
+          style: Theme.of(context).textTheme.titleLarge,
+        ),
+        if (report.countryName != null)
+          Align(
+            alignment: Alignment.centerLeft,
+            child: TextButton.icon(
+              onPressed: () => onCountry(null),
+              icon: const Icon(Icons.public, size: 16),
+              label: Text(strings.get('allCountries')),
+            ),
+          ),
+        const SizedBox(height: 8),
+        KpiGrid(
+          key: KpiReportScreen.totalsKey,
+          tiles: <Widget>[
+            KpiTile(
+              label: strings.get('decisions'),
+              value: t.decisions,
+              icon: Icons.volunteer_activism_outlined,
+              note: strings.get('noteDecisionsInPeriod'),
+            ),
+            KpiTile(
+              label: strings.get('tractsShared'),
+              value: t.tractsShared,
+              icon: Icons.menu_book_outlined,
+              note: strings.get(
+                'noteTractsOpened',
+                <String, Object?>{'opened': t.tractsOpened},
+              ),
+            ),
+            KpiTile(
+              label: strings.get('contactedWithin24h'),
+              value: t.contactedWithin24hPct,
+              suffix: '%',
+              icon: Icons.phone_in_talk_outlined,
+              note: strings.get('noteContactedWindow'),
+            ),
+            KpiTile(
+              label: strings.get('followupCompletion'),
+              value: t.followupCompletionPct,
+              suffix: '%',
+              color: followup.met == true ? GoYeColors.green : GoYeColors.red,
+              icon: Icons.checklist_outlined,
+              // The target is drawn on the tile, not left in a legend: a
+              // percentage with no reference point is a number, not a result.
+              note: followup.target == null
+                  ? strings.get('noTarget')
+                  : strings.get(
+                      'noteTarget',
+                      <String, Object?>{'target': followup.target},
+                    ),
+            ),
+            KpiTile(
+              label: strings.get('baptisedWithin6m'),
+              value: t.baptisedWithin6MonthsPct,
+              suffix: '%',
+              icon: Icons.water_drop_outlined,
+              note: strings.get('noteSixMonthWindow'),
+            ),
+            KpiTile(
+              label: strings.get('plantedWithin6m'),
+              value: t.plantedWithin6MonthsPct,
+              suffix: '%',
+              icon: Icons.church_outlined,
+              note: strings.get('noteSixMonthWindow'),
+            ),
+            KpiTile(
+              label: strings.get('neglectedConverts'),
+              value: t.neglectedConverts,
+              color: t.neglectedConverts > 0 ? GoYeColors.red : GoYeColors.green,
+              icon: Icons.warning_amber_outlined,
+              note: strings.get('noteNeglected'),
+            ),
+            KpiTile(
+              label: strings.get('activeSoulWinners'),
+              value: t.activeSoulWinners,
+              icon: Icons.people_outline,
+              note: strings.get('noteActiveSoulWinners'),
+            ),
+            KpiTile(
+              label: strings.get('parishesOnboarded'),
+              value: t.parishesOnboarded,
+              icon: Icons.location_city_outlined,
+              note: strings.get(
+                'noteParishesTotal',
+                <String, Object?>{'total': t.parishesTotal},
+              ),
+            ),
+            KpiTile(
+              label: strings.get('totalConverts'),
+              value: t.totalConverts,
+              icon: Icons.groups_outlined,
+              note: strings.get('noteRolledUp'),
+            ),
+            KpiTile(
+              label: strings.get('totalMembers'),
+              value: t.totalMembers,
+              icon: Icons.people_alt_outlined,
+              note: strings.get('noteRolledUp'),
+            ),
+          ],
+        ),
+        const SizedBox(height: 18),
+        Row(
+          children: <Widget>[
+            Expanded(
+              child: Text(
+                strings.get('byCountryAndRegion'),
+                style: Theme.of(context).textTheme.titleMedium,
+              ),
+            ),
+            TextButton(
+              key: KpiReportScreen.targetKey,
+              onPressed: onTarget,
+              child: Text(strings.get('targetsExplained')),
+            ),
+          ],
+        ),
+        const SizedBox(height: 6),
+        _CountryTable(
+          key: KpiReportScreen.countriesKey,
+          countries: report.countries,
+          onCountry: onCountry,
+        ),
+        const SizedBox(height: 24),
+        Center(
+          child: Text(
+            strings.get(
+              'generatedAt',
+              <String, Object?>{'when': report.generatedAt},
+            ),
+            style: const TextStyle(fontSize: 12, color: GoYeColors.textMuted),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// Countries, with their regions beneath. A card per country rather than one
+/// long table: a phone cannot show eleven figures across, and the Directorate
+/// reads one country at a time anyway.
+class _CountryTable extends StatelessWidget {
+  const _CountryTable({
+    super.key,
+    required this.countries,
+    required this.onCountry,
+  });
+
+  final List<CountryKpiModel> countries;
+  final ValueChanged<String?> onCountry;
+
+  @override
+  Widget build(BuildContext context) {
+    final Strings strings = context.strings;
+    if (countries.isEmpty) {
+      return Padding(
+        padding: const EdgeInsets.symmetric(vertical: 24),
+        child: Text(
+          strings.get('noDataForPeriod'),
+          style: const TextStyle(color: GoYeColors.textMuted),
+        ),
+      );
+    }
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: <Widget>[
+        for (final CountryKpiModel country in countries)
+          Card(
+            margin: const EdgeInsets.only(bottom: 10),
+            child: ExpansionTile(
+              title: Text(country.countryName),
+              subtitle: Text(
+                strings.get('countrySummary', <String, Object?>{
+                  'decisions': country.decisions,
+                  'converts': country.totalConverts,
+                }),
+                style: const TextStyle(fontSize: 12),
+              ),
+              trailing: IconButton(
+                tooltip: strings.get('countryOnly'),
+                icon: const Icon(Icons.filter_alt_outlined, size: 18),
+                onPressed: () => onCountry(country.countryId),
+              ),
+              children: <Widget>[
+                for (final RegionKpiModel region in country.regions)
+                  ListTile(
+                    dense: true,
+                    title: Text(region.regionName),
+                    subtitle: Text(
+                      strings.get('regionSummary', <String, Object?>{
+                        'decisions': region.decisions,
+                        'converts': region.totalConverts,
+                        'provinces': region.provinces,
+                      }),
+                    ),
+                  ),
+                if (country.regions.isEmpty)
+                  ListTile(
+                    dense: true,
+                    title: Text(
+                      strings.get('noRegions'),
+                      style: const TextStyle(color: GoYeColors.textMuted),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+      ],
+    );
+  }
+}
+
+class _ExportBanner extends StatelessWidget {
+  const _ExportBanner({
+    required this.message,
+    required this.isError,
+    required this.path,
+    required this.onDismiss,
+  });
+
+  final String message;
+  final bool isError;
+  final String? path;
+  final VoidCallback onDismiss;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      margin: const EdgeInsets.only(bottom: 12),
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: (isError ? GoYeColors.red : GoYeColors.green).withValues(
+          alpha: 0.08,
+        ),
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(
+          color: (isError ? GoYeColors.red : GoYeColors.green).withValues(
+            alpha: 0.3,
+          ),
+        ),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: <Widget>[
+          Icon(
+            isError ? Icons.error_outline : Icons.check_circle_outline,
+            size: 18,
+            color: isError ? GoYeColors.red : GoYeColors.green,
+          ),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: <Widget>[
+                Text(message, style: const TextStyle(fontSize: 13)),
+                if (path != null) ...<Widget>[
+                  SelectableText(
+                    path!,
+                    style: const TextStyle(
+                      fontSize: 11,
+                      color: GoYeColors.textMuted,
+                    ),
+                  ),
+                  // Same affordance as the dashboard export: the path is shown
+                  // and the folder can be opened, because an export the user
+                  // cannot find has not really been delivered.
+                  TextButton.icon(
+                    onPressed: () => revealInFolder(path!),
+                    icon: const Icon(Icons.folder_open, size: 16),
+                    label: Text(context.strings.get('showInFolder')),
+                  ),
+                ],
+              ],
+            ),
+          ),
+          IconButton(
+            onPressed: onDismiss,
+            icon: const Icon(Icons.close, size: 16),
+            tooltip: context.strings.get('close'),
+          ),
+        ],
+      ),
+    );
+  }
+}

@@ -64,6 +64,7 @@ void main() {
         GoYeRoutes.followupPath,
         GoYeRoutes.tractsPath,
         GoYeRoutes.messagesPath,
+        GoYeRoutes.kpiReportPath,
         GoYeRoutes.tourPath,
         GoYeRoutes.helpPath,
       };
