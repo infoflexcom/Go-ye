@@ -90,7 +90,8 @@ def unterminated_literals(path: pathlib.Path) -> list[tuple[int, str]]:
 
     # Each frame is ('code', brace_depth, is_interpolation) or
     # ('str', quote, is_raw, opening_line).
-    frames: list[tuple] = [("code", 0, False)]
+    # (kind, extra, raw, opening_line, opened_at_quote)
+    frames: list[tuple] = [("code", 0, False, 0, 0)]
     i, line = 0, 1
 
     def fail(at: int) -> None:
@@ -104,7 +105,7 @@ def unterminated_literals(path: pathlib.Path) -> list[tuple[int, str]]:
         c = text[i]
 
         if kind == "code":
-            _, brace, interp = frames[-1]
+            _, brace, interp, _, _ = frames[-1]
             if text.startswith("//", i):
                 while i < len(text) and text[i] != "\n":
                     i += 1
@@ -135,35 +136,53 @@ def unterminated_literals(path: pathlib.Path) -> list[tuple[int, str]]:
                     line += text.count("\n", i, end)
                     i = end + 3
                     continue
-                frames.append(("str", c, raw, line))
+                frames.append(("str", c, raw, line, i))
                 i += 1
                 continue
             if interp:
                 if c == "{":
-                    frames[-1] = ("code", brace + 1, True)
+                    frames[-1] = ("code", brace + 1, True, 0, 0)
                 elif c == "}":
                     if brace == 0:
                         frames.pop()
                         i += 1
                         continue
-                    frames[-1] = ("code", brace - 1, True)
+                    frames[-1] = ("code", brace - 1, True, 0, 0)
             if c == "\n":
                 line += 1
             i += 1
             continue
 
         # inside a literal
-        _, quote, raw, opened = frames[-1]
+        _, quote, raw, opened, opened_at = frames[-1]
         if not raw and c == "\\":
             if text[i + 1 : i + 2] == "\n":
                 line += 1
             i += 2
             continue
         if text.startswith("${", i):
-            frames.append(("code", 0, True))
+            frames.append(("code", 0, True, 0, 0))
             i += 2
             continue
         if c == quote:
+            # `'abc'def'` is not Dart. The mistake that matters is an apostrophe
+            # read as a closing quote followed immediately by more text, which is
+            # what `'Impossible d'ouvrir l'application.'` looks like to a lexer:
+            # the second apostrophe closes, `ouvrir l` follows as code, the third
+            # opens a literal that swallows the rest of the line, and the line
+            # ends balanced. The file is rejected by the compiler and accepted by
+            # a lexer that does not check what follows a closing quote — which is
+            # exactly how it passed CI for three commits.
+            #
+            # What may follow a closing quote: `''` (adjacent literals), `)` `,`
+            # `;` `]` `}` `:` end-of-line, whitespace, `+`. Anything else is
+            # reported at the line the literal opened on.
+            nxt = text[i + 1] if i + 1 < len(text) else "\n"
+            if not (nxt in "\n \t,;)]}:+'\"" or nxt == quote):
+                fail(opened)
+                frames.pop()
+                i += 1
+                continue
             frames.pop()
             i += 1
             continue

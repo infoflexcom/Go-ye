@@ -90,7 +90,14 @@ const pick = <T>(arr: readonly T[]): T => arr[rand(arr.length)];
 const name = () => `${pick(FIRST_NAMES)} ${pick(LAST_NAMES)}`;
 const phone = (i: number) => `+2348${String(10_000_000 + i).padStart(8, '0')}`;
 
-async function main() {
+export interface SeedOptions {
+  reset?: boolean;
+  bulk?: number;
+  /** Leave the database connection open; the caller closes it. Used by tests. */
+  external?: boolean;
+}
+
+export async function seedHierarchy(options: SeedOptions = {}) {
   // Seeding is DDL + fixture writing, so it runs as the owner role (same reason
   // as migrate.ts): the API role has no CREATE on `public` by design.
   const url =
@@ -101,7 +108,8 @@ async function main() {
   await client.connect();
   const started = Date.now();
 
-  if (RESET) await resetDatabase(client);
+  const reset = options.reset ?? RESET;
+  if (reset) await resetDatabase(client);
   const applied = await migrate(client);
   console.log(
     `migrations applied: ${applied.join(', ') || 'none (already up to date)'}`,
@@ -514,7 +522,16 @@ async function main() {
   await client.end();
 }
 
-main().catch((err) => {
-  console.error('SEED FAILED:', err.message);
-  process.exit(1);
-});
+async function main() {
+  await seedHierarchy({ reset: RESET, bulk: BULK });
+}
+
+// Importable as well as runnable: `demo-tenant.ts` builds on this seeder, and a
+// module that runs `main()` on import cannot be reused. Guarded the same way as
+// `migrate.ts`.
+if (require.main === module) {
+  main().catch((err) => {
+    console.error('SEED FAILED:', err.message);
+    process.exit(1);
+  });
+}

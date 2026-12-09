@@ -3388,7 +3388,7 @@ class Strings {
           GoYeLanguage.ha: 'An kasa buɗe manhajar. An kwafi lambar:',
           GoYeLanguage.ig: 'Enweghị ike imepe ngwa. E depụtaghachiri nọmba:',
           GoYeLanguage.fr:
-              'Impossible d'ouvrir l'application. Le numéro a été copié :',
+              'Impossible d\'ouvrir l\'application. Le numéro a été copié :',
           GoYeLanguage.pcm: 'App no open. Dem copy the number:',
         },
         'helpCommonProblems': <GoYeLanguage, String>{
@@ -3550,7 +3550,7 @@ class Strings {
           GoYeLanguage.yo: 'Ẹnìkan ní kí n pa dátà wọn rẹ́',
           GoYeLanguage.ha: 'Wani ya ce in goge bayanansa',
           GoYeLanguage.ig: 'Onye gwara m ka m hichapụ data ya',
-          GoYeLanguage.fr: 'Quelqu'un m'a demandé de supprimer ses données',
+          GoYeLanguage.fr: 'Quelqu\'un m\'a demandé de supprimer ses données',
           GoYeLanguage.pcm: 'Person ask me to delete their data',
         },
         'helpDeleteDataBody': <GoYeLanguage, String>{
@@ -3661,7 +3661,7 @@ class Strings {
               'A cikin ƙasa, ana lissafa yankuna da jimillarsu gefe da gefe, '
               'don a ga wanda ya koma baya ba tare da buɗe komai ba.',
           GoYeLanguage.ig:
-              'N'ime mba, a na-edepụta mpaghara na mkpokọta ha n'akụkụ, ka '
+              'N\'ime mba, a na-edepụta mpaghara na mkpokọta ha n\'akụkụ, ka '
               'ịhụ nke na-adalata na-enweghị imepe ihe ọ bụla.',
           GoYeLanguage.fr:
               'Dans un pays, les régions sont listées avec leurs totaux côte à '
@@ -4017,7 +4017,7 @@ class Strings {
               'Taabụ Today bụ ndepụta gị: onye ị ga-akpọ, onye ị ga-ekpele, '
               'onye ị ga-eleta. Kaa akara na nke ọ bụla.',
           GoYeLanguage.fr:
-              'L'onglet Aujourd'hui est votre liste : qui appeler, pour qui '
+              'L\'onglet Aujourd\'hui est votre liste : qui appeler, pour qui '
               'prier, qui visiter. Cochez chaque tâche faite.',
           GoYeLanguage.pcm:
               'Today tab na your list: who to call, who to pray for, who to '
