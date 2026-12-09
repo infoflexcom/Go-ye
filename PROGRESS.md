@@ -820,3 +820,69 @@ export contents and name, and a failed request shown as an error rather than as
 a report of zeros — the one failure that looks like success.
 
 **Still not delivered: PDF.** A-29 stands.
+### 8.2 — Operational monitoring
+
+**Status: complete.** Two endpoints, 35 tests, and the measurements that shaped
+them. Nothing here is described as working that was not run.
+
+**What it does.** `GET /metrics` returns Prometheus text exposition
+(`text/plain; version=0.0.4`, `cache-control: no-store`): process up, uptime,
+total requests, a per-route latency histogram over the 11 Prometheus default
+buckets, and an error total per route. `GET /operations` (Admin only) returns one
+report whose sections are database health, queue health and SMS/WhatsApp spend
+against the per-channel monthly caps, each graded `ok`/`warn`/`critical`, with the
+top-level status the worst of them. `?windowHours=` is bounded to 1–720 and
+defaults to 24.
+
+**Two findings came from running it, and both changed the code.**
+
+1. **The interceptor alone under-reported.** Nest interceptors see requests the
+   router handled; Express answers an unknown path *itself*, before the router
+   runs. Scraping a live server and then making one request to a missing route
+   moved `goye_requests_total` by 1 — the scrape — not 2. Unmatched traffic, which
+   is where a typo'd client endpoint and most scanning traffic lives, was invisible.
+   Fixed with a middleware that records **only** unrouted requests, so nothing is
+   double counted; the fix was then measured: in a clean window two 404s, one
+   `/health` and one scrape produced exactly `unmatched +2`, `/health +1`,
+   `/metrics +1`. A test pins each half of that rule.
+2. **The exposition was parsed by a real Prometheus client**, not merely eyeballed.
+   `prometheus_client.parser` accepted all five families, so the format is
+   right rather than approximately right.
+
+Two of my own test expectations were wrong and were corrected against arithmetic
+rather than against the code: the p95 of a fixture that is 95×0.02 plus 5×3
+seconds is 0.025 (a bucket boundary), and a projection that a budget will be
+exhausted this month must be `null` when it plainly will not.
+
+**What it deliberately is not.**
+
+- **No Prometheus or Grafana.** Neither is installable in this build environment,
+  so `/metrics` is served by the API process. The exposition format is the
+  standard one, so pointing a real scraper at it later needs a config file, not a
+  code change. Recorded as D-59.
+- **Counters are per instance and reset on restart.** A restarted replica starts
+  from zero, which is normal for a counter but means a dashboard must use
+  `rate()`/`increase()` and never the raw value. Recorded as A-30.
+- **"Queue health" is the sync outbox, not a job queue.** This system has no job
+  queue — synchronisation is the only queue-like thing — so the report describes
+  `sync_events` and `sync_conflicts` rather than implying a scheduler that does
+  not exist.
+- **`/metrics` is unauthenticated.** A scraper has no account, and the payload
+  carries no personal data: labels are route *patterns* and methods, never URLs,
+  user ids or query strings. A path parameter cannot become a label, so the
+  cardinality is bounded by the number of routes. Recorded as D-60.
+- **The full schema could not be migrated in this sandbox** — see the note under
+  Phase 5's environment section: this PostgreSQL build has no `ltree` and no
+  `btree_gist`, so `org_units USING gist (path)` cannot be created and the spend
+  and health queries were not executed against a real database here. The live
+  check above proves routing, auth and exposition, which need no schema; it is not
+  evidence that the SQL in `operations.service.ts` returns the right rows, and the
+  section does not claim otherwise. Running it is a CI/deployed-instance job.
+
+**Tests (35 across `monitoring.spec.ts` and `metrics.middleware.spec.ts`).** Bucket
+boundaries and p95 arithmetic; the histogram's cumulative shape; label escaping;
+route patterns not concrete paths; unmatched-only recording and no double
+counting; errored requests; the worst-of status; every threshold's edges; spend
+projection including both `null` cases; cap lookup per channel; window bounds; the
+Admin-only guard.
+

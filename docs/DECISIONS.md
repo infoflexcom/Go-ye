@@ -1026,3 +1026,60 @@ question. All three passed a hand review and failed the database.
 wrote this phase has PostgreSQL but no `ltree` contrib extension, so the probe
 stands `text` plus a `<@` operator in for it. CI's image has real `ltree`, so the
 same statements also run against the production semantics there.
+
+## D-59 — `/metrics` is served in-process in Prometheus text format, not via Prometheus and Grafana
+
+The brief asks for latency and error dashboards and for alerting. The standard
+answer is Prometheus scraping the API and Grafana drawing it, and neither can be
+installed in this build environment — the same network limit that shaped D-16.
+
+So the API serves `GET /metrics` in the Prometheus text exposition format
+(`version=0.0.4`) itself: no dependency, no sidecar, nothing to deploy. That is a
+deliberate choice of *format* over *tooling*: the exposition was accepted by a real
+`prometheus_client` parser, so a scraper added later needs a scrape config and not
+a code change. A bespoke JSON shape would have had to be rewritten.
+
+The cost is honest and stated: there is no dashboard and no alerting process in
+this repository — the numbers are exposed and the `/operations` report grades the
+current state, but the thing that pages a person at 3am is a deployment concern,
+and pretending otherwise in a doc would be the defect. What the brief's
+"cost/usage monitor with cap alerts" needs is delivered as graded sections in
+`/operations` (spend against each channel's cap, `warn` at 80%, `critical` at 100%
+or on any rejected message), which a monitor — or a cron and a mail — can read.
+
+## D-60 — `/metrics` is unauthenticated; the payload carries no personal data
+
+Every other route either needs a session or is deliberately public (`/health`,
+`/t/:token`). `/metrics` is public because a scraper has no account to log in with,
+and requiring one would mean either a second credential type or a scraper that
+holds an Admin token — the first is more machinery, the second is worse security
+than the exposure it prevents.
+
+What makes that acceptable is what the payload contains. Labels are the router's
+route *pattern* (`/converts/:id`), the method and, for a bucket, the bound. A path
+parameter or query string cannot become a label, so no id, phone number or name
+can appear, and the cardinality is bounded by the number of routes rather than by
+the number of records. The one thing a stranger learns is request volume and
+latency, which `/health` already hints at.
+
+If the API is ever exposed on a network where that is still too much, the fix is a
+scrape-side allowlist at the proxy; it needs no change here.
+
+## D-61 — Unrouted requests are counted by a middleware, because an interceptor cannot see them
+
+Measured, not assumed: with only the interceptor in place, one request to a
+missing route plus one scrape moved `goye_requests_total` by 1. Express answers
+an unknown path itself before the Nest router runs, so no interceptor executes and
+the most common hostile traffic — scanners, a client with a typo'd base URL — was
+counted by nothing.
+
+The fix is a middleware on `*` that records a request only when
+`req.route` is absent when the response finishes. Nest marks `req.route` when a
+route matched, so the two paths are disjoint: the interceptor owns routed requests,
+the middleware owns the rest, and nothing is counted twice. That disjointness is
+what the tests pin — a routed request recorded by the middleware would double
+every figure, and a fixed counter is harder to notice than a missing series.
+
+The alternative — an Express `notFoundHandler` appended after the Nest routes —
+would also work but couples `main.ts` to a monitoring service, and the middleware
+keeps the concern inside its own module.
