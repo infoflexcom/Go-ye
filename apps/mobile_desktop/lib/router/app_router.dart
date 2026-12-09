@@ -213,6 +213,23 @@ final Provider<GoRouter> appRouterProvider = Provider<GoRouter>((Ref ref) {
         builder: (BuildContext context, GoRouterState state) =>
             const ChangePasswordScreen(),
       ),
+      // Phase 7.1 — top level, not inside the ShellRoute. Both are full-screen
+      // takeovers: the tour is what a brand-new user sees *before* there is any
+      // navigation to show, and the help screen is reachable when the tour has
+      // not been finished. Registered inside the shell they mounted a sidebar
+      // with no selected destination, behind content that covers it.
+          GoRoute(
+            name: GoYeRoutes.tour,
+            path: GoYeRoutes.tourPath,
+            builder: (BuildContext context, GoRouterState state) =>
+                const TourScreen(),
+          ),
+          GoRoute(
+            name: GoYeRoutes.help,
+            path: GoYeRoutes.helpPath,
+            builder: (BuildContext context, GoRouterState state) =>
+                const HelpScreen(),
+          ),
       ShellRoute(
         builder: (BuildContext context, GoRouterState state, Widget child) =>
             AppShell(location: state.matchedLocation, child: child),
@@ -258,18 +275,6 @@ final Provider<GoRouter> appRouterProvider = Provider<GoRouter>((Ref ref) {
             path: GoYeRoutes.messagesPath,
             builder: (BuildContext context, GoRouterState state) =>
                 const MessagesScreen(),
-          ),
-          GoRoute(
-            name: GoYeRoutes.tour,
-            path: GoYeRoutes.tourPath,
-            builder: (BuildContext context, GoRouterState state) =>
-                const TourScreen(),
-          ),
-          GoRoute(
-            name: GoYeRoutes.help,
-            path: GoYeRoutes.helpPath,
-            builder: (BuildContext context, GoRouterState state) =>
-                const HelpScreen(),
           ),
         ],
       ),

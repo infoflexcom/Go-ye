@@ -44,8 +44,12 @@ class _TourScreenState extends ConsumerState<TourScreen> {
   }
 
   Future<void> _finish() async {
+    // The router is captured before the await: `context.go` afterwards is a
+    // BuildContext use across an async gap, which the analysis treats as an
+    // error even behind `mounted`.
+    final GoRouter router = GoRouter.of(context);
     await ref.read(tourSeenProvider.notifier).markSeen();
-    if (mounted) context.go(GoYeRoutes.dashboardPath);
+    router.go(GoYeRoutes.dashboardPath);
   }
 
   @override

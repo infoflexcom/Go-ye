@@ -163,6 +163,22 @@ void main() {
     expect(find.textContaining('by country'), findsOneWidget);
   });
 
+  testWidgets('the tour is not wrapped in the navigation shell', (tester) async {
+    tester.view.physicalSize = const Size(1400, 900);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    await _pump(tester, seen: <String>{});
+
+    // The tour and the help screen are full-screen takeovers. Registered inside
+    // the ShellRoute they also built a sidebar with no selected destination —
+    // the tour covered it, but the shell was still there. Asserting only that
+    // `TourScreen` is found let that ship; look for the shell too.
+    expect(find.byType(TourScreen), findsOneWidget);
+    expect(find.byType(AppShell), findsNothing);
+  });
+
   testWidgets('the help screen is always reachable, tour or no tour', (
     tester,
   ) async {
@@ -178,5 +194,6 @@ void main() {
     // A user who has never finished the tour can still read the help screen:
     // the redirect deliberately exempts /help and /tour.
     expect(find.byType(HelpScreen), findsOneWidget);
+    expect(find.byType(AppShell), findsNothing);
   });
 }

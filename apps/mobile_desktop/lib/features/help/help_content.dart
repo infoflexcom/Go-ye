@@ -81,7 +81,7 @@ abstract final class Tours {
   /// the word for "under me" changes, and the tour says the shape once rather
   /// than five times. `{level}` is substituted with the leader's own level.
   static const RoleTour leader = RoleTour(
-    role: '*_LEADER',
+    role: 'COUNTRY_LEADER',
     steps: <TourStep>[
       TourStep(
         titleKey: 'tourLeaderScopeTitle',
@@ -167,16 +167,24 @@ abstract final class Tours {
 
   /// The tour for [role], or null when the role has none (a role added to the
   /// API before the app is updated should get no tour, not the wrong one).
+  ///
+  /// `role` on a [RoleTour] is a plain API role or an `A|B` list of them — never
+  /// a pattern. It held `*_LEADER` for three commits, which no `==` or `split`
+  /// can match, so the five leader levels silently got no tour at all while the
+  /// tour test passed (it asserted the suffix rule in the code below, not the
+  /// field). A role that is not named by a tour gets the suffix rule, and a role
+  /// the suffix rule also misses gets nothing.
   static RoleTour? forRole(String? role) {
     if (role == null || role.isEmpty) return null;
     for (final RoleTour tour in all) {
-      if (tour.role.contains('|')) {
-        if (tour.role.split('|').contains(role)) return tour;
-      } else if (tour.role == role) {
-        return tour;
+      for (final String named in tour.role.split('|')) {
+        if (named == role) return tour;
       }
     }
-    // Country/region/province/zone/area all end in `_LEADER`.
+    // Country/region/province/zone/area all end in `_LEADER`. A future role
+    // named, say, `ASSISTANT_LEADER` would land here too, which is the right
+    // default: the leader tour is about the hierarchy, and every leader level
+    // has the same one.
     if (role.endsWith('_LEADER')) return leader;
     return null;
   }

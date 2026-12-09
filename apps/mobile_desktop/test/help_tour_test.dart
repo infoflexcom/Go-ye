@@ -92,6 +92,39 @@ void main() {
         expect(Tours.forRole(role), same(Tours.leader));
       }
     });
+
+    test('no tour declares a pattern instead of a role', () {
+      // The assertion above passed for three commits while `Tours.leader.role`
+      // was `*_LEADER`: the suffix rule caught every leader and hid the fact
+      // that the field matched nothing. This checks the field itself, so a
+      // tour whose `role` is not a real API role fails here rather than
+      // silently relying on the fallback.
+      final Set<String> apiRoles = <String>{
+        'ADMIN',
+        'COUNTRY_LEADER',
+        'REGION_LEADER',
+        'PROVINCE_LEADER',
+        'ZONE_LEADER',
+        'AREA_LEADER',
+        'PARISH_PASTOR_ADMIN',
+        'SOUL_WINNER',
+        'FOLLOWUP_WORKER',
+      };
+      for (final RoleTour tour in Tours.all) {
+        expect(tour.role, isNot(contains('*')));
+        for (final String named in tour.role.split('|')) {
+          expect(apiRoles, contains(named),
+              reason: '${tour.role} is not a role the API issues');
+        }
+      }
+      // And the field, not the fallback, is what resolves the first leader.
+      expect(Tours.forRole('COUNTRY_LEADER'), same(Tours.leader));
+      for (final RoleTour tour in Tours.all) {
+        if (tour.role.split('|').contains('COUNTRY_LEADER')) {
+          expect(tour, same(Tours.leader));
+        }
+      }
+    });
   });
 
   group('help topics', () {
