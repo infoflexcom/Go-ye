@@ -472,9 +472,9 @@ resource "aws_elasticache_parameter_group" "main" {
 }
 
 resource "aws_ssm_parameter" "redis_auth" {
-  name   = "/${local.name}/redis/auth-token"
-  type   = "SecureString"
-  value  = random_password.redis_auth.result
+  name  = "/${local.name}/redis/auth-token"
+  type  = "SecureString"
+  value = random_password.redis_auth.result
 }
 
 ##############################################################################
