@@ -11,7 +11,6 @@
 /// CI and therefore must be as small and as stupid as possible.
 library;
 
-import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data' show BytesBuilder;
 
