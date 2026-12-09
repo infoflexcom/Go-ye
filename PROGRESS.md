@@ -1070,3 +1070,35 @@ database latency, 5% / 20% for sync conflicts and 80% / 100% for spend, each wit
 says explicitly that a free-text feedback message or admin note naming a person is
 **not** covered by the automated erase, and that a complete erasure is a manual read.
 A runbook that claimed otherwise would be a false assurance about personal data.
+
+### 8.5 — The System Bible
+
+**Status: complete.** `docs/SYSTEM_BIBLE.md`, 13 sections: what the system is, the
+architecture, the hierarchy and the one rule, the data model (all 25 tables, grouped
+by purpose), roles, every API module, the three clients, background behaviour,
+security as built, where every credential lives, the build steps for each platform,
+an index to the runbooks, and a single table of known limitations.
+
+**Every count in it was checked, and two of my own were wrong when I wrote them.** I
+first wrote "17 modules, 17 controllers" from the shape of the directory listing;
+counting `app.module.ts` showed **19 modules and 19 controllers**, with `HealthController`
+registered directly rather than through a module. The table count (25) and the
+i18n key count (487) were verified the same way. This document is the reference people
+will trust without re-reading the code, so a plausible number is worse than no number.
+
+**What it states plainly rather than neatly:**
+
+- **iOS compiles and tests; it has never run on a device and has never produced a
+  signed artefact.** `ios.yml` builds on a macOS runner, which proves the code
+  compiles — not that the app works on an iPhone. The TestFlight entry in
+  `/releases/latest` has never been exercised.
+- **No production deployment exists**, because ten of the credentials in
+  `CREDENTIALS_NEEDED.md` are unsupplied. The Bible says so in §10 rather than
+  describing a deployment process as if it had been run.
+- The **device store is not encrypted** (A-20), the **app reports 0.5.0** (A-31), and
+  **`COMPLIANCE.md` §7.3 is wrong about `JWT_SECRET`** (D-66) — each in the known
+  limitations table, each pointing at where it is argued.
+
+The credential section lists **where** each secret lives and never a value, and says
+the thing worth saying once: there is no secret in this repository, and if you find
+one that is an incident.
