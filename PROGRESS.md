@@ -893,9 +893,9 @@ Admin-only guard.
 
 ### 8.3 — Feedback, feature requests, and the release process
 
-**Status: API and documentation complete; the app's button and the Admin inbox
-screen are the next slice, by agreement before this task started.** The brief asks
-for both; this records which half is delivered rather than implying the whole.
+**Status: complete.** API, the three client screens, the release documentation and
+the changelog. What is *not* delivered is stated at the end of the section rather
+than left to be discovered.
 
 **API.** Nine routes:
 
@@ -969,6 +969,61 @@ which already exists and is already public.
 Tests: 254 passing in 17 suites (24 new for feedback). `tsc` and
 `eslint --max-warnings=0` clean; `openapi.json` is 72 paths and 93 schemas;
 `check_dart_client`, `check_i18n` and `check_dart_symbols` all OK.
+
+### 8.3 — the client half
+
+Three screens, wired into the navigation for the roles that can use them:
+`/feedback` (send a message and see the office's reply), `/feature-requests` (the
+log, votable by everyone) and `/admin/feedback` (the Admin inbox). Feedback and the
+idea log sit in "More" rather than taking a bottom-bar slot from the daily work
+(A-23); the inbox is Admin-only, like the other consoles.
+
+**Two defects were caught by the repository's own checkers before CI ran.** I used
+snake_case fields (`m.admin_note`, `idea.shipped_in`) on generated models that are
+camelCase — `check_dart_symbols.py` caught it, and nothing else would have until the
+Dart compiler ran. And I declared the inbox provider as `FutureProviderFamily`, the
+riverpod 2 class that riverpod 3 removed: the exact mistake 8.1 paid a CI cycle for,
+repeated because I wrote it before checking how the neighbouring file declared its
+family.
+
+**Following the client through the generated code found a third, in the API.** All
+eight feedback and feature operations returned `dynamic`, because their responses had
+no `type:` — structurally valid, useless to a caller. They now carry models, so a
+screen cannot mistype a field without the compiler saying so. 17 untyped operations
+went to 8; the rest are pre-existing and untouched by this phase.
+
+**CI found one real layout bug, and this is the check the sandbox cannot perform.**
+`flutter analyze` passed — the Dart is sound — but every widget test that rendered
+the idea list failed: a 48dp `IconButton` stacked over its label in a `ListTile`'s
+`leading` slot overflows by 8px. The control is now a compact pair in `trailing`.
+The tests were right and the screen was wrong.
+
+**CI on `eee46e2`, as reported:** API, Flutter, OpenAPI + Dart client, Docker,
+Infra, Windows, Android(debug) and Android(low-end) all **success**.
+
+Two things are recorded rather than smoothed over:
+
+- The **first** run of `Android — emulator smoke run` on this commit **failed**, with
+  `A problem occurred configuring project ':gradle'` — and the step before it, the
+  APK build, had succeeded. That same workflow passed on the immediately preceding
+  commit. A re-run of the workflow, dispatched by hand on the same SHA, **succeeded**.
+  So it is a flake in the Gradle configuration step, not a regression in this work —
+  but it is written down because "green" on the second attempt is a different fact
+  from "green first time", and a flaky gate teaches people to re-run until it passes.
+- `iOS` and `Deploy` did not run: `iOS` needs a macOS runner dispatch and `Deploy`
+  runs on `main`. Nothing here claims they passed.
+
+**Tests: 21 new widget tests** (`test/feedback_test.dart`), covering: both new
+destinations offered to every role and the inbox to Admin only; the chosen category
+and typed words actually posted (with a non-default category, so a screen that always
+sends `bug` fails); an empty message refused without calling the server; a failed
+send reported rather than shown as success, with the words left in the box; the
+office's reply visible on your own message; counts read from the one response that
+also supplied the list; the filter reaching the server rather than hiding rows; a
+reply saved as `answered` with its note; a failed inbox not looking like an empty
+one; the vote count rounded (the 8.1 "31.0" defect class); vote and unvote following
+the server's own state; a shipped idea naming its release; a title too short refused
+before the round trip; and the enum-to-wire mappings pinned against the API's lists.
 
 **CI: all seven push-triggered workflows green on `94c4200`** — API, OpenAPI + Dart
 client, Flutter, Docker, Infra, Windows, Android. The other five
