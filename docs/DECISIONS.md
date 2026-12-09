@@ -848,3 +848,103 @@ for the route, `check_dart_client.py` keeps the generated model honest about
 camelCase envelope like the rest — with a client release that reads both. Until then
 a script that assumes the pattern will break exactly once, which is the cost of
 leaving it, and it is a smaller cost than breaking a client mid-pilot.
+
+## D-55 — The onboarding tour is a route, and its "seen" flag is per user id
+
+Two decisions that only look small.
+
+**A route, not an overlay.** The tour is a top-level `GoRoute` and is registered
+*outside* the `ShellRoute`, as is the Help & Support screen. An overlay on the
+dashboard would vanish with the widget tree — a phone call, a battery, an accidental
+back tap — leaving somebody half-taught with no way back. As a route it can be
+re-opened from Help & Support ("Show me the tour again"), and the skip is a
+navigation, not a state flag that might be lost. Both were briefly registered inside
+the `ShellRoute`, which built a sidebar with no selected destination behind a
+full-screen takeover; the tests now assert `AppShell` is *absent* on those screens,
+not merely that the screen is present.
+
+**Per user id, not per device.** `tour_seen_user_ids` holds a set of ids, not a
+boolean. Two leaders share a phone in a parish office; a boolean would mean the
+second one never sees the tour, and the one that most needs it is the one who
+inherits the phone. It is cleared with the rest of the local store on sign-out.
+
+**The redirect order is the bug that made it invisible.** `GoRouter` ignores a
+redirect whose target is the location it is already on. With the tour rule *after*
+the splash rule, `splash → /dashboard` was followed by `/dashboard → /tour`, which
+GoRouter dropped, so the tour never showed — in the app, not only in the test. The
+signed-in branch now decides the tour first, in one step from the splash.
+
+## D-56 — The helpdesk number is compiled in, and a failed launch copies itself
+
+`HelpdeskContact` reads `GOYE_HELPDESK_WHATSAPP` and `GOYE_HELPDESK_PHONE` from
+`--dart-define` at build time. It is never fetched.
+
+**Why:** the single most important thing the Help & Support screen has to do is tell
+somebody with *no network* who to call. A number fetched at startup is unavailable in
+exactly the case it exists for, and cached it is stale the first time the line
+changes. Compiling it in also means a build for a diocese carries that diocese's
+number, which is the right unit of ownership.
+
+**When launching fails** — no WhatsApp installed, no dialler, an OS that refuses
+`am start` — the number is copied to the clipboard and shown in a snackbar. A
+support button that does nothing is worse than one that is missing. `url_launcher`
+was rejected rather than added: it is a plugin with platform channels, and Phase 7 is
+not the place to add one; the desktop paths use `Process.run` and iOS returns
+`false` honestly (documented, not pretended).
+
+## D-57 — The demo tenant is a script over the seeder, guarded on `NODE_ENV`
+
+`src/db/scripts/demo-tenant.ts` runs the existing seeder and then adds what training
+needs: nine named accounts with one shared password (`DemoTrain2026`), and 128
+follow-up tasks in the parish the exercises use.
+
+**Reusing the seeder rather than duplicating it** is the point: a second copy of the
+hierarchy is a second thing to keep correct every time a level changes. `seed.ts`
+gained a `require.main` guard and a `seedHierarchy(options)` export for this, which
+also makes it usable from a test.
+
+**Two facts about the seeded data that training exposed and production hides:** the
+seeder writes converts with SQL, so a fresh database has *no follow-up tasks at all*
+(the API creates them on registration only), and `followup/tasks` lists pending rows
+only, so a database with no done tasks shows 0% completion. The demo script creates
+overdue, today, tomorrow and done tasks, and leaves every third convert unassigned so
+"assign this to somebody" can be taught.
+
+**The guard is on `NODE_ENV`, not on a hostname.** `--reset` drops every table and is
+refused under `NODE_ENV=production` without `--force`. A hostname check would be
+wrong: the repository builds one database per environment, so the demo tenant *is*
+staging with `--reset`, and a demo box in a diocese's own account must be protected by
+the same code.
+
+## D-58 — A checker that passes a file the compiler rejects is worse than no checker
+
+Three commits shipped `language.dart` with unescaped apostrophes
+(`'Impossible d'ouvrir l'application.'`). `check_i18n.py` read the second apostrophe
+as a closing delimiter and the third as opening a new literal, so the line ended
+balanced and the gate reported OK while `flutter analyze` and every build failed.
+
+The lexer now requires a closing quote to be followed by a delimiter (`'` `)` `,` `;`
+`]` `}` `:` whitespace or end-of-line); anything else is reported at the line the
+literal opened on. That change immediately found two more broken strings (fr, ig)
+that no build had reached yet.
+
+**The process consequence, which matters more than the fix:** `tools/test_check_i18n.py`
+now pins the lexer down with thirteen cases — including the exact strings that
+shipped — and runs in CI. Every checker added in this project was mutation-tested
+before being trusted; this one had been tested against a clean tree and a single
+apostrophe, and both were the easy case. A checker must be tested against the input
+that actually breaks the build.
+
+Three related gate defects were found in the same pass and fixed:
+
+* `check_dart_client.py` treated file-private Dart names (leading underscore) as
+  global declarations, so `local_store.dart`'s own `_open` field was reported as a
+  use of `help_screen.dart`'s `_open` function — a false failure against a clean tree.
+* `Tours.leader.role` was `'*_LEADER'`, a pattern no `==` or `split` matches, so the
+  five leader levels got **no tour**. The test passed because it asserted the suffix
+  fallback in `forRole`, not the field. It is now a concrete role and a test rejects a
+  pattern in that field.
+* `flutter_test_failures.py` discarded a failing test's own stdout whenever there was
+  an error message — which is every ordinary `expect` failure — and appended it at
+  the end of a string GitHub then truncated. The one fact that identified the tour
+  bug (`LANDED ON: /dashboard`) was being thrown away by the tool built to report it.

@@ -610,3 +610,43 @@ so iOS has never been built. No Windows toolchain, so the installer has never be
 installed, upgraded or uninstalled. No AWS account, so `terraform apply` has never
 run. Each of those is written into the document that covers it, next to the thing it
 would have proved.
+
+## Phase 7 — Training & Adoption (in progress)
+
+Sliced so each task is small enough to be reviewed and reverted on its own. A task is
+"done" here only when its own gates are green; the phase exit gate is at the end.
+
+| Task | What ships | State |
+|---|---|---|
+| 7.1 Onboarding tour, contextual help, Help & Support | `Tours` (four role tours, resolved per role), `TourScreen` (a top-level route, per-user-id seen flag), `HelpScreen` (five topics, WhatsApp/Call with clipboard fallback), helpdesk number via `--dart-define`; `shell-help` in the sidebar and the phone overflow | ✅ |
+| 7.2 Nine user guides (PDF) | `docs/training/` — nine guides, each showing add-a-convert, add members and read-the-dashboard at that level | ⬜ |
+| 7.3 Video scripts + storyboards | 2–3 min per main task, English with Yoruba/Hausa/Igbo/French/Pidgin placeholders | ⬜ |
+| 7.4 Train-the-trainer pack | slide outline, exercises on the demo accounts, one-page quick-start card per role, new-parish checklist | 🟨 `QUICK_START_CARDS.md` and `ONBOARDING_CHECKLIST.md` written; slides and exercises ⬜ |
+| 7.5 Helpdesk runbook | `docs/training/HELPDESK.md` — the same five questions the app answers, escalation path, response-time targets | ✅ |
+| 7.6 Demo/training environment | `demo-tenant.ts` (nine accounts, `DemoTrain2026`, resettable, `NODE_ENV` guard) + 128 follow-up tasks + `DEMO_ENVIRONMENT.md` | ✅ |
+
+### 7.1 — what CI proved, and what it did not
+
+The first push of 7.1 was red on three workflows within minutes, and every failure was
+real:
+
+* `language.dart` did not compile — unescaped French and Igbo apostrophes (D-58). The
+  `check_i18n` gate had passed the file.
+* The five leader levels got no tour: `Tours.leader.role` was `'*_LEADER'` (D-58).
+* The tour never appeared at all. `GoRouter` drops a redirect to the location it is
+  already on, so `splash → /dashboard → /tour` bounced back (D-55).
+* The tour and help screens were registered inside the `ShellRoute`.
+
+**What is green, from CI, at `dbd1fd4`:** Flutter — analyze and test, Android — debug
+build, Android — low-end usability, API — lint/test/build, OpenAPI + Dart client,
+Docker — compose smoke test, Infra. Windows is still running and Android emulator
+smoke has not reported. Those two numbers are the only ones worth quoting, and they
+come from the run list, not from this sandbox — there is still no Dart SDK here.
+
+### 7.6 — what was run here, and where
+
+`saved 126 units, 255 users, 252 converts, 252 members` then `128 follow-up tasks`,
+against a local Postgres on `:5433`. Five of the nine accounts were then used to log
+in to a real `dist` API and read `GET /dashboards/me`: Admin 252 total, country leader
+126, parish pastor 2 — the visibility rule, measured rather than described. The nine
+`demo-tenant` unit tests and the 176-test API suite pass here.
