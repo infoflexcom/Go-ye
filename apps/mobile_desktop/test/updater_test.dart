@@ -74,9 +74,14 @@ void main() {
         sha256Hex(List<int>.filled(1000, 0x61)),
         _hashOf(List<String>.filled(1000, 'a').join()),
       );
+      // Bytes, not text: `String.fromCharCodes` over 0..255 produces code
+      // points 128-255, which `utf8.encode` turns into two bytes each. Passing
+      // that string to the reference hashed 382 bytes and compared it with the
+      // 256-byte answer — a test bug, not a hash bug (production agreed with
+      // `hashlib` on all three inputs).
       expect(
         sha256Hex(List<int>.generate(256, (int i) => i)),
-        _hashOf(String.fromCharCodes(List<int>.generate(256, (int i) => i))),
+        _referenceBytes(List<int>.generate(256, (int i) => i)),
       );
     });
   });
@@ -340,6 +345,10 @@ const String _hex64 =
 /// A reference implementation supplied by the test, so a regression in
 /// [sha256Hex] cannot be "fixed" by also changing the expectation.
 String _hashOf(String text) => _reference(utf8.encode(text));
+
+/// The reference for byte input. Separate from [_hashOf] so a test that means
+/// bytes cannot accidentally mean text.
+String _referenceBytes(List<int> bytes) => _reference(List<int>.of(bytes));
 
 /// Independent SHA-256 over ASCII, written differently on purpose (padding via
 /// a length calculation rather than a loop).

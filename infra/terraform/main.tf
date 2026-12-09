@@ -437,13 +437,13 @@ resource "aws_elasticache_replication_group" "main" {
   replication_group_id = "${local.name}-redis"
   description          = "Go-Ye queues and throttle state"
 
-  engine               = "redis"
-  engine_version       = "7.1"
-  node_type            = var.redis_node_type
-  num_cache_clusters   = var.redis_replicas + 1
-  port                 = 6379
-  subnet_group_name    = aws_elasticache_subnet_group.main.name
-  security_group_ids   = [aws_security_group.redis.id]
+  engine             = "redis"
+  engine_version     = "7.1"
+  node_type          = var.redis_node_type
+  num_cache_clusters = var.redis_replicas + 1
+  port               = 6379
+  subnet_group_name  = aws_elasticache_subnet_group.main.name
+  security_group_ids = [aws_security_group.redis.id]
 
   # Queues hold no personal data (job ids and unit ids only), but they do hold
   # the fact that a follow-up call is due, so they are encrypted anyway.
