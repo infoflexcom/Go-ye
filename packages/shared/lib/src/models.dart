@@ -1365,6 +1365,98 @@ class CreateConvertDto {
           .toList();
 }
 
+/// `CreateFeatureDto` from the OpenAPI schema.
+class CreateFeatureDto {
+  final String title;
+  final String? detail;
+
+  const CreateFeatureDto({
+    required this.title,
+    this.detail,
+  });
+
+  factory CreateFeatureDto.fromJson(Map<String, dynamic> json) {
+    return CreateFeatureDto(
+      title: json['title'] as String,
+      detail: json['detail'] as String?,
+    );
+  }
+
+  Map<String, dynamic> toJson() {
+    final map = <String, dynamic>{};
+    map['title'] = title;
+    if (detail != null) map['detail'] = detail;
+    return map;
+  }
+
+  CreateFeatureDto copyWith({
+    String? title,
+    String? detail,
+  }) {
+    return CreateFeatureDto(
+      title: title ?? this.title,
+      detail: detail ?? this.detail,
+    );
+  }
+
+  static List<CreateFeatureDto> listFromJson(dynamic json) =>
+      (json as List<dynamic>? ?? const <dynamic>[])
+          .map((e) => CreateFeatureDto.fromJson(e as Map<String, dynamic>))
+          .toList();
+}
+
+/// `CreateFeedbackDto` from the OpenAPI schema.
+class CreateFeedbackDto {
+  final String category;
+  final String body;
+  final String? screen;
+  final String? appVersion;
+
+  const CreateFeedbackDto({
+    required this.category,
+    required this.body,
+    this.screen,
+    this.appVersion,
+  });
+
+  factory CreateFeedbackDto.fromJson(Map<String, dynamic> json) {
+    return CreateFeedbackDto(
+      category: json['category'] as String,
+      body: json['body'] as String,
+      screen: json['screen'] as String?,
+      appVersion: (json['appVersion'] ?? json['app_version']) as String?,
+    );
+  }
+
+  Map<String, dynamic> toJson() {
+    final map = <String, dynamic>{};
+    map['category'] = category;
+    map['body'] = body;
+    if (screen != null) map['screen'] = screen;
+    if (appVersion != null) map['appVersion'] = appVersion;
+    return map;
+  }
+
+  CreateFeedbackDto copyWith({
+    String? category,
+    String? body,
+    String? screen,
+    String? appVersion,
+  }) {
+    return CreateFeedbackDto(
+      category: category ?? this.category,
+      body: body ?? this.body,
+      screen: screen ?? this.screen,
+      appVersion: appVersion ?? this.appVersion,
+    );
+  }
+
+  static List<CreateFeedbackDto> listFromJson(dynamic json) =>
+      (json as List<dynamic>? ?? const <dynamic>[])
+          .map((e) => CreateFeedbackDto.fromJson(e as Map<String, dynamic>))
+          .toList();
+}
+
 /// `CreateMemberDto` from the OpenAPI schema.
 class CreateMemberDto {
   final String fullName;
@@ -5299,6 +5391,92 @@ class UpdateConvertDto {
   static List<UpdateConvertDto> listFromJson(dynamic json) =>
       (json as List<dynamic>? ?? const <dynamic>[])
           .map((e) => UpdateConvertDto.fromJson(e as Map<String, dynamic>))
+          .toList();
+}
+
+/// `UpdateFeatureDto` from the OpenAPI schema.
+class UpdateFeatureDto {
+  final String? status;
+  final String? shippedIn;
+  final String? adminNote;
+
+  const UpdateFeatureDto({
+    this.status,
+    this.shippedIn,
+    this.adminNote,
+  });
+
+  factory UpdateFeatureDto.fromJson(Map<String, dynamic> json) {
+    return UpdateFeatureDto(
+      status: json['status'] as String?,
+      shippedIn: (json['shippedIn'] ?? json['shipped_in']) as String?,
+      adminNote: (json['adminNote'] ?? json['admin_note']) as String?,
+    );
+  }
+
+  Map<String, dynamic> toJson() {
+    final map = <String, dynamic>{};
+    if (status != null) map['status'] = status;
+    if (shippedIn != null) map['shippedIn'] = shippedIn;
+    if (adminNote != null) map['adminNote'] = adminNote;
+    return map;
+  }
+
+  UpdateFeatureDto copyWith({
+    String? status,
+    String? shippedIn,
+    String? adminNote,
+  }) {
+    return UpdateFeatureDto(
+      status: status ?? this.status,
+      shippedIn: shippedIn ?? this.shippedIn,
+      adminNote: adminNote ?? this.adminNote,
+    );
+  }
+
+  static List<UpdateFeatureDto> listFromJson(dynamic json) =>
+      (json as List<dynamic>? ?? const <dynamic>[])
+          .map((e) => UpdateFeatureDto.fromJson(e as Map<String, dynamic>))
+          .toList();
+}
+
+/// `UpdateFeedbackDto` from the OpenAPI schema.
+class UpdateFeedbackDto {
+  final String? status;
+  final String? adminNote;
+
+  const UpdateFeedbackDto({
+    this.status,
+    this.adminNote,
+  });
+
+  factory UpdateFeedbackDto.fromJson(Map<String, dynamic> json) {
+    return UpdateFeedbackDto(
+      status: json['status'] as String?,
+      adminNote: (json['adminNote'] ?? json['admin_note']) as String?,
+    );
+  }
+
+  Map<String, dynamic> toJson() {
+    final map = <String, dynamic>{};
+    if (status != null) map['status'] = status;
+    if (adminNote != null) map['adminNote'] = adminNote;
+    return map;
+  }
+
+  UpdateFeedbackDto copyWith({
+    String? status,
+    String? adminNote,
+  }) {
+    return UpdateFeedbackDto(
+      status: status ?? this.status,
+      adminNote: adminNote ?? this.adminNote,
+    );
+  }
+
+  static List<UpdateFeedbackDto> listFromJson(dynamic json) =>
+      (json as List<dynamic>? ?? const <dynamic>[])
+          .map((e) => UpdateFeedbackDto.fromJson(e as Map<String, dynamic>))
           .toList();
 }
 

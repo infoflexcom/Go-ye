@@ -485,6 +485,204 @@ extension GoYeApi on ApiClient {
     );
   }
 
+  /// The feature-request log, most-wanted first. Any user.
+  Future<ApiResponse<dynamic>> featureRequestControllerList({
+    String? status, // query
+    String? bearerToken,
+  }) {
+    return call<dynamic>((
+      String baseUrl,
+      Map<String, String> headers,
+    ) => ApiRequest(
+      method: 'GET',
+      url: '/feature-requests',
+      baseUrl: baseUrl,
+      headers: headers,
+      query: buildQuery(<String, String?>{
+        'status': status?.toString(),
+      }),
+      body: null,
+      expectStatus: 200,
+    ),
+      bearerToken: bearerToken,
+    );
+  }
+
+  /// Propose an idea.
+  Future<ApiResponse<dynamic>> featureRequestControllerCreate({
+    required CreateFeatureDto body,
+    String? bearerToken,
+  }) {
+    return call<dynamic>((
+      String baseUrl,
+      Map<String, String> headers,
+    ) => ApiRequest(
+      method: 'POST',
+      url: '/feature-requests',
+      baseUrl: baseUrl,
+      headers: headers,
+      query: null,
+      body: body.toJson(),
+      expectStatus: 201,
+    ),
+      bearerToken: bearerToken,
+    );
+  }
+
+  /// Admin: decide on an idea, and name the release when it ships.
+  Future<ApiResponse<dynamic>> featureRequestControllerUpdate({
+    required String id, // path
+    required UpdateFeatureDto body,
+    String? bearerToken,
+  }) {
+    return call<dynamic>((
+      String baseUrl,
+      Map<String, String> headers,
+    ) => ApiRequest(
+      method: 'PATCH',
+      url: '/feature-requests/$id',
+      baseUrl: baseUrl,
+      headers: headers,
+      query: null,
+      body: body.toJson(),
+      expectStatus: 200,
+    ),
+      bearerToken: bearerToken,
+    );
+  }
+
+  /// Withdraw your vote. Idempotent.
+  Future<ApiResponse<dynamic>> featureRequestControllerUnvote({
+    required String id, // path
+    String? bearerToken,
+  }) {
+    return call<dynamic>((
+      String baseUrl,
+      Map<String, String> headers,
+    ) => ApiRequest(
+      method: 'DELETE',
+      url: '/feature-requests/$id/vote',
+      baseUrl: baseUrl,
+      headers: headers,
+      query: null,
+      body: null,
+      expectStatus: 200,
+    ),
+      bearerToken: bearerToken,
+    );
+  }
+
+  /// Vote for an idea. Idempotent — a second tap changes nothing.
+  Future<ApiResponse<dynamic>> featureRequestControllerVote({
+    required String id, // path
+    String? bearerToken,
+  }) {
+    return call<dynamic>((
+      String baseUrl,
+      Map<String, String> headers,
+    ) => ApiRequest(
+      method: 'POST',
+      url: '/feature-requests/$id/vote',
+      baseUrl: baseUrl,
+      headers: headers,
+      query: null,
+      body: null,
+      expectStatus: 200,
+    ),
+      bearerToken: bearerToken,
+    );
+  }
+
+  /// Send feedback. Any signed-in user.
+  Future<ApiResponse<dynamic>> feedbackControllerCreate({
+    required CreateFeedbackDto body,
+    String? bearerToken,
+  }) {
+    return call<dynamic>((
+      String baseUrl,
+      Map<String, String> headers,
+    ) => ApiRequest(
+      method: 'POST',
+      url: '/feedback',
+      baseUrl: baseUrl,
+      headers: headers,
+      query: null,
+      body: body.toJson(),
+      expectStatus: 201,
+    ),
+      bearerToken: bearerToken,
+    );
+  }
+
+  /// Admin: everything users have sent, unhandled first.
+  Future<ApiResponse<dynamic>> feedbackControllerInbox({
+    String? status, // query
+    double? limit, // query
+    double? offset, // query
+    String? bearerToken,
+  }) {
+    return call<dynamic>((
+      String baseUrl,
+      Map<String, String> headers,
+    ) => ApiRequest(
+      method: 'GET',
+      url: '/feedback/inbox',
+      baseUrl: baseUrl,
+      headers: headers,
+      query: buildQuery(<String, String?>{
+        'status': status?.toString(),
+        'limit': limit?.toString(),
+        'offset': offset?.toString(),
+      }),
+      body: null,
+      expectStatus: 200,
+    ),
+      bearerToken: bearerToken,
+    );
+  }
+
+  /// Your own feedback, newest first, with Admin’s replies.
+  Future<ApiResponse<dynamic>> feedbackControllerMine({
+    String? bearerToken,
+  }) {
+    return call<dynamic>((
+      String baseUrl,
+      Map<String, String> headers,
+    ) => ApiRequest(
+      method: 'GET',
+      url: '/feedback/mine',
+      baseUrl: baseUrl,
+      headers: headers,
+      query: null,
+      body: null,
+      expectStatus: 200,
+    ),
+      bearerToken: bearerToken,
+    );
+  }
+
+  /// Admin: record the status and the reply to a message.
+  Future<ApiResponse<dynamic>> feedbackControllerUpdate({
+    required String id, // path
+    required UpdateFeedbackDto body,
+    String? bearerToken,
+  }) {
+    return call<dynamic>((
+      String baseUrl,
+      Map<String, String> headers,
+    ) => ApiRequest(
+      method: 'PATCH',
+      url: '/feedback/$id',
+      baseUrl: baseUrl,
+      headers: headers,
+      query: null,
+      body: body.toJson(),
+      expectStatus: 200,
+    ),
+      bearerToken: bearerToken,
+    );
+  }
+
   /// Escalate overdue tasks one step (worker > pastor > area leader). Idempotent; accepts a simulated clock.
   Future<ApiResponse<Map<String, dynamic>>> followupControllerEscalate({
     required EscalateDto body,

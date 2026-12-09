@@ -1871,6 +1871,310 @@
         ]
       }
     },
+    "/feedback": {
+      "post": {
+        "operationId": "FeedbackController_create",
+        "summary": "Send feedback. Any signed-in user.",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateFeedbackDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "The stored message."
+          }
+        },
+        "tags": [
+          "feedback"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/feedback/mine": {
+      "get": {
+        "operationId": "FeedbackController_mine",
+        "summary": "Your own feedback, newest first, with Admin’s replies.",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Up to 200 messages."
+          }
+        },
+        "tags": [
+          "feedback"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/feedback/inbox": {
+      "get": {
+        "operationId": "FeedbackController_inbox",
+        "summary": "Admin: everything users have sent, unhandled first.",
+        "parameters": [
+          {
+            "name": "status",
+            "required": false,
+            "in": "query",
+            "description": "Narrow to one state. Omit for the whole inbox, unhandled first.",
+            "schema": {
+              "enum": [
+                "new",
+                "in_progress",
+                "answered",
+                "closed"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "description": "Page size, 1–200. Default 50.",
+            "schema": {
+              "example": 50,
+              "type": "number"
+            }
+          },
+          {
+            "name": "offset",
+            "required": false,
+            "in": "query",
+            "description": "Rows to skip. Default 0.",
+            "schema": {
+              "example": 0,
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "A page plus counts per status."
+          }
+        },
+        "tags": [
+          "feedback"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/feedback/{id}": {
+      "patch": {
+        "operationId": "FeedbackController_update",
+        "summary": "Admin: record the status and the reply to a message.",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateFeedbackDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The updated message."
+          }
+        },
+        "tags": [
+          "feedback"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/feature-requests": {
+      "get": {
+        "operationId": "FeatureRequestController_list",
+        "summary": "The feature-request log, most-wanted first. Any user.",
+        "parameters": [
+          {
+            "name": "status",
+            "required": false,
+            "in": "query",
+            "description": "Narrow the log to one state.",
+            "schema": {
+              "enum": [
+                "proposed",
+                "planned",
+                "declined",
+                "shipped"
+              ],
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Up to 200 ideas, with your own vote marked."
+          }
+        },
+        "tags": [
+          "features"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      },
+      "post": {
+        "operationId": "FeatureRequestController_create",
+        "summary": "Propose an idea.",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateFeatureDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "The stored idea, already carrying your vote."
+          }
+        },
+        "tags": [
+          "features"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/feature-requests/{id}/vote": {
+      "post": {
+        "operationId": "FeatureRequestController_vote",
+        "summary": "Vote for an idea. Idempotent — a second tap changes nothing.",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The idea with the recomputed count."
+          }
+        },
+        "tags": [
+          "features"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      },
+      "delete": {
+        "operationId": "FeatureRequestController_unvote",
+        "summary": "Withdraw your vote. Idempotent.",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The idea with the recomputed count."
+          }
+        },
+        "tags": [
+          "features"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/feature-requests/{id}": {
+      "patch": {
+        "operationId": "FeatureRequestController_update",
+        "summary": "Admin: decide on an idea, and name the release when it ships.",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateFeatureDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The updated idea."
+          }
+        },
+        "tags": [
+          "features"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
     "/admin/countries": {
       "get": {
         "operationId": "AdminController_countries",
@@ -5335,6 +5639,104 @@
           "cost",
           "status"
         ]
+      },
+      "CreateFeedbackDto": {
+        "type": "object",
+        "properties": {
+          "category": {
+            "type": "string",
+            "enum": [
+              "bug",
+              "question",
+              "praise",
+              "complaint",
+              "other"
+            ],
+            "example": "bug",
+            "description": "What kind of message this is."
+          },
+          "body": {
+            "type": "string",
+            "example": "The follow-up list shows a blank name for one convert.",
+            "description": "The message. Required, at most 4000 characters."
+          },
+          "screen": {
+            "type": "string",
+            "example": "/followup",
+            "description": "The screen the user was on, so the report can be placed."
+          },
+          "appVersion": {
+            "type": "string",
+            "example": "0.8.0",
+            "description": "The app release that sent this, from its own version."
+          }
+        },
+        "required": [
+          "category",
+          "body"
+        ]
+      },
+      "UpdateFeedbackDto": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "new",
+              "in_progress",
+              "answered",
+              "closed"
+            ],
+            "example": "answered"
+          },
+          "adminNote": {
+            "type": "string",
+            "example": "Fixed in 0.8.1 — the name is now refreshed on retry.",
+            "description": "What Admin did, shown back to the sender."
+          }
+        }
+      },
+      "CreateFeatureDto": {
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string",
+            "example": "Offline mode for the soul-winner form",
+            "description": "The idea in one line. 3–200 characters."
+          },
+          "detail": {
+            "type": "string",
+            "example": "Our area has no network on Sundays.",
+            "description": "Why it matters. Optional."
+          }
+        },
+        "required": [
+          "title"
+        ]
+      },
+      "UpdateFeatureDto": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "proposed",
+              "planned",
+              "declined",
+              "shipped"
+            ],
+            "example": "shipped"
+          },
+          "shippedIn": {
+            "type": "string",
+            "example": "0.9.0",
+            "description": "The release an idea went out in. Required when status is shipped."
+          },
+          "adminNote": {
+            "type": "string",
+            "description": "Admin’s note, shown in the log."
+          }
+        }
       },
       "CountrySummaryModel": {
         "type": "object",
