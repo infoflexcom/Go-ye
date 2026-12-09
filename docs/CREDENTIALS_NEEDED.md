@@ -68,6 +68,12 @@ as the DNS host is the easy path and works with the terraform in `infra/`.
 | `downloads.goye.ng` | the Windows installer bucket/CDN | same |
 | `goye.ng` (root) | the privacy policy / landing page | you, once 6.3/6.4 need a URL |
 
+`SMOKE_EMAIL` / `SMOKE_PASSWORD` are a **normal, non-Admin** account (a parish
+leader) used by the post-deploy smoke test. Non-Admin on purpose: an Admin bypasses
+RLS, so a smoke test signed in as Admin proves the API answers but not that the
+policies scoping a real leader's data still work. Create it on staging, and the same
+one on production, with a password that is not reused anywhere.
+
 **What it unblocks.** Every `https://` URL the clients verify. The desktop updater
 **refuses a non-`https` download** (D-49) — that is not a preference, it is a
 man-in-the-middle guard — so without TLS on a real hostname the Windows updater
@@ -93,6 +99,7 @@ via OIDC. Create it once by hand; everything after that is terraform.
 | `AWS_REGION` | repo secret (e.g. `eu-west-1`) | GitHub → Actions secrets |
 | `DATABASE_ADMIN_URL` | repo **environment** secret (`staging`, `production`) | GitHub → Environments |
 | `SLACK_WEBHOOK_URL` | repo secret (optional) | GitHub → Actions secrets |
+| `SMOKE_EMAIL` + `SMOKE_PASSWORD` | repo secret (optional, but wanted) | GitHub → Actions secrets |
 
 The role's ARN looks like
 `arn:aws:iam::<account-id>:role/goye-github-deploy`. The trust policy must name

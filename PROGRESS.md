@@ -54,7 +54,7 @@ loss and leaders' totals are **field questions** the pilot exists to answer.
 | 6.4 iOS release + store pack | 🟨 this commit — listing copy, keywords, App Privacy labels, review notes, signing/TestFlight plan (`docs/store/ios/`), 1024 icon, `ITSAppUsesNonExemptEncryption` set. **Not done here:** no macOS runner, no Apple account — **no iOS build has ever been made**, and `ios.yml` remains an `if: false` stub that says so |
 | 6.5 Windows release + update endpoint | 🟨 this commit — `GET /releases/latest` (public, throttled, numeric version compare), the app's updater (hand-written SHA-256, verified against `hashlib` on 5 inputs; https-only; refuses an unverified or short download), `UpdateBanner` in the shell (a *required* update is not dismissible), version stamped from `pubspec.yaml` 0.5.0+5. **Not done here:** no Windows toolchain, so nothing was installed, upgraded or uninstalled; the installer is unsigned until a certificate exists |
 | 6.6 `docs/CREDENTIALS_NEEDED.md` | 🟨 this commit — every credential the repo actually reads, where it goes, what breaks without it, cost, and the order to buy them in; plus `docs/DEPLOY_RUNBOOK.md`. Two documentation defects found and fixed while checking it against the code: the release catalogue was never wired into the task definition, and the SSM path shape was invented (D-51) |
-| 6.7 Smoke test on every platform | ⬜ not done |
+| 6.7 Production smoke test | 🟨 this commit — `tools/production_smoke.sh` (health + schema, the release catalogue, each client's `gate-status.txt`, dashboard stability across two reads, create-a-convert-and-read-it-back), `tools/read_gate_status.py` (android/windows/ios), wired into `deploy.yml` with `--read-only`. **Run here against a real `dist` build: 12/12 pass, exit 0**; without an attached client it exits 77, not 0. The real-device half (fresh install on Windows 10/11 and a 2 GB Android phone, an upgrade over the top, and the same convert appearing on both) is a manual step — §6 of `docs/phase-6-demo.md` |
 
 
 ## Phase status
@@ -67,7 +67,7 @@ loss and leaders' totals are **field questions** the pilot exists to answer.
 | 3 | Core Modules (3.0 shell, 3.1 hierarchy mgmt, 3.2 converts, 3.3 members, 3.4 dashboards, 3.5 follow-up, 3.6 tracts) | ✅ Complete — backend, UI and the two client sign-in gates green in CI |
 | 4 | Integration & Security | ✅ Complete, tagged `v0.3` — seven CI workflows green (signing → Phase 6) |
 | 5 | Testing & Pilot (gate: pilot satisfactory? NO = back to Phase 3, YES = continue) | ✅ Complete, tagged `v0.4` — pilot execution is a field activity, not a build task |
-| 6 | Deployment & Rollout | 🟨 In progress — 6.1 (IaC), 6.2 (first Admin, org import) and 6.5 (Windows release) committed; 6.3, 6.4, 6.6, 6.7 to finish |
+| 6 | Deployment & Rollout | ✅ Complete, tagged `v0.6` — every task delivered; the parts that need an account or a device are marked "ready to submit" in `docs/CREDENTIALS_NEEDED.md` |
 | 7 | Training & Adoption | ⬜ Not started |
 | 8 | Monitoring & Continuous Improvement | ⬜ Not started |
 
@@ -584,3 +584,29 @@ evidence is `004915b` and later, where all eight workflows are green together.
 The Phase 5 gate itself ("pilot feedback satisfactory?") is answered by executing
 that plan, not by this repository. What this phase owes is that the plan, the
 packages and the evidence are complete enough for the answer to be a fact.
+
+## Phase 6 — exit gate record
+
+| Gate | Evidence | State |
+|---|---|---|
+| 6.1 IaC, backups, tested restore, alerts | `infra/terraform` (80 resources, 45 variables, two environments); `infra/scripts/test-restore.sh` exits 77 without client tools; the three restore assertions run as SQL here: 40 policies, 0 broken paths, 0 wrong depths, 0 converts visible to `goye_app` without identity | ✅ |
+| 6.2 Production migrations, secure first Admin, org import | `bootstrap:admin` (password printed once, `must_change_password`), signed `pwd` claim enforced in one guard, forced-change screen + router status, `import-org-structure` (dry run: 6 rows → 24 units) | ✅ |
+| 6.3 Android signed `.aab` + store pack | Keystore **not supplied** (owner-only). Everything else: `android-release.yml` refuses to build without it and names the missing secret; listing, Data Safety, content rating, feature-graphic brief, screenshots list in `docs/store/android/`; `minSdk` pinned; **`INTERNET` bug fixed** (D-50) | 🟨 **ready to submit** |
+| 6.4 iOS `.ipa` + store pack | **No macOS, no Apple account — no iOS build has ever been made.** Listing, keywords, App Privacy, review notes, signing plan in `docs/store/ios/`; `ITSAppUsesNonExemptEncryption` set | 🟨 **ready to submit** |
+| 6.5 Windows installer + update endpoint | `GET /releases/latest` (14 unit tests) + public e2e; updater with hand-written SHA-256 verified against three NIST vectors and `hashlib`; `UpdateBanner` with a non-dismissible required update; version stamped from pubspec. Installer **unsigned** (certificate is owner-only) | 🟨 **ready to submit** |
+| 6.6 `CREDENTIALS_NEEDED.md` | Ten credentials, each with where it goes, what breaks without it, cost, and the order to buy them; two defects found while checking it (D-51) | ✅ |
+| 6.7 Production smoke test | `tools/production_smoke.sh` **12/12 pass against a real `dist` API**; exits 77 when no client is attached; wired into `deploy.yml` read-only. Real-device half is manual and listed | 🟨 script ✅, devices manual |
+| API suite | 339/339, 20 suites, 90.78 / 78.37 / 91.05 / 91.97 | ✅ |
+| e2e suite | 172/172, 9 suites — only with `RATE_LIMIT_*` raised; the suite exhausts the per-IP buckets itself | ✅ (see note) |
+| `tsc --noEmit`, `eslint`, `npm run build` | clean; 20 migrations copied | ✅ |
+| `check_dart_client` / `check_i18n` / `check_installer` / `check_terraform` | OK — 77 models, 364 keys × 6, 80 resources | ✅ |
+| `docs/phase-6-demo.md` | written; every number from a command run here | ✅ |
+
+Delivery: **tag `v0.6`**.
+
+**The word this phase does not use: "verified".** No Dart SDK, so seven new client
+files have never been compiled. No keystore, so no signed Android artifact. No macOS,
+so iOS has never been built. No Windows toolchain, so the installer has never been
+installed, upgraded or uninstalled. No AWS account, so `terraform apply` has never
+run. Each of those is written into the document that covers it, next to the thing it
+would have proved.

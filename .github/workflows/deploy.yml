@@ -204,6 +204,40 @@ jobs:
           echo "::error title=smoke::/health never answered"
           exit 1
 
+      # Phase 6.7 — the same script a human runs, run by the deploy.
+      #
+      # `--read-only`: this must not create a convert in a parish's data. The
+      # write half of the smoke test is a human step against staging, documented
+      # in docs/phase-6-demo.md, because "created a record and left it there" is
+      # not something a pipeline should do to production.
+      - name: Production smoke test (read-only)
+        env:
+          ENVIRONMENT: ${{ steps.env.outputs.environment }}
+          SMOKE_EMAIL: ${{ secrets.SMOKE_EMAIL }}
+          SMOKE_PASSWORD: ${{ secrets.SMOKE_PASSWORD }}
+        run: |
+          URL="https://api.${ENVIRONMENT}.goye.ng"
+          if [ "$ENVIRONMENT" = "prod" ]; then URL="https://api.goye.ng"; fi
+          ARGS="--api $URL --read-only"
+          # Without credentials the session half is skipped, not failed: a deploy
+          # to an environment with no smoke account should still prove it is up.
+          if [ -n "$SMOKE_EMAIL" ] && [ -n "$SMOKE_PASSWORD" ]; then
+            ARGS="$ARGS --email $SMOKE_EMAIL --password $SMOKE_PASSWORD"
+          else
+            echo "::warning title=smoke::SMOKE_EMAIL/PASSWORD unset; the API half runs without a session"
+          fi
+          # 77 means "no platform client attached" — true in CI, and not a pass.
+          # Treated as success only because the platform half of 6.7 is a manual
+          # step on real devices; everything the API can prove has already run.
+          set +e
+          python3 tools/production_smoke.sh $ARGS
+          RC=$?
+          set -e
+          if [ $RC -ne 0 ] && [ $RC -ne 77 ]; then exit $RC; fi
+          if [ $RC -eq 77 ]; then
+            echo "::notice title=smoke::API half passed; platform clients are a manual step (docs/phase-6-demo.md)"
+          fi
+
       - name: Announce
         if: always() && env.SLACK != ''
         env:
