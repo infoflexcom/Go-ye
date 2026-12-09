@@ -1316,6 +1316,12 @@ against the real boot path rather than only as a pure function — compose's val
 **BOOT**, each of the four defects **REFUSED** with
 `Refusing to start: production configuration is unsafe`.
 
+**CI green on `5876fa9`, all seven.** The one that matters most here is
+`Docker — compose smoke test`: it boots the real image with the real compose environment,
+so the container starting at all is the evidence that the compose fix is right — not my
+reading of the YAML. If the pepper had been left out, that job is where it would have
+gone red.
+
 **What it would not have caught.** `infra/terraform/main.tf` already generates a random
 48-character pepper into SSM, so the AWS path was never exposed. This guards hand-built
 deployments and compose — which is what a pilot site does.
