@@ -5,11 +5,17 @@ on:
     branches: [main, 'arena/**']
     paths:
       - 'apps/mobile_desktop/**'
+      - 'docs/phase-*-demo.md'
+      - 'tools/check_demo_docs.py'
+      - 'tools/test_check_demo_docs.py'
       - 'tools/flutter_test_failures.py'
       - '.github/workflows/flutter.yml'
   pull_request:
     paths:
       - 'apps/mobile_desktop/**'
+      - 'docs/phase-*-demo.md'
+      - 'tools/check_demo_docs.py'
+      - 'tools/test_check_demo_docs.py'
       - 'tools/flutter_test_failures.py'
       - '.github/workflows/flutter.yml'
   workflow_dispatch:
@@ -47,6 +53,15 @@ jobs:
         run: |
           python3 tools/test_check_version.py
           python3 tools/check_version.py
+
+      # Demo docs name screens and buttons; a doc that invents one is a defect.
+      # Runs after the version check because the two share the "only ever saw a
+      # clean tree" problem (D-58) and are mutation-tested the same way.
+      - name: Demo docs name only screens, keys and files that exist
+        working-directory: .
+        run: |
+          python3 tools/test_check_demo_docs.py
+          python3 tools/check_demo_docs.py
 
       - name: Versions
         run: flutter --version

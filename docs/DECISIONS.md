@@ -1314,3 +1314,45 @@ list is a claim, and a claim with a number in it has to be re-counted. `textVers
 matters too — it names which consent wording the person agreed to, which is the part an
 audit asks about — and the model now says so in its description.
 
+---
+
+## D-71 — A demo document is checked against the router, not trusted
+
+Phase 3 shipped without a `docs/phase-3-demo.md`. Every other phase has one; this path
+was never created and never referenced (verified with `git log --all` — not deleted, just
+absent), so the Phase 3 exit record in `PROGRESS.md` was the only thing standing between
+the phase and the rule in `MASTER_SPEC.md`.
+
+Writing it a phase late exposed the real problem: **the document was about to be written
+from memory of screens that had been renamed since**, and the one thing a demo doc must
+not do is name a screen the app does not have. The user's standing correction says so
+directly.
+
+So `tools/check_demo_docs.py` compares each `docs/phase-*-demo.md` against the code:
+
+| Span in a doc | Must match |
+|---|---|
+| a backticked `/slash/path` | a route constant in `app_router.dart`, **or** a path in `openapi.json` |
+| a backticked `group-name` in a known key group | a `Key('...')` literal under `lib/` |
+| a backticked `...dart` | a file on disk |
+
+Allowing API paths matters: a demo doc legitimately says `GET /metrics`, and `/metrics`
+is not a screen and never was. The first version of the checker did not know that and
+reported four honest API endpoints as invented routes — the checker was wrong, and fixing
+it was the right response to a red result, not editing the docs to suit it.
+
+**Two bugs in the checker were found by its own mutation tests, both real:**
+1. It fished keys out of longer paths, so `test/kpi-probe/` produced a fake key. Fixed by
+   matching whole backticked spans.
+2. It crashed with `ValueError` on a document outside the repository, which is exactly
+   what the mutation test passes it. Fixed with a guarded `relative_to`.
+
+`tools/test_check_demo_docs.py` induces three invented references (route, key, file) and
+asserts each is caught, plus three legitimate spans that must pass — an API path, a
+hyphenated English word, and a key name buried inside a path. **3 caught, 3 passed.** This
+is D-58 applied: the crashes above were found because the checker was made to fail on
+purpose before it was trusted.
+
+Both scripts run in `flutter.yml`, whose path filter now includes the demo documents and
+the two scripts — otherwise a docs-only change would match no workflow and go unchecked.
+

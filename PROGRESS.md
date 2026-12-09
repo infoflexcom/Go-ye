@@ -68,8 +68,8 @@ loss and leaders' totals are **field questions** the pilot exists to answer.
 | 4 | Integration & Security | ✅ Complete, tagged `v0.3` — seven CI workflows green (signing → Phase 6) |
 | 5 | Testing & Pilot (gate: pilot satisfactory? NO = back to Phase 3, YES = continue) | ✅ Complete, tagged `v0.4` — pilot execution is a field activity, not a build task |
 | 6 | Deployment & Rollout | ✅ Complete, tagged `v0.6` — every task delivered; the parts that need an account or a device are marked "ready to submit" in `docs/CREDENTIALS_NEEDED.md` |
-| 7 | Training & Adoption | ⬜ Not started |
-| 8 | Monitoring & Continuous Improvement | ⬜ Not started |
+| 7 | Training & Adoption | ✅ Complete (tag `v0.7`) — guides ship with placeholders for 8 screenshots; the 5 videos are not recorded |
+| 8 | Monitoring & Continuous Improvement | ✅ Complete (tag `v0.8`) — **8.7 records three items it could not verify**: hierarchy suite and load test not runnable in the build sandbox, iOS never verified, cross-client proof is an auth gate not a visual diff |
 
 ## Phase 1 — tasks
 
@@ -1186,7 +1186,9 @@ a 2-core sandbox, not 10,000 users (A-25). Re-running it needs a deployed instan
 |---|---|---|
 | **8.1** KPI dashboard; quarterly/annual export | `GET /kpis/report` + `/export` (CSV, SpreadsheetML); the `/admin/kpi` screen with the 60% target judged on its tile; `docs/KPI_DEFINITIONS.md`; KPI SQL verified by `test/kpi-probe/` in CI against a real PostgreSQL (Q1 2026 fixture: 38% within 24h, 75% completion, 15 baptised, 8 planted). **PDF not delivered** (A-29) | ✅ 16 tests |
 | **8.2** Operational monitoring, cost/usage caps | `GET /metrics` (Prometheus 0.0.4) and `GET /operations` (database / sync queue / spend, worst-of status). Verified live: exposition parsed by a real Prometheus client, `/operations` 401 unauthenticated. **A 404 counted by nothing** was found and fixed by measurement. No Grafana, no pager (D-59) | ✅ 35 tests |
-| **8.3** Feedback, feature log, release cadence | 9 API routes + 3 screens; migration `021` executed against PostgreSQL 16 with four induced failures all rejected; `docs/RELEASES.md`, `CHANGELOG.md`. 8 operations that returned `dynamic` were typed. Layout overflow found by CI, not by reading | ✅ 45 tests |
+| **8.3** Feedback, feature log, release cadence | 9 API routes + 3 screens; migration `021` executed against PostgreSQL 16 with four induced failures all rejected; `docs/RELEASES.md`, `CHANGELOG.md`. 9 new API routes were each given a response model (D-70: a later audit found the
+pre-existing "8 operations return `dynamic`" list named seven that had no JSON body to
+type, and one — consent — that was genuinely untyped). Layout overflow found by CI, not by reading | ✅ 45 tests |
 | **8.4** `MAINTENANCE.md` | Backups (30/7-day PITR, multi-AZ), restore, both keys and what each ends, dependencies (no Dependabot — stated), new country, new parish, data removal, audit brief | ✅ |
 | **8.5** `SYSTEM_BIBLE.md` | 13 sections; 25 tables, 19 modules, 19 controllers — each counted, not recalled; credential *locations* only | ✅ |
 | **8.6** `FINAL_REPORT.md` | Every proposal §7 metric mapped (8 of 9 producible, cost-per-soul partial); Modules A/B/C against the flowchart; roadmap ordered by risk removed | ✅ |
@@ -1354,4 +1356,37 @@ checkers OK, i18n 487 × 6. Counts in `FINAL_REPORT.md`, `PHASE_8_VERIFICATION.m
 
 **CI green on `df92a00`, all seven** — including `OpenAPI + Dart client`, which is the job
 that would have failed had the spec and the generated client been regenerated out of step.
+
+## Post-close: the audit found Phase 3 had never closed properly
+
+The completion audit turned up four documentation defects. Two were fixed, and the third
+was fixed by building the tool that would have caught it.
+
+**The Phase status table was two phases out of date.** It still read "7 ⬜ Not started /
+8 ⬜ Not started" at line 69; it had not been touched since the initial commit, so every
+reader saw a project that had stopped after Phase 6. 8.7's own caveats are now in that
+row rather than left for the exit gate further down.
+
+**The 8.3 gate row made a claim D-70 disproved** — "8 operations that returned `dynamic`
+were typed". Corrected in place to say what the nine new routes did and what the audit
+later found.
+
+**`docs/phase-3-demo.md` did not exist.** Not deleted — never created (`git log --all`
+finds no commit touching it). Phase 3 shipped, was never tagged, and had no demo document,
+which is three of the phase-closing rules in `MASTER_SPEC.md` broken for the one phase
+that already had no tag. It is now written from the code: every route is a constant in
+`app_router.dart` and every widget key is a `static const Key` on the screen that owns it.
+
+**`tools/check_demo_docs.py` + `tools/test_check_demo_docs.py`, both wired into
+`flutter.yml`** (D-71). The checker flags invented routes, invented widget keys and
+non-existent files in any `docs/phase-*-demo.md`. Its mutation tests caught two real bugs
+in it — a key fished out of the middle of a path, and a crash on a document outside the
+repo — which is why they were written.
+
+**Verified:** all eight demo documents pass; **3 mutations caught, 3 legitimate passes**;
+`check_version` OK, i18n OK, dart client OK, dart symbols OK.
+
+**Still open, and not fixable here:** Phase 3 has no `v`-tag (unlike `v0.5`, never
+recorded as a decision — simply missing), `v0.8` certifies nothing after `3ba62ae`
+(D-68), iOS is unverified, PDF export absent (A-29), no deployment.
 
