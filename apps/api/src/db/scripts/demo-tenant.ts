@@ -341,7 +341,32 @@ async function main(): Promise<void> {
 
 if (require.main === module) {
   main().catch((err) => {
-    console.error('demo-tenant:', err instanceof Error ? err.message : err);
+    console.error('demo-tenant:', describeError(err));
     process.exit(1);
   });
+}
+
+/**
+ * A message a person standing in front of a projector can act on.
+ *
+ * Node's `AggregateError` (what a failed `connect` raises when a host resolves to
+ * both IPv6 and IPv4) has an **empty** `message`. Reporting `err.message` therefore
+ * printed `demo-tenant:` and nothing else — a script that fails silently the night
+ * before a course. The code, the address and the first nested error are the useful
+ * facts; the stack is not, so it is not printed.
+ */
+export function describeError(err: unknown): string {
+  if (!(err instanceof Error)) return String(err);
+  const parts: string[] = [];
+  if (err.message) parts.push(err.message);
+  const code = (err as { code?: string }).code;
+  if (code) parts.push(code);
+  const nested = (err as { errors?: Error[] }).errors;
+  if (Array.isArray(nested) && nested.length > 0) {
+    const first = nested[0] as Error & { code?: string };
+    parts.push(
+      `(first of ${nested.length}: ${first.message}${first.code ? ' ' + first.code : ''})`,
+    );
+  }
+  return parts.length > 0 ? parts.join(' ') : err.name || 'unknown error';
 }

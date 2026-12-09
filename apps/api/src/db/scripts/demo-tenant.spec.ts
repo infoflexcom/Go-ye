@@ -12,7 +12,7 @@
 import { readFileSync } from 'fs';
 import { join } from 'path';
 
-import { DEMO_ACCOUNTS, DEMO_PASSWORD } from './demo-tenant';
+import { DEMO_ACCOUNTS, DEMO_PASSWORD, describeError } from './demo-tenant';
 
 const ROLES = [
   'ADMIN',
@@ -88,5 +88,31 @@ describe('demo tenant accounts', () => {
       'utf8',
     );
     expect(guide).toContain(DEMO_PASSWORD);
+  });
+});
+
+describe('demo tenant failure reporting', () => {
+  it('says something useful about an AggregateError', () => {
+    // Node raises AggregateError from `connect` when a host resolves to both
+    // ::1 and 127.0.0.1 and both refuse. Its `message` is empty, so the script
+    // used to print `demo-tenant:` and exit 1 with no explanation at all.
+    const nested = Object.assign(new Error('connect ECONNREFUSED ::1:5433'), {
+      code: 'ECONNREFUSED',
+    });
+    const err = Object.assign(new AggregateError([nested, nested], ''), {
+      code: 'ECONNREFUSED',
+    });
+    const described = describeError(err);
+    expect(described).toContain('ECONNREFUSED');
+    expect(described).toContain('5433');
+    expect(described).not.toBe('');
+  });
+
+  it('passes a plain error message through', () => {
+    expect(describeError(new Error('no database'))).toBe('no database');
+  });
+
+  it('handles something that is not an Error at all', () => {
+    expect(describeError('boom')).toBe('boom');
   });
 });
