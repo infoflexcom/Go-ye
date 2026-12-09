@@ -124,6 +124,35 @@ def check_manifest(aab: Path) -> dict[str, str]:
     return info
 
 
+def check_manifest_source() -> None:
+    """The release manifest must declare INTERNET itself.
+
+    Phase 6.3 found this the hard way: Flutter's template declares INTERNET only
+    in `src/debug/` and `src/profile/` manifests, because a debug build needs to
+    reach the dev server. A **release** build merges only `src/main/`, so the app
+    installed with `<uses-permission android:name="android.permission.INTERNET"/>`
+    and then failed every request — which from a parish reads as "the server is
+    down", and cannot be debugged on a phone with no logs.
+
+    Checked against the source rather than the AAB so it fails in a second, and
+    before a keystore is needed.
+    """
+    main_manifest = (
+        Path(__file__).resolve().parent.parent
+        / "apps/mobile_desktop/android/app/src/main/AndroidManifest.xml"
+    )
+    if not main_manifest.exists():
+        note(f"note: {main_manifest} not found; skipping INTERNET check")
+        return
+    text = main_manifest.read_text(encoding="utf-8")
+    if "android.permission.INTERNET" not in text:
+        fail(
+            "src/main/AndroidManifest.xml does not declare INTERNET. A release "
+            "build would install and then fail every network call."
+        )
+    note("release manifest declares INTERNET")
+
+
 def check_aab(aab: Path) -> None:
     if not aab.exists():
         fail(f"{aab} does not exist")
@@ -200,6 +229,7 @@ def main() -> int:
     ap.add_argument("--apk", type=Path, default=None)
     args = ap.parse_args()
 
+    check_manifest_source()
     check_aab(args.aab)
     if args.apk:
         check_apk(args.apk)

@@ -201,3 +201,84 @@ variable "alert_db_connections" {
   description = "db.t4g.medium allows ~410; 300 leaves room for a deploy overlap."
   default     = 300
 }
+
+##############################################################################
+# Release catalogue (Phase 6.5)
+#
+# The API publishes what the current build of each client is at
+# GET /releases/latest. These are plain environment variables on the task, not
+# SSM secrets: none of them is confidential (a download URL and a hash are
+# published to every client anyway), and putting them in the task definition
+# means one `terraform apply` per release instead of a console upload nobody
+# can review.
+#
+# `sha256` is the one that must not be forgotten: without it the API publishes
+# null and the desktop updater REFUSES to run the download (D-49). It looks like
+# a broken updater and is a missing hash.
+##############################################################################
+
+variable "release_android_version" {
+  type        = string
+  description = "Version name of the build in the Play listing."
+  default     = "0.5.0"
+}
+
+variable "release_android_build" {
+  type    = number
+  default = 5
+}
+
+variable "release_android_url" {
+  type    = string
+  default = "https://play.google.com/store/apps/details?id=com.infoflex.goye"
+}
+
+variable "release_ios_version" {
+  type    = string
+  default = "0.5.0"
+}
+
+variable "release_ios_build" {
+  type    = number
+  default = 5
+}
+
+variable "release_ios_url" {
+  type        = string
+  description = "TestFlight invite or App Store URL."
+  default     = "https://testflight.apple.com/join/goye"
+}
+
+variable "release_windows_version" {
+  type    = string
+  default = "0.5.0"
+}
+
+variable "release_windows_build" {
+  type    = number
+  default = 5
+}
+
+variable "release_windows_url" {
+  type        = string
+  description = "Must be https: the updater refuses anything else."
+  default     = "https://downloads.goye.ng/GoYe-Setup-0.5.0.exe"
+}
+
+variable "release_windows_size" {
+  type        = number
+  description = "Installer bytes. 0 publishes null, and the client skips the size check."
+  default     = 0
+}
+
+variable "release_windows_sha256" {
+  type        = string
+  description = "SHA-256 of the uploaded installer. Empty = the updater refuses to run it."
+  default     = ""
+}
+
+variable "release_minimum_version" {
+  type        = string
+  description = "Below this a client MUST update. Raise only when old builds genuinely cannot work."
+  default     = "0.4.0"
+}

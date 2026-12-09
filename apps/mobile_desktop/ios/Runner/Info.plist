@@ -2,6 +2,13 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
+	<!-- Phase 6.4 — the answer to App Store Connect's export-compliance question,
+	     given once in the binary rather than clicked on every upload. The app uses
+	     only the OS TLS stack (HTTPS) and no proprietary or non-standard
+	     cryptography, which is the documented exemption. Without this key every
+	     upload sits in "Waiting for Export Compliance" until somebody clicks. -->
+	<key>ITSAppUsesNonExemptEncryption</key>
+	<false/>
 	<key>CADisableMinimumFrameDurationOnPhone</key>
 	<true/>
 	<key>CFBundleDevelopmentRegion</key>

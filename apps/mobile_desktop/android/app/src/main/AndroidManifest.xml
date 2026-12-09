@@ -1,4 +1,12 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Phase 6.3 — a RELEASE build needs this, and until now only the debug and
+         profile manifests declared it (Flutter's template puts it there so a
+         debug build can talk to the dev server). The result: a Play release would
+         install, launch, and then fail every request — and the failure would look
+         like a server problem from a phone nobody could attach a debugger to.
+         No other permission is requested: the app reads no location, camera,
+         contacts or storage, which is what the Data Safety form says. -->
+    <uses-permission android:name="android.permission.INTERNET"/>
     <application
         android:label="Go-Ye"
         android:name="${applicationName}"

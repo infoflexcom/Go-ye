@@ -827,6 +827,23 @@ resource "aws_ecs_task_definition" "api" {
         { name = "EMAIL_PROVIDER", value = var.email_provider },
         { name = "SMTP_FROM", value = var.smtp_from },
         { name = "WRITE_OPENAPI", value = "false" },
+        # Phase 6.5 — the release catalogue. The API reads these at runtime; a
+        # release is a `terraform apply` (or a task-definition revision), not a
+        # database row (D-47).
+        { name = "RELEASE_ANDROID_VERSION", value = var.release_android_version },
+        { name = "RELEASE_ANDROID_BUILD", value = tostring(var.release_android_build) },
+        { name = "RELEASE_ANDROID_URL", value = var.release_android_url },
+        { name = "RELEASE_IOS_VERSION", value = var.release_ios_version },
+        { name = "RELEASE_IOS_BUILD", value = tostring(var.release_ios_build) },
+        { name = "RELEASE_IOS_URL", value = var.release_ios_url },
+        { name = "RELEASE_WINDOWS_VERSION", value = var.release_windows_version },
+        { name = "RELEASE_WINDOWS_BUILD", value = tostring(var.release_windows_build) },
+        { name = "RELEASE_WINDOWS_URL", value = var.release_windows_url },
+        { name = "RELEASE_WINDOWS_SIZE", value = tostring(var.release_windows_size) },
+        { name = "RELEASE_WINDOWS_SHA256", value = var.release_windows_sha256 },
+        { name = "RELEASE_ANDROID_MINIMUM", value = var.release_minimum_version },
+        { name = "RELEASE_IOS_MINIMUM", value = var.release_minimum_version },
+        { name = "RELEASE_WINDOWS_MINIMUM", value = var.release_minimum_version },
       ]
 
       healthCheck = {

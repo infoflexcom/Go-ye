@@ -41,7 +41,12 @@ android {
         applicationId = "com.infoflex.goye"
         // You can update the following values to match your application needs.
         // For more information, see: https://flutter.dev/to/review-gradle-config.
-        minSdk = flutter.minSdkVersion
+        // Phase 6.3 pins the floor instead of inheriting it. `flutter.minSdkVersion`
+        // tracks whatever the Flutter SDK currently defaults to, so an SDK bump
+        // silently raised the minimum Android version — and the phones this
+        // product exists for are exactly the ones that get left behind. 24 is
+        // Android 7.0, the documented floor (docs/INSTALL_ANDROID.md, A-2).
+        minSdk = 24
         targetSdk = flutter.targetSdkVersion
         // Uses the version code from pubspec.yaml. When using split APKs, 1000 * ABI_VERSION
         // is added automatically by Flutter. (https://developer.android.com/studio/build/configure-apk-splits#configure-APK-versions)

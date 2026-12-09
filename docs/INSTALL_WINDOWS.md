@@ -86,12 +86,52 @@ folder**, which opens Explorer with the file selected.
 | Exports fail with *could not save the file* | Downloads is redirected to a read-only network share by group policy | sign in with an account that can write to its Downloads folder; the app falls back to `%LOCALAPPDATA%\GoYe\exports` when the folder is simply missing |
 | Nothing in Start menu after install | per-user install, but you are looking at the all-users list | search "Go-Ye" in the Start menu search box |
 
-## What the pilot build does not do yet
+## Updates
 
-- **No auto-update.** Each new version is installed by hand, and the app does not
-  check on launch whether a newer one exists. (Phase 6; the Master Spec asks for
-  that check, and it waits for a release host to check *against*.)
-- **No printing** from the app; export to CSV and print from Excel. (Phase 6.)
-- **No code signature**, so SmartScreen warns once. (Phase 6.)
+Go-Ye checks for a newer version when it starts, once you are signed in. You will
+see a thin banner at the top of the window:
+
+- **"A newer version of Go-Ye is available."** — an *Update now* button and an `×`.
+  The `×` is a normal postponement; the app will offer it again next time.
+- **"This version is too old to use."** — no `×`. This is not a nag. The server has
+  stopped accepting this version, because a change to the data it sends would give
+  you wrong totals without telling you. You must update to keep working.
+
+Pressing **Update now** downloads the installer, checks it against a fingerprint
+(SHA-256) published with the release, and only then runs it. If the download is
+incomplete, altered, or came from anything other than an `https` address, the app
+says so and runs nothing. That is the intended behaviour, not a failure:
+
+| Message | Meaning |
+|---|---|
+| *"The downloaded installer does not match the published checksum."* | the file was corrupted or replaced in transit — try again |
+| *"The update has no valid SHA-256 checksum."* | the release was published without one; tell whoever publishes releases |
+| *"The update link is not an https address, so it was not opened."* | wrong download URL in the release |
+
+Windows will still show the SmartScreen warning for each new installer unless the
+release is signed (see below); after an update, sign in again if the app asks.
+
+**If the banner never appears**, this build was pointed at a server that publishes
+no releases, or the check could not reach it. The app stays usable either way — an
+update check never blocks the app from starting.
+
+## If you are offline when a new version exists
+
+Nothing happens, and nothing is lost. The check fails quietly — it is background
+information, not a blocker — and the app carries on with the version you have.
+Field records still work as they always do: they queue on the device and send
+themselves when the connection returns.
+
+## You can also update by hand
+
+Download `GoYe-Setup-x.y.z.exe` from `https://downloads.goye.ng` and run it over the
+old version. Your data is not touched: it lives in `%LOCALAPPDATA%\GoYe`, not in the
+install directory.
+
+## What the build does not do yet
+
+- **No code signature**, so SmartScreen warns once per installer. (Phase 6.6: a
+  certificate is something only the owner can buy; `docs/CREDENTIALS_NEEDED.md` §8.)
+- **No printing** from the app; export to CSV and print from Excel. (Phase 7.)
 - Windows on ARM runs the x64 build under emulation; the installer refuses ARM64
   rather than pretending, because Flutter's Windows engine is x64-only.

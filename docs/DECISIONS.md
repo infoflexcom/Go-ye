@@ -596,7 +596,7 @@ clicked through once, which no one can diff, review or reproduce.
 
 **Decision.** All of it is `infra/terraform`, two environments from one module
 (`env/staging.tfvars`, `env/prod.tfvars`), state in S3 with locking, secrets only in
-SSM (`/goye-<env>/*`) — never in a `.tf` file or a workflow `env:`. Choices worth
+SSM (`/goye-staging/*`, `/goye-prod/*`) — never in a `.tf` file or a workflow `env:`. Choices worth
 recording: two AZs rather than three (the pilot's read/write ratio does not justify
 the third); RDS Multi-AZ with 30-day PITR and `deletion_protection` in prod only;
 Redis `noeviction`, because a dropped queue write is a follow-up reminder that
@@ -706,3 +706,69 @@ this; anyone running the suite twice in ten minutes will.
 a Windows machine. `docs/INSTALL_WINDOWS.md` carries the SmartScreen steps for the
 unsigned installer, and 6.6 records the certificate as something only the owner can
 supply.
+
+## D-50 — A release build had no `INTERNET` permission, and the checks missed it
+
+**Context.** Writing the Play pack (§ Data safety) meant answering "what does the
+app actually request?" — so I read `AndroidManifest.xml` instead of trusting the
+assumption.
+
+**Found.** `INTERNET` was declared only in `src/debug/AndroidManifest.xml` and
+`src/profile/AndroidManifest.xml`. That is Flutter's template layout, and it is
+correct for Flutter's own purpose (a debug build reaching the dev server) and a
+release blocker for ours: `src/main/` is the only manifest a release build merges, so
+a Play build would install, launch, show the login screen and fail **every** request.
+From a parish that reads as "the server is down"; from the team it cannot be debugged
+on a phone with no logs; and it would have appeared the first time a real user
+installed a real AAB, i.e. after the store review, the upload and the announcement.
+
+**Why no existing gate caught it.** `verify_android_release.py` inspects the built
+artifact for ABIs, versionCode, a Sentry DSN and a signature. The permission is not a
+property any of those checks would notice, and the debug build (the thing the emulator
+jobs install) has the permission and works perfectly.
+
+**Fix and gate.** The permission is now in `src/main/AndroidManifest.xml`, with a
+comment saying why it must stay. `verify_android_release.py` gained
+`check_manifest_source()`, which reads the **source** manifest before any artifact is
+needed and fails with a sentence naming the consequence. It was mutation-tested:
+removing the permission from the file makes the script exit 1 with the right message.
+This is the D-45 rule applied — a check that cannot name what is wrong is not a gate.
+
+**Also in this pass.** `minSdk = flutter.minSdkVersion` became `minSdk = 24`. The
+inherited value silently tracks the Flutter SDK's current default, so an SDK bump
+would raise the minimum Android version — and the phones this product exists for are
+exactly the ones that fall off the bottom. 24 is Android 7.0, already the documented
+floor (A-2, `INSTALL_ANDROID.md`); it is now pinned in the file the build reads.
+
+## D-51 — The release catalogue was documented as SSM, and SSM was never wired
+
+**Context.** `CREDENTIALS_NEEDED.md` and the runbook are only worth writing if they
+are true, so each claim was checked against the repository. Two were not.
+
+**Found 1 — the release catalogue could not have worked in production.**
+`ReleasesService` reads `RELEASE_<PLATFORM>_*` from the process environment, and the
+runbook said to set them in SSM. But the ECS task definition's `secrets` list named
+six parameters, none of them a release, and its `environment` list named none either.
+A release written to SSM would have been invisible to the container: the API would
+have kept serving its compiled-in defaults while the operator watched a value they
+had just set, which is the worst kind of wrong because it produces no error.
+
+**Fix.** `release_*` variables in `variables.tf`, wired into the task definition's
+`environment` — not `secrets`, because a download URL and a published hash are not
+confidential and belong in a reviewable diff. A release is now a `terraform apply`
+whose diff says what changed. The runbook's publish procedure was rewritten to match,
+including `sha256sum` on the file **you uploaded**, because a hash from a different
+build makes every Windows client refuse the update (correctly) and looks like a broken
+updater.
+
+**Found 2 — the SSM path shape was invented.** The documents said
+`/goye-<env>/*`; the terraform creates `/<env>/db/url`, `/<env>/jwt/secret`, and so
+on. Corrected in all three documents, and the difference between a *terraform-managed*
+secret and a *hand-added* one is now spelled out: a secret put in SSM by hand is still
+invisible to the container until it is named in the task's `secrets` list. A secret
+sitting in SSM with no `secrets` entry looks identical to a missing one from the API's
+side.
+
+**The general rule this produced.** Documentation that names an identifier must be
+generated from, or checked against, the thing that defines it. Both defects here are
+one `grep` away from being visible, and neither is visible from the code alone.
