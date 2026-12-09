@@ -90,9 +90,24 @@ jobs:
           terraform init -backend=false
           terraform validate
 
+      - name: Say whether the plan ran
+        if: vars.AWS_ACCOUNT_READY != 'true'
+        run: |
+          echo "::notice::Plan skipped: no AWS account yet. Set the repository variable AWS_ACCOUNT_READY=true (and the AWS_DEPLOY_ROLE_ARN secret) to enable it. See docs/CREDENTIALS_NEEDED.md §3."
+
   plan:
     name: Plan ${{ matrix.environment }}
-    if: github.event_name == 'pull_request' || github.event_name == 'workflow_dispatch'
+    # Skipped, not failed, until the account exists. There is no AWS account yet
+    # (CREDENTIALS_NEEDED.md §3), so `configure-aws-credentials` cannot assume
+    # anything and this job has been red on every run it has ever made — a red X
+    # that means "no account" teaches people to ignore the whole workflow.
+    #
+    # It runs the moment AWS_DEPLOY_ROLE_ARN is set, which is the same secret
+    # `deploy.yml` needs, so the plan starts working when the deploy does and not
+    # before. The step says so in the log rather than failing silently.
+    if: >-
+      (github.event_name == 'pull_request' || github.event_name == 'workflow_dispatch')
+      && vars.AWS_ACCOUNT_READY == 'true'
     runs-on: ubuntu-latest
     needs: static
     strategy:
