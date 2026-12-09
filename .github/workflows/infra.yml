@@ -51,9 +51,16 @@ jobs:
         with:
           terraform_version: '1.9.5'
 
+      # `terraform fmt -check` prints only the offending filenames and exits 3,
+      # which is unreadable in a job log this environment cannot open. `-diff`
+      # prints the change it wants (and, with `-check`, does not write it).
       - name: terraform fmt -check
         working-directory: infra/terraform
-        run: terraform fmt -check -recursive
+        run: |
+          if ! terraform fmt -check -recursive -diff; then
+            echo "::error title=terraform fmt::a file is not canonical — the diff above is what terraform fmt wants"
+            exit 1
+          fi
 
       - name: terraform validate (no backend, no credentials needed)
         working-directory: infra/terraform
