@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -114,10 +115,14 @@ void main() {
     await _pump(tester, seen: <String>{});
     // Printed on purpose: a failing expectation says "no TourScreen", and the
     // only question worth answering is *where did it go instead*.
-    // ignore: avoid_print
-    print('LANDED ON: ${_Harness.ref!.read(appRouterProvider).state.matchedLocation}');
-    // ignore: avoid_print
-    print('ROUTE STACK: ${_Harness.ref!.read(appRouterProvider).routerDelegate.currentConfiguration.uri}');
+    // `debugPrint` rather than `print`: the test framework routes the former to
+    // the JSON reporter's `print` event, which is where the failure annotator
+    // looks. A bare `print` in a test can be swallowed entirely.
+    final GoRouter probe = _Harness.ref!.read(appRouterProvider);
+    debugPrint(
+      'LANDED ON: ${probe.routerDelegate.currentConfiguration.uri} '
+      '| screens: ${find.byType(Scaffold).evaluate().length} scaffolds',
+    );
 
     expect(find.byType(TourScreen), findsOneWidget);
     expect(find.byType(DashboardScreen), findsNothing);

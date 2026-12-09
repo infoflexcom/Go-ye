@@ -159,7 +159,10 @@ def main() -> int:
             if line.strip() and "EXCEPTION CAUGHT BY" not in line
         ][:6]
         if chatter:
-            message = message + "\n[test output] " + " ~ ".join(chatter)
+            # First, not last: `head` is cut to MAX_MESSAGE and the annotation is
+            # cut again by GitHub, so a diagnostic placed at the end is the first
+            # thing lost.
+            message = "TEST SAYS: " + " ~ ".join(chatter) + "\n" + message
         head = " ~ ".join(message.splitlines()[:14])
         if len(head) > MAX_MESSAGE:
             head = head[:MAX_MESSAGE] + "…"
