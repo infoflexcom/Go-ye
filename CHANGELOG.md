@@ -8,8 +8,10 @@ rules are in [`docs/RELEASES.md`](docs/RELEASES.md).
 **Read this first.** The numbered sections below are the project's **phases**, not
 client releases. A phase tag (`v0.8`) marks a milestone in the build; a release tag
 (`vX.Y.Z`) marks a build handed to users, and **no release tag exists yet** — the
-pilot has not shipped. `apps/mobile_desktop/pubspec.yaml` still reads `0.5.0+5`,
-which is a known defect recorded in `docs/RELEASES.md` and not yet fixed.
+pilot has not shipped. `apps/mobile_desktop/pubspec.yaml` reads `0.8.0+8` as of the
+Phase 8 close — that number is now correct and guarded in CI by
+`tools/check_version.py`, but **no build carrying it has been released**, so it is not
+yet a version anyone has installed.
 
 ---
 
@@ -33,6 +35,11 @@ which is a known defect recorded in `docs/RELEASES.md` and not yet fixed.
   and members per country and per region. Exportable as CSV and Excel.
 
 ### Fixed
+- **The app reported the wrong version.** `pubspec.yaml` said `0.5.0+5` while the code
+  was at Phase 8, so every artefact misreported itself — including the version stamped
+  into a feedback message. It now reads `0.8.0+8`, the API's fallback release catalogue
+  agrees, and `tools/check_version.py` fails the build if any of the four sources that
+  state a version drift apart again (A-31).
 - Unmatched requests — a typo'd client endpoint, a scanner — were counted by
   nothing, so `/metrics` under-reported traffic. They are now counted under an
   `<unmatched>` route label, without double-counting routed requests (Phase 8.2).

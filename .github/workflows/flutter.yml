@@ -37,6 +37,17 @@ jobs:
           channel: stable
           cache: true
 
+      # The version check runs here as well as in openapi-client.yml, because a
+      # change to pubspec.yaml alone matches this workflow's paths and not that
+      # one -- which is exactly the change that caused the drift (A-31).
+      # `working-directory: .` is the repository root; this job's default is the
+      # app directory, and both scripts resolve paths from the root.
+      - name: Version sources agree (pubspec, compiled default, API fallbacks)
+        working-directory: .
+        run: |
+          python3 tools/test_check_version.py
+          python3 tools/check_version.py
+
       - name: Versions
         run: flutter --version
 

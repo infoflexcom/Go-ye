@@ -1168,3 +1168,38 @@ The correction is listed in `docs/MAINTENANCE.md` §10 rather than edited into
 `COMPLIANCE.md` in this task, because that document carries a prior sign-off. Changing
 a signed-off compliance statement should be its own reviewed change with the signatory
 aware, not a side effect of a runbook.
+
+## D-67 — A version is stated in four places, so a checker compares all four
+
+The app's version drifted to `0.5.0+5` while the code was at Phase 8, and nothing
+noticed for two phases. The cause was not a typo: **four separate places state a
+version**, and none of them was compared to any other.
+
+| Source | Why it exists |
+|---|---|
+| `pubspec.yaml` `version:` | The build reads it: Android's `versionName`/`versionCode`, the Windows version resource (D-38) |
+| `data/updater.dart` `GOYE_VERSION` default | A build not passed `--dart-define` falls back to it; if it disagrees, the update check compares the wrong number |
+| `app_strings.dart` `GoYeStrings.version` | Dead today, but its comment promises to stay in step for a future "About" screen |
+| `releases.service.ts` `RELEASE_*_VERSION ?? …` | What a client is told when terraform has published nothing |
+
+The obvious guard is "compare `pubspec.yaml` to the tag", and it is not enough: `v0.8`
+is a **phase** tag naming a milestone, and a phase tag and an app version are different
+kinds of claim (D-65). So the tag is an *optional* assertion (`--tag v0.8`), and the
+required check is that the four sources agree with each other.
+
+`tools/check_version.py` does that, plus one thing with real teeth: **the fallback
+build numbers must not be lower than `pubspec.yaml`'s**. Play rejects a build number it
+has already seen, and it does so *after* the artefacts are built, which turns a
+bookkeeping slip into a failed release.
+
+**Why a new checker rather than a line in an existing one.** It reads files across
+three packages and a workflow path filter, and `openapi-client.yml` only fires on
+`apps/api/**` — a change to `pubspec.yaml` alone would skip it. It therefore runs in
+both that workflow and `flutter.yml`, which is the one whose path filter catches a
+pubspec-only change. The drift happened in exactly the change neither workflow required.
+
+**The checker was mutation-tested before it was trusted.** `tools/test_check_version.py`
+induces six drifts in a scratch copy — pubspec alone, the display constant, one API
+fallback, a regressed build number, a disagreeing tag, a malformed tag — and asserts
+each is caught, plus three legitimate cases that must pass. This is D-58 applied
+rather than quoted: a checker that has only seen a clean tree is not a checker.

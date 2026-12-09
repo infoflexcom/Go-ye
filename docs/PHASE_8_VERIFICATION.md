@@ -22,6 +22,8 @@ which is which rather than presenting a green summary of the parts that were eas
 | Translations | `tools/check_i18n.py` | 487 keys × 6 languages, all present |
 | Feedback migration | executed against PostgreSQL 16 | constraints and the vote key made to fail on purpose; all fired |
 | `/metrics` and `/operations` | live `node dist/main.js` | 200 with correct content type; exposition accepted by a real Prometheus parser; `/operations` 401 unauthenticated |
+| Version sources agree | `tools/check_version.py --tag v0.8` | OK — pubspec `0.8.0+8`, compiled default, display constant and three API fallbacks all agree, and the tag matches |
+| That check catches drift | `tools/test_check_version.py` | **6 induced drifts caught, 3 legitimate cases pass** — including the build number regressing, which Play would reject after the artefacts are built |
 
 Nine of those ten were run in this session and their output is in the transcript. The
 feedback migration check was the one that needed a database, and it ran because

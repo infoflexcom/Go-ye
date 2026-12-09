@@ -12,6 +12,10 @@ on:
       - 'apps/api/**'
       - 'packages/shared/**'
       - 'tools/gen_dart_client.py'
+      - 'tools/check_version.py'
+      - 'apps/mobile_desktop/pubspec.yaml'
+      - 'apps/mobile_desktop/lib/data/updater.dart'
+      - 'apps/mobile_desktop/lib/app_strings.dart'
       - '.github/workflows/openapi-client.yml'
   pull_request:
     paths:
@@ -115,6 +119,19 @@ jobs:
       # cheap version that fails in seconds instead of minutes.
       - name: Dart source consistency (imports, keys, localisation)
         run: python3 tools/check_dart_symbols.py
+
+      # Phase 8 close-out: three sources state a version and they had drifted --
+      # pubspec said 0.5.0 at Phase 8, so every artefact misreported itself
+      # (A-31). The tag is asserted too, because a phase tag and an app version
+      # disagreeing is exactly how the drift went unnoticed.
+      #
+      # The tests run first: a check that has only seen a clean tree is not a
+      # check (D-58), so each of the six mutations it is meant to catch is
+      # induced in a scratch copy before the real tree is examined.
+      - name: Version sources agree (and the check catches drift)
+        run: |
+          python3 tools/test_check_version.py
+          python3 tools/check_version.py
 
       - name: Regenerate the Dart client and fail on drift
         run: |

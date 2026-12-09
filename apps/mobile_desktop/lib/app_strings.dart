@@ -10,5 +10,5 @@ abstract final class GoYeStrings {
   /// `data/updater.dart`, because an update check must agree with the artefact
   /// the store published — but kept in step so a future "About" screen cannot
   /// quote a version two releases old.
-  static const String version = '0.5.0';
+  static const String version = '0.8.0';
 }

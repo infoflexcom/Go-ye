@@ -137,9 +137,11 @@ This is the part that is easy to under-value and hardest to buy back later.
   signs the 15-minute access token. `TOKEN_PEPPER` is what ends a session, because
   refresh tokens are matched by a `sha256()` HMAC keyed by it (D-66). In an incident,
   rotating only `JWT_SECRET` buys about fifteen minutes.
-- The app still reports **version 0.5.0**, last bumped at Phase 6.5, so every artefact
-  misreports itself — including the version in a feedback message. And there is no
-  `v0.5` tag (A-31, D-65).
+- The app reported **version 0.5.0** until this phase's close, so for the whole of
+  Phases 7–8 every artefact misreported itself, including the version in a feedback
+  message. It now reads `0.8.0+8` and four sources are guarded in CI by
+  `tools/check_version.py` (A-31). There is still **no `v0.5` tag** and no release
+  has shipped (D-65).
 
 ---
 

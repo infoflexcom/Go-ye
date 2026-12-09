@@ -139,7 +139,7 @@ members; Nigeria 10/3, Ghana 3.
 | **Not deployed.** Ten credentials unsupplied | No production system exists; the pilot has not run | `CREDENTIALS_NEEDED.md` |
 | **iOS untested on a device**, no signed artefact | "iPhone" is a supported build target, not a supported product | `SYSTEM_BIBLE.md` §11 |
 | **SMS mocked** without a provider | Real-phone login does not work outside Admin email | `CREDENTIALS_NEEDED.md` #3 |
-| The app **reports version 0.5.0** | Its own build metadata is wrong; a feedback message's `app_version` is not evidence | A-31, `RELEASES.md` |
+| The app **reported version 0.5.0** until the Phase 8 close | Corrected to `0.8.0+8` and guarded in CI; still **no release has shipped**, so `0.8.0` names a build nobody has installed | A-31, `RELEASES.md` |
 | No **production load test** | 2 s p95 is a sandbox measurement at 100 users, not 10,000 | A-25 |
 | Device store **not encrypted** | A shared phone is only as safe as the OS sandbox | A-20 |
 
@@ -163,7 +163,7 @@ members; Nigeria 10/3, Ghana 3.
    automate retention without.
 5. **Cost per soul followed.** Two figures exist; join them in `KpiTotalsModel`.
    Cheapest item here, and it is a metric the Board was promised.
-6. **Fix the version line and add the CI check** that would have caught it (A-31).
+6. ~~Fix the version line and add the CI check~~ — **done at the Phase 8 close**: `tools/check_version.py`, with mutation tests, in two workflows. What remains is a first actual release.
 7. **iOS on a real device**, once an Apple account exists, and then the TestFlight
    entry in `/releases/latest` becomes true rather than aspirational.
 8. **The annual independent audit** (`MAINTENANCE.md` §9), before real names are

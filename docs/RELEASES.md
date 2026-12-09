@@ -199,43 +199,44 @@ source of confusion and the reason both rules are written down here.
 
 ---
 
-## Known defect: the app version has drifted from the phase
+## Resolved: the app version had drifted from the phase
 
-**Found while writing this document, not yet fixed.**
+**Fixed at the close of Phase 8; kept here as the record of what went wrong.**
 
-`apps/mobile_desktop/pubspec.yaml` still reads `version: 0.5.0+5`. It was last
-bumped at Phase 6.5 (`e57d6f0`). Phases 7 and 8 have since added the training pack,
-the KPI report, monitoring and feedback — and none of them changed that line.
+`apps/mobile_desktop/pubspec.yaml` had read `version: 0.5.0+5` since Phase 6.5
+(`e57d6f0`). Phases 7 and 8 added a training pack, the KPI report, monitoring and
+feedback, and none of them touched that line — so the app reported **0.5.0** while
+the code was at Phase 8, including in the `app_version` stamped into every feedback
+message. The `/releases/latest` fallback catalogue named `0.5.0`/build `5` too, and
+there is no `v0.5` tag (the tags run `v0.4` → `v0.6`).
 
-So the app that reports its version in a feedback message, and the version Windows
-shows in Add/Remove Programs, say **0.5.0** while the code is at Phase 8. The
-`/releases/latest` catalogue defaults also still name `0.5.0`/build `5` with a
-minimum of `0.4.0`.
+**Three sources of truth drifted because nothing compared them.** They were
+`pubspec.yaml`, the compiled-in constant in `data/updater.dart`, and the API's
+fallback catalogue. A fourth, `GoYeStrings.version` in `app_strings.dart`, was dead
+code whose own comment promised it was "kept in step".
 
-Separately, **there is no `v0.5` tag**: the tags run `v0.4` then `v0.6`. The `v0.5`
-milestone (Phase 6's pilot readiness) was completed and recorded in PROGRESS.md but
-was never tagged, so a hotfix for that milestone has nothing to branch from.
+**The fix, at the Phase 8 close:**
 
-Why it was not caught: nothing in CI compares `pubspec.yaml`'s version against the
-phase, the tag list, or the release catalogue. Three sources of truth drifted and no
-gate compared them.
+- All four now read `0.8.0` / build `8`, and the API's fallback builds moved to `8`
+  with them — a lower fallback than pubspec's would make Play reject the upload after
+  the artefacts were built.
+- The **minimum-version gate stayed at `0.4.0` deliberately**. Raising it is not part
+  of a routine release: it strands users on old builds who cannot download the new one.
+- `tools/check_version.py` now fails CI when any of the four disagrees, or when a
+  `--tag vX.Y` does not match the app's major.minor. `tools/test_check_version.py`
+  induces each of six drifts in a scratch copy first, because a checker that has only
+  seen a clean tree is not a checker (D-58).
+- It runs in **both** `openapi-client.yml` and `flutter.yml`, because a change to
+  `pubspec.yaml` alone matches only the second — which is precisely the change that
+  caused the drift.
 
-**The fix belongs to the release that closes Phase 8**, and it is more than a one-line
-bump:
+**The `v0.5` tag was not added retroactively.** A tag added months later is a claim
+that the build was released then, and it was not; the gap is recorded instead. My
+recommendation stands (D-65).
 
-1. Bump `pubspec.yaml` to the version this phase ships as, and bump the build number.
-2. Decide whether `v0.5` should be tagged retroactively. This is a judgement call and
-   is left to the owner: a retroactive tag is honest about the milestone but rewrites
-   what the tag meant at the time. My recommendation is **not** to tag it, and to
-   record the gap here instead — a tag added months later is a claim that the build
-   was released then, which it was not.
-3. Add the missing check so it cannot drift again: a CI step that fails when
-   `pubspec.yaml`'s version does not match the release the phase is closing, or when
-   a phase tag exists with no corresponding release note. That check is not written
-   yet and is listed as a Phase 8.7 candidate rather than claimed here.
-
-Until that is done, **do not trust the version string in any artefact built from
-this repository** — it will read 0.5.0.
+**What is still not true:** the app version is now correct, but *no release exists* —
+`0.8.0` is the version of a build nobody has installed. `apps/api` reports no version
+at runtime (see below).
 
 ---
 

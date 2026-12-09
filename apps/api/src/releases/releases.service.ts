@@ -68,8 +68,8 @@ export class ReleasesService {
     if (platform === 'android') {
       return {
         platform,
-        version: env.RELEASE_ANDROID_VERSION ?? '0.5.0',
-        build: Number(env.RELEASE_ANDROID_BUILD ?? 5),
+        version: env.RELEASE_ANDROID_VERSION ?? '0.8.0',
+        build: Number(env.RELEASE_ANDROID_BUILD ?? 8),
         url:
           env.RELEASE_ANDROID_URL ??
           'https://play.google.com/store/apps/details?id=com.infoflex.goye',
@@ -85,8 +85,8 @@ export class ReleasesService {
     if (platform === 'ios') {
       return {
         platform,
-        version: env.RELEASE_IOS_VERSION ?? '0.5.0',
-        build: Number(env.RELEASE_IOS_BUILD ?? 5),
+        version: env.RELEASE_IOS_VERSION ?? '0.8.0',
+        build: Number(env.RELEASE_IOS_BUILD ?? 8),
         url: env.RELEASE_IOS_URL ?? 'https://testflight.apple.com/join/goye',
         notes: env.RELEASE_IOS_NOTES ?? 'Pilot release.',
         minimumVersion: env.RELEASE_IOS_MINIMUM ?? '0.4.0',
@@ -97,8 +97,8 @@ export class ReleasesService {
     }
     return {
       platform,
-      version: env.RELEASE_WINDOWS_VERSION ?? '0.5.0',
-      build: Number(env.RELEASE_WINDOWS_BUILD ?? 5),
+      version: env.RELEASE_WINDOWS_VERSION ?? '0.8.0',
+      build: Number(env.RELEASE_WINDOWS_BUILD ?? 8),
       url:
         env.RELEASE_WINDOWS_URL ??
         'https://downloads.goye.ng/GoYe-Setup-0.5.0.exe',

@@ -1211,3 +1211,39 @@ Three real defects were found by *running* things rather than reading them, and 
 reason this phase is worth more than its documents: a 404 counted by nothing (8.2), a
 vote constraint that could never fire (8.3), and a `JWT_SECRET` rotation that does not
 end sessions, in the one procedure nobody rehearses (8.4, D-66).
+
+## Phase 8 — post-close: the version drift is fixed
+
+A-31 was recorded during 8.3 as a defect whose "fix belongs to the release that closes
+Phase 8". Phase 8 is closed, so leaving it open would have made that sentence false.
+It is now fixed, and the fix is guarded.
+
+**What changed.** `pubspec.yaml` was `0.5.0+5`, last touched at Phase 6.5; it is now
+`0.8.0+8`. Four other places stated a version and all now agree with it: the
+compiled-in `GOYE_VERSION` default in `data/updater.dart`, the dead-but-promised
+`GoYeStrings.version`, and the API's three `RELEASE_*_VERSION` fallbacks. The three
+fallback **build numbers** moved from 5 to 8 as well — a fallback lower than pubspec's
+would make Play reject the upload *after* the artefacts were built.
+
+The minimum-version gate stayed at `0.4.0` deliberately: raising it strands users on
+old builds who cannot download the new one, and is not part of a routine bump.
+
+**The guard.** `tools/check_version.py` fails when any of the five disagree, or when
+`--tag vX.Y` does not match the app's major.minor. It runs in **both**
+`openapi-client.yml` and `flutter.yml`, because a change to `pubspec.yaml` alone
+matches only the second — which is exactly the change that caused the drift.
+
+**It was mutation-tested first.** `tools/test_check_version.py` induces six drifts in a
+scratch tree (pubspec alone, the display constant, one API fallback, a regressed build
+number, a disagreeing tag, a malformed tag) and confirms each is caught, plus three
+legitimate cases that must still pass: **6 caught, 3 passed.** A checker that has only
+ever seen a clean tree is the defect D-58 records.
+
+**Verified:** `tsc` clean, `eslint` clean, **255 tests still passing**, the three Dart
+checkers OK, `check_version.py` OK with `--tag v0.8`.
+
+**What is deliberately still not done.** The `v0.5` tag was **not** added
+retroactively (D-65): a tag added months later claims the build was released then, and
+it was not. And there is still **no release** — `0.8.0` is the version of a build
+nobody has installed, which every document now says rather than implying the number's
+correctness means it shipped.

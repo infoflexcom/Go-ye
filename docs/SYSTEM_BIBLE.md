@@ -372,7 +372,7 @@ argued as well.
 | No PDF export of the KPI report (CSV and Excel only) | A-29 |
 | No Prometheus/Grafana dashboard or paging; `/metrics` is served by the API | D-59 |
 | `/metrics` counters are per instance and reset on restart | A-30 |
-| The app reports version **0.5.0** while the code is at Phase 8; no `v0.5` tag | A-31, `RELEASES.md` |
+| The app reports `0.8.0` as of the Phase 8 close — correct now, but **no release has shipped**, and there is still no `v0.5` tag | A-31, `RELEASES.md` |
 | The spend/health SQL has unit tests and a CI probe, not a live database run | `PROGRESS.md` 8.2 |
 | No production deployment; `terraform apply` never run against a real account | `PROGRESS.md` |
 | iOS compiles and tests; no device run, no signed artefact | §11 |

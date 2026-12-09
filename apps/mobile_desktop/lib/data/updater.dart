@@ -40,18 +40,18 @@ class AppVersion {
   String toString() => '$version+$build';
 }
 
-/// The version this build is, e.g. `0.5.0`.
+/// The version this build is, e.g. `0.8.0`.
 ///
 /// Injected from `--dart-define=GOYE_VERSION=…` at build time; the default is
 /// the version in `pubspec.yaml`, so a developer's local build still reports
 /// something truthful.
 const String goyeVersion = String.fromEnvironment(
   'GOYE_VERSION',
-  defaultValue: '0.5.0',
+  defaultValue: '0.8.0',
 );
 
 /// The build number (`pubspec.yaml`'s `+N`), used only to break version ties.
-const int goyeBuild = int.fromEnvironment('GOYE_BUILD', defaultValue: 5);
+const int goyeBuild = int.fromEnvironment('GOYE_BUILD', defaultValue: 8);
 
 /// What the app should do about a published release.
 enum UpdateAction {
