@@ -9,7 +9,14 @@ catalogue and fails the build on the three mistakes that actually happen:
   2. a `{placeholder}` present in one language and missing in another (a sentence
      with a number missing, which reads as if the number were zero);
   3. a key the app asks for that does not exist, or a key nothing asks for
-     (dead keys hide typos in the key that *was* meant).
+     (dead keys hide typos in the key that *was* meant);
+  4. a Dart string literal that does not terminate on its line.
+
+(4) is here because it happened: `'Chekwaa ma gaa n'ihu'` is a single-quoted
+literal containing an apostrophe. Python's regexes above accept either quote
+style, so this tool passed, `flutter analyze` did not, and every Android and
+Windows build was red from the commit that introduced it (e57d6f0) until this
+check existed. A lexer is the only honest way to ask the question.
 
 Exit code 0 = clean, 1 = problems (printed).
 """
@@ -53,6 +60,127 @@ def parse(text: str) -> dict[str, dict[str, str]]:
                 )
             )
         out[key] = values
+    return out
+
+
+def unterminated_literals(path: pathlib.Path) -> list[tuple[int, str]]:
+    """Lines where a Dart string literal opens and does not close.
+
+    A small lexer rather than a regex, because the regexes in `parse()` above
+    accepted either quote style and therefore passed on a file the Dart compiler
+    rejected. It tracks a *stack* rather than one quote character:
+
+    - code: comments are skipped; a quote opens a literal;
+    - literal: escapes are skipped, a matching quote closes it, and a newline is
+      a failure — a single-quoted Dart literal may not span lines;
+    - `${...}` inside a literal is an *expression*, not text: it is pushed as a
+      code frame with brace counting, and newlines are legal inside it. This is
+      why a naive "odd number of quotes on the line" check reports three false
+      failures in this repository (`messages_screen.dart` and two others write
+      `'${strings.get(...<String, Object?>{...})}'` across several lines).
+
+    Raw strings (`r'...'`) are handled because a backslash is literal inside
+    them. Triple-quoted literals span lines by design and are skipped whole.
+
+    Returns (line number, the offending line) for each failure.
+    """
+    text = path.read_text(encoding="utf-8")
+    lines = text.split("\n")
+    out: list[tuple[int, str]] = []
+
+    # Each frame is ('code', brace_depth, is_interpolation) or
+    # ('str', quote, is_raw, opening_line).
+    frames: list[tuple] = [("code", 0, False)]
+    i, line = 0, 1
+
+    def fail(at: int) -> None:
+        if 0 < at <= len(lines):
+            out.append((at, lines[at - 1].strip()))
+        else:
+            out.append((at, "<end of file>"))
+
+    while i < len(text):
+        kind = frames[-1][0]
+        c = text[i]
+
+        if kind == "code":
+            _, brace, interp = frames[-1]
+            if text.startswith("//", i):
+                while i < len(text) and text[i] != "\n":
+                    i += 1
+                continue
+            if text.startswith("/*", i):
+                depth = 1
+                i += 2
+                while i < len(text) and depth:
+                    if text[i] == "\n":
+                        line += 1
+                    elif text.startswith("/*", i):
+                        depth += 1
+                        i += 2
+                        continue
+                    elif text.startswith("*/", i):
+                        depth -= 1
+                        i += 2
+                        continue
+                    i += 1
+                continue
+            if c in "'\"":
+                raw = i > 0 and text[i - 1] == "r"
+                if text.startswith(c * 3, i):
+                    end = text.find(c * 3, i + 3)
+                    if end == -1:
+                        fail(line)
+                        return out
+                    line += text.count("\n", i, end)
+                    i = end + 3
+                    continue
+                frames.append(("str", c, raw, line))
+                i += 1
+                continue
+            if interp:
+                if c == "{":
+                    frames[-1] = ("code", brace + 1, True)
+                elif c == "}":
+                    if brace == 0:
+                        frames.pop()
+                        i += 1
+                        continue
+                    frames[-1] = ("code", brace - 1, True)
+            if c == "\n":
+                line += 1
+            i += 1
+            continue
+
+        # inside a literal
+        _, quote, raw, opened = frames[-1]
+        if not raw and c == "\\":
+            if text[i + 1 : i + 2] == "\n":
+                line += 1
+            i += 2
+            continue
+        if text.startswith("${", i):
+            frames.append(("code", 0, True))
+            i += 2
+            continue
+        if c == quote:
+            frames.pop()
+            i += 1
+            continue
+        if c == "\n":
+            # A single-quoted literal may not cross a line. The failure is
+            # reported at the line the literal opened on, which is the line a
+            # reader has to fix.
+            fail(opened)
+            frames.pop()
+            line += 1
+            i += 1
+            continue
+        i += 1
+
+    for frame in frames[1:]:
+        if frame[0] == "str":
+            fail(frame[3])
     return out
 
 
@@ -111,6 +239,13 @@ def main() -> int:
         for code in sorted(codes):
             if f"error_{code}" not in catalogue:
                 problems.append(f"error_{code}: API code has no translation")
+
+    # Check 4: the app must compile as Dart before any of the above matters.
+    for path in sorted(APP.rglob("*.dart")):
+        for line_no, text in unterminated_literals(path):
+            problems.append(
+                f"{path}:{line_no}: string literal does not terminate — {text[:70]}"
+            )
 
     print(f"i18n check: {len(catalogue)} keys × {len(LANGS)} languages")
     if problems:

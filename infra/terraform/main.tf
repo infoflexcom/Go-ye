@@ -986,23 +986,23 @@ resource "aws_ssm_parameter" "token_pepper" {
 }
 
 resource "aws_ssm_parameter" "database_url" {
-  name  = "/${local.name}/db/url"
-  type  = "SecureString"
-  value = "postgresql://goye_app:${random_password.db_app.result}@${aws_db_instance.main.address}:5432/goye"
+  name   = "/${local.name}/db/url"
+  type   = "SecureString"
+  value  = "postgresql://goye_app:${random_password.db_app.result}@${aws_db_instance.main.address}:5432/goye"
   key_id = aws_kms_key.secrets.arn
 }
 
 resource "aws_ssm_parameter" "database_admin_url" {
-  name  = "/${local.name}/db/admin-url"
-  type  = "SecureString"
-  value = "postgresql://goye_master:${random_password.db_master.result}@${aws_db_instance.main.address}:5432/goye"
+  name   = "/${local.name}/db/admin-url"
+  type   = "SecureString"
+  value  = "postgresql://goye_master:${random_password.db_master.result}@${aws_db_instance.main.address}:5432/goye"
   key_id = aws_kms_key.secrets.arn
 }
 
 resource "aws_ssm_parameter" "redis_url" {
-  name  = "/${local.name}/redis/url"
-  type  = "SecureString"
-  value = "rediss://:${random_password.redis_auth.result}@${aws_elasticache_replication_group.main.primary_endpoint_address}:6379"
+  name   = "/${local.name}/redis/url"
+  type   = "SecureString"
+  value  = "rediss://:${random_password.redis_auth.result}@${aws_elasticache_replication_group.main.primary_endpoint_address}:6379"
   key_id = aws_kms_key.secrets.arn
 }
 
@@ -1051,14 +1051,14 @@ resource "aws_cloudwatch_metric_alarm" "api_5xx" {
 }
 
 resource "aws_cloudwatch_metric_alarm" "api_latency" {
-  alarm_name        = "${local.name}-api-p95"
-  alarm_description = "p95 latency above the 2 s budget (Phase 5.2)"
-  namespace         = "AWS/ApplicationELB"
-  metric_name       = "TargetResponseTime"
-  extended_statistic = "p95"
-  period            = 300
-  evaluation_periods = 2
-  threshold         = var.alert_p95_seconds
+  alarm_name          = "${local.name}-api-p95"
+  alarm_description   = "p95 latency above the 2 s budget (Phase 5.2)"
+  namespace           = "AWS/ApplicationELB"
+  metric_name         = "TargetResponseTime"
+  extended_statistic  = "p95"
+  period              = 300
+  evaluation_periods  = 2
+  threshold           = var.alert_p95_seconds
   comparison_operator = "GreaterThanThreshold"
   treat_missing_data  = "notBreaching"
   dimensions = {

@@ -184,7 +184,7 @@ class Strings {
           GoYeLanguage.en: 'Save and continue',
           GoYeLanguage.yo: 'Fipamọ́ kí o sì tẹ̀síwájú',
           GoYeLanguage.ha: 'Ajiye sannan ka ci gaba',
-          GoYeLanguage.ig: 'Chekwaa ma gaa n'ihu',
+          GoYeLanguage.ig: 'Chekwaa ma gaa n\'ihu',
           GoYeLanguage.fr: 'Enregistrer et continuer',
           GoYeLanguage.pcm: 'Save am continue',
         },
@@ -276,7 +276,7 @@ class Strings {
           GoYeLanguage.yo:
               'Ẹ̀yà yìí ti gbó jù láti lò. Jọ̀wọ́ ṣe àtúnṣe kí o lè tẹ̀síwájú.',
           GoYeLanguage.ha: 'Wannan sigar ta tsufa. Don Allah sabunta don ci gaba.',
-          GoYeLanguage.ig: 'Ụdị a emeela ochie. Biko melite ka ị gaa n'ihu.',
+          GoYeLanguage.ig: 'Ụdị a emeela ochie. Biko melite ka ị gaa n\'ihu.',
           GoYeLanguage.fr:
               'Cette version est trop ancienne. Veuillez mettre à jour pour '
               'continuer.',

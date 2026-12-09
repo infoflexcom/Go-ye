@@ -67,9 +67,9 @@ variable "redis_node_type" {
 }
 
 variable "redis_replicas" {
-  type    = number
+  type        = number
   description = "0 for staging (no failover), 1 for prod."
-  default = 0
+  default     = 0
 }
 
 # ---------------------------------------------------------------- api

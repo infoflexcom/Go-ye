@@ -10,7 +10,8 @@ mistake that is easy to make by hand and expensive to find in CI:
   * a reference to an undeclared variable, resource or local;
   * the same resource name declared twice in one module;
   * a variable used in tfvars but not declared (a typo silently keeps the default);
-  * `sensitive = true` values printed in an output.
+  * `sensitive = true` values printed in an output;
+  * attribute alignment that `terraform fmt -check` would reject.
 
 Exit codes: 0 clean, 1 problems found.
 """
@@ -91,6 +92,69 @@ def check_balance(name: str, text: str) -> list:
     return problems
 
 
+def fmt_problems(name: str, text: str) -> list:
+    """Attribute lines that `terraform fmt` would realign.
+
+    `terraform fmt` puts consecutive single-line attributes of one block in an
+    aligned column: in
+
+        name   = "..."
+        type   = "..."
+        value  = "..."
+        key_id = "..."
+
+    every `=` sits at the column of the longest key *in that run*. A run ends at
+    a blank line, a comment, a nested block, or a multi-line value.
+
+    The real `terraform fmt -check` is the authority, but it needs the binary and
+    a registry this sandbox cannot reach, so it runs only in CI — where it failed
+    on every run from the commit that introduced this file until the alignment was
+    fixed by hand. This reproduces the specific rule that was broken, so the same
+    diff is caught before the push instead of after it.
+
+    Deliberately narrow: it judges only runs of two or more attributes that are at
+    the same indent, and it does not attempt heredocs, `?:` continuations on one
+    line, or multi-line values.
+    """
+    lines = text.split("\n")
+    problems = []
+    run: list[tuple[int, int, str]] = []  # (line number, indent, eq column)
+
+    def flush() -> None:
+        if len(run) < 2:
+            run.clear()
+            return
+        want = max(eq for _, _, eq in run)
+        for number, indent, eq in run:
+            if eq != want:
+                problems.append(
+                    f"{name}:{number}: `=` at column {eq + 1} but the block aligns "
+                    f"at {want + 1} — `terraform fmt` would change this line"
+                )
+        run.clear()
+
+    depth = 0
+    for number, raw in enumerate(lines, 1):
+        line = raw.rstrip()
+        stripped = line.strip()
+        if not stripped or stripped.startswith("#"):
+            flush()
+            continue
+        # A nested block opens: everything after it starts a new run at a deeper
+        # indent, and the attribute that opened it is a multi-line value.
+        opens = stripped.endswith("{") or stripped.endswith("[")
+        m = re.match(r"^(\s+)([A-Za-z_][A-Za-z0-9_-]*)\s*=\s*(.*)$", line)
+        if m and not opens:
+            indent = len(m.group(1))
+            if run and run[-1][1] != indent:
+                flush()
+            run.append((number, indent, line.index("=", m.end(2))))
+        else:
+            flush()
+    flush()
+    return problems
+
+
 def declared(text: str, kind: str) -> set:
     """Names declared as `kind "name" {` or `resource "type" "name" {`."""
     if kind == "resource":
@@ -113,6 +177,7 @@ def main() -> int:
     for path in files:
         raw = path.read_text(encoding="utf-8")
         problems += check_balance(path.name, raw)
+        problems += fmt_problems(path.name, raw)
         all_text += "\n" + strip_comments(raw)
 
     # resource uniqueness
