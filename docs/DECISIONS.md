@@ -1275,3 +1275,42 @@ document now says rotate both, names which one ends a session, and adds the pepp
 pre-check as its own step — with the sign-off table below it still blank, because
 **nobody has signed this document yet.** When a signatory does review it, §7.3 is the
 section to look at first.
+
+---
+
+## D-70 — "8 operations return `dynamic`" overstated the defect by seven
+
+Every status document carried the line *"8 OpenAPI operations still return `dynamic`"*
+as a known defect. Counting them properly, only one was:
+
+| Operation | Why it is `dynamic` | A defect? |
+|---|---|---|
+| `POST /auth/logout` | `@HttpCode(204)`, no body | No |
+| `POST /notifications/devices` | returns `{ok: true}` — a bare acknowledgement | No |
+| `DELETE /notifications/devices/{token}` | `Promise<void>`, 204 | No |
+| `GET /members/export/csv` | streams `text/csv` | No |
+| `GET /kpis/report/export` | streams CSV or SpreadsheetML | No |
+| `GET /dashboards/export` | streams a file | No |
+| `GET /metrics` | `text/plain` Prometheus exposition | No |
+| `POST /privacy/{entity}/{id}/consent` | returns `{ok, action, textVersion}` | **Yes** |
+
+Seven of the eight have **no JSON body to type**, so `dynamic` was the truthful
+annotation rather than a shortcut. Recording them as one defect meant a reader could not
+tell the one real case from the seven non-cases, and it made the list look like debt that
+would take a day to clear when clearing it was a single model.
+
+`recordConsent` had a fully typed signature — `Promise<{ok: true; action: string;
+textVersion: string}>` — and an `@ApiCreatedResponse` with only a description. Nest
+therefore emitted a response with no schema, and the generated Dart method returned
+`ApiResponse<dynamic>` for a shape the database, the service and the controller all
+already knew. The fix is `ConsentResultModel` and `type: ConsentResultModel`.
+
+**Nothing consumed the wrong type,** so no behaviour changed: `privacy_repository.dart`
+awaits the call and discards the body. That is exactly why it survived — the defect never
+reached a screen, only the client's contract.
+
+**The general lesson, which is the reason this is a decision and not a note:** a defect
+list is a claim, and a claim with a number in it has to be re-counted. `textVersion`
+matters too — it names which consent wording the person agreed to, which is the part an
+audit asks about — and the model now says so in its description.
+

@@ -176,7 +176,7 @@ For a room. Ten minutes.
 | Feedback constraints against PostgreSQL 16 | four induced failures, all rejected |
 | Flutter | 21 feedback widget tests + the existing 25 files; `flutter analyze` clean |
 | Translations | 487 keys × 6 languages |
-| OpenAPI / Dart client | 72 paths, 84 operations, 97 schemas; all three checkers OK |
+| OpenAPI / Dart client | 72 paths, 84 operations, 98 schemas; all three checkers OK |
 
 CI on `a1f0acf`: API, OpenAPI + Dart client, Flutter, Docker, Infra, Windows and Android
 **green**. `iOS` and `Deploy` did not run on a branch push and are not claimed.

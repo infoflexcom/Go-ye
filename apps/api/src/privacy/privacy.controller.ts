@@ -20,6 +20,7 @@ import { AuthedRequest, callerOf } from '../auth/authed-request';
 import { RolesGuard } from '../auth/guards';
 import {
   ConsentModel,
+  ConsentResultModel,
   ConsentTextModel,
   ErasureResultModel,
   PersonExportModel,
@@ -101,6 +102,7 @@ export class PrivacyController {
     summary: 'Record a consent event (granted / withdrawn / reaffirmed)',
   })
   @ApiCreatedResponse({
+    type: ConsentResultModel,
     description:
       'Event recorded; the record flag is updated in the same transaction.',
   })

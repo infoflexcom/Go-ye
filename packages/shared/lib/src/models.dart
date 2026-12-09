@@ -681,6 +681,52 @@ class ConsentRecordDto {
           .toList();
 }
 
+/// `ConsentResultModel` from the OpenAPI schema.
+class ConsentResultModel {
+  final bool ok;
+  final String action;
+  final String textVersion;
+
+  const ConsentResultModel({
+    required this.ok,
+    required this.action,
+    required this.textVersion,
+  });
+
+  factory ConsentResultModel.fromJson(Map<String, dynamic> json) {
+    return ConsentResultModel(
+      ok: json['ok'] as bool,
+      action: json['action'] as String,
+      textVersion: (json['textVersion'] ?? json['text_version']) as String,
+    );
+  }
+
+  Map<String, dynamic> toJson() {
+    final map = <String, dynamic>{};
+    map['ok'] = ok;
+    map['action'] = action;
+    map['textVersion'] = textVersion;
+    return map;
+  }
+
+  ConsentResultModel copyWith({
+    bool? ok,
+    String? action,
+    String? textVersion,
+  }) {
+    return ConsentResultModel(
+      ok: ok ?? this.ok,
+      action: action ?? this.action,
+      textVersion: textVersion ?? this.textVersion,
+    );
+  }
+
+  static List<ConsentResultModel> listFromJson(dynamic json) =>
+      (json as List<dynamic>? ?? const <dynamic>[])
+          .map((e) => ConsentResultModel.fromJson(e as Map<String, dynamic>))
+          .toList();
+}
+
 /// `ConsentTextModel` from the OpenAPI schema.
 class ConsentTextModel {
   final String version;

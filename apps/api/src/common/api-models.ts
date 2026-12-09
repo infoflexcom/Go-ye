@@ -1740,3 +1740,18 @@ export class FeatureRequestModel {
   @ApiProperty({ format: 'date-time' })
   updated_at: string;
 }
+
+/** What `POST /privacy/:entity/:id/consent` returns. */
+export class ConsentResultModel {
+  @ApiProperty({ example: true })
+  ok: true;
+
+  @ApiProperty({ enum: ['granted', 'withdrawn', 'reaffirmed'] })
+  action: string;
+
+  @ApiProperty({
+    example: '2026-01-v1',
+    description: 'Which consent text the person agreed to; the log needs it.',
+  })
+  textVersion: string;
+}

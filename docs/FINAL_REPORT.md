@@ -115,7 +115,7 @@ Everything here is a recorded run, not a description.
 | Flutter | **21 feedback widget tests + the existing 25 test files**; `flutter analyze` clean | `apps/mobile_desktop/test/` |
 | Hierarchy / RLS | **Passing** | the hierarchy suite; `GET /stats/unit/:id/verify` compares cache to live |
 | Load | **2 s p95 at 100 concurrent users, 2-core sandbox** | `apps/api/src/db/scripts/load-test.ts`; A-25 states the extrapolation |
-| Generated client consistency | **OK** — 97 models, 84 operations | `tools/check_dart_client.py`, `check_dart_symbols.py` |
+| Generated client consistency | **OK** — 98 models, 84 operations | `tools/check_dart_client.py`, `check_dart_symbols.py` |
 | Translations | **OK — 487 keys × 6 languages** | `tools/check_i18n.py` |
 
 **CI, as reported on the commits in Phase 8:** API, OpenAPI + Dart client, Flutter,
@@ -171,10 +171,17 @@ members; Nigeria 10/3, Ghana 3.
 
 ### 6.3 Known defects to fix, not features to add
 
-- `COMPLIANCE.md` §7.3 misdescribes `JWT_SECRET` rotation (D-66).
-- No `v0.5` tag exists; the tag list jumps `v0.4` → `v0.6` (D-65).
-- 8 OpenAPI operations still return `dynamic` (pre-existing, outside Phase 8's scope;
-  the 9 feedback-related ones were typed in 8.3).
+- ~~`COMPLIANCE.md` §7.3 misdescribes `JWT_SECRET` rotation~~ — **corrected** (D-66,
+  D-69); the sign-off table below it is still blank, which is the open part.
+- No `v0.5` tag exists; the tag list jumps `v0.4` → `v0.6` (D-65). Deliberate: a tag
+  back-filled months later claims a release that did not happen.
+- ~~8 OpenAPI operations still return `dynamic`~~ — **7 of the 8 were never a defect,
+  and the eighth is now typed** (D-70). Six return no body at all (204, or
+  `Promise<void>`), and `/metrics` returns `text/plain`, which is not a JSON model to
+  type. Only `POST /privacy/{entity}/{id}/consent` had a real object behind a
+  `dynamic`: it returns `{ok, action, textVersion}` and its `@ApiCreatedResponse` lacked
+  `type:`, so the generated Dart returned `ApiResponse<dynamic>` for a known shape. It
+  now returns `ConsentResultModel`.
 
 ---
 

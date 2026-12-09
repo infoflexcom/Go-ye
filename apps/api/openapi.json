@@ -3190,7 +3190,14 @@
         },
         "responses": {
           "201": {
-            "description": "Event recorded; the record flag is updated in the same transaction."
+            "description": "Event recorded; the record flag is updated in the same transaction.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConsentResultModel"
+                }
+              }
+            }
           }
         },
         "tags": [
@@ -7076,6 +7083,33 @@
         },
         "required": [
           "action"
+        ]
+      },
+      "ConsentResultModel": {
+        "type": "object",
+        "properties": {
+          "ok": {
+            "type": "boolean",
+            "example": true
+          },
+          "action": {
+            "type": "string",
+            "enum": [
+              "granted",
+              "withdrawn",
+              "reaffirmed"
+            ]
+          },
+          "textVersion": {
+            "type": "string",
+            "example": "2026-01-v1",
+            "description": "Which consent text the person agreed to; the log needs it."
+          }
+        },
+        "required": [
+          "ok",
+          "action",
+          "textVersion"
         ]
       },
       "PersonExportModel": {

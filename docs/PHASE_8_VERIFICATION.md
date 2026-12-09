@@ -15,8 +15,8 @@ which is which rather than presenting a green summary of the parts that were eas
 | Full API test suite | `jest` in `apps/api` | **255 passed, 17 suites** |
 | Type check | `tsc --noEmit` | clean |
 | Lint | `eslint src --max-warnings=0` | clean |
-| OpenAPI spec | `npm run openapi` | 72 paths, 84 operations, 97 schemas |
-| Dart client generation | `tools/gen_dart_client.py` | 97 models, 84 operations |
+| OpenAPI spec | `npm run openapi` | 72 paths, 84 operations, 98 schemas |
+| Dart client generation | `tools/gen_dart_client.py` | 98 models, 84 operations |
 | Client structural check | `tools/check_dart_client.py` | OK |
 | Dart symbol consistency | `tools/check_dart_symbols.py` | OK (59 lib + 27 test files) |
 | Translations | `tools/check_i18n.py` | 487 keys × 6 languages, all present |

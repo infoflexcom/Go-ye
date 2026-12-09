@@ -1152,7 +1152,7 @@ executed in this sandbox, and that is stated rather than glossed.** New document
 `docs/PHASE_8_VERIFICATION.md`.
 
 **Executed here, this session:** 255 API tests in 17 suites; `tsc` clean; `eslint`
-clean; OpenAPI 72 paths / 84 operations / 97 schemas; Dart client regenerated and all
+clean; OpenAPI 72 paths / 84 operations / 98 schemas; Dart client regenerated and all
 three structural checkers green; 487 i18n keys × 6 languages; migration `021` against a
 real PostgreSQL 16 with its constraints made to fail on purpose; and a live API serving
 `/metrics` (parsed by a real Prometheus client) and refusing `/operations` with 401.
@@ -1193,7 +1193,7 @@ a 2-core sandbox, not 10,000 users (A-25). Re-running it needs a deployed instan
 | **8.7** Final verification | `docs/PHASE_8_VERIFICATION.md`: 255 tests, tsc, eslint, OpenAPI 72/84/97, three Dart checkers, i18n 487×6, live `/metrics`. Hierarchy suite and load test **cannot run here** (no `ltree`) and are green in CI / outstanding respectively. **iOS never verified** | 🟨 as recorded |
 | API suite | **255/255, 17 suites** | ✅ |
 | `tsc --noEmit`, `eslint --max-warnings=0`, `npm run build` | clean | ✅ |
-| `check_dart_client` / `check_i18n` / `check_dart_symbols` | OK — 97 models / 84 operations; 487 keys × 6; 59 lib + 27 test files | ✅ |
+| `check_dart_client` / `check_i18n` / `check_dart_symbols` | OK — 98 models / 84 operations; 487 keys × 6; 59 lib + 27 test files | ✅ |
 | CI on `76cd0e7` | API, OpenAPI + Dart client, Flutter, Docker, Infra, Windows, Android — **seven green** | ✅ |
 | CI on the tag `v0.8` (`3ba62ae`) | The same seven green, plus `Android — pilot release`, which **failed by design**: it refuses to build a pilot artefact without `GOYE_SENTRY_DSN`, naming the missing secret. That is the D-44 guard working, not a regression — and it is the one workflow a tag triggers that a branch push does not | 🟨 guard correct, secret unsupplied |
 | `docs/phase-8-demo.md` | written; every figure from a command run here | ✅ |
@@ -1329,3 +1329,26 @@ deployments and compose — which is what a pilot site does.
 **`COMPLIANCE.md` §7.3** now says rotate **both**, names which one ends a session, and
 adds the pepper pre-check as its own step. Its sign-off table is still blank: **no one
 has signed that document**, so it remains the section a signatory should read first.
+
+## Post-close: the `dynamic` defect list was wrong by seven
+
+The status documents said *"8 OpenAPI operations still return `dynamic`"*. I counted them
+instead of trusting the number. **Seven have no JSON body to type** — six are 204s or
+`Promise<void>`, and `/metrics` is `text/plain` — so `dynamic` was truthful there. One was
+real: `POST /privacy/{entity}/{id}/consent` returns `{ok, action, textVersion}`, its
+`@ApiCreatedResponse` carried only a description, and the generated Dart said
+`ApiResponse<dynamic>` for a shape the controller already declared.
+
+**Fixed:** `ConsentResultModel` in `api-models.ts`, `type:` on the response, spec and Dart
+client regenerated together (D-70). No behaviour changed — `privacy_repository.dart`
+discards the body — which is why it went unnoticed; nothing ever reached a screen.
+
+**Side effect worth noting:** the export endpoints looked like candidates for the same
+fix, and are not. They stream files, and the app downloads them through its own repository
+method rather than the generated operation.
+
+**Verified:** `tsc` clean, `eslint` clean, **261/261** jest, `npm run openapi` → 72 paths /
+84 operations / **98 schemas**, `gen_dart_client.py` → **98 models**, all three Dart
+checkers OK, i18n 487 × 6. Counts in `FINAL_REPORT.md`, `PHASE_8_VERIFICATION.md`,
+`phase-8-demo.md` and this file updated from 97 to 98.
+

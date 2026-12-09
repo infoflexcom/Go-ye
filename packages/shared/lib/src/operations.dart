@@ -1360,13 +1360,13 @@ extension GoYeApi on ApiClient {
   }
 
   /// Record a consent event (granted / withdrawn / reaffirmed)
-  Future<ApiResponse<dynamic>> privacyControllerRecordConsent({
+  Future<ApiResponse<ConsentResultModel>> privacyControllerRecordConsent({
     required String entity, // path
     required String id, // path
     required ConsentRecordDto body,
     String? bearerToken,
   }) {
-    return call<dynamic>((
+    return call<ConsentResultModel>((
       String baseUrl,
       Map<String, String> headers,
     ) => ApiRequest(
@@ -1379,6 +1379,7 @@ extension GoYeApi on ApiClient {
       expectStatus: 201,
     ),
       bearerToken: bearerToken,
+      decode: (json) => ConsentResultModel.fromJson(json as Map<String, dynamic>),
     );
   }
 
