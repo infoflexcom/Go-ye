@@ -99,6 +99,8 @@ jobs:
         run: python3 tools/check_i18n.py
       - name: Test the i18n lexer itself
         run: python3 tools/test_check_i18n.py
+      - name: Training guides (nine PDFs, three lessons each, no invented screens)
+        run: python3 tools/test_training_guides.py
 
       # Phase 6.3/6.4: the store copy is a submission form with hard limits, and a
       # description over 80 characters is rejected by Play after the upload, not by

@@ -619,7 +619,7 @@ Sliced so each task is small enough to be reviewed and reverted on its own. A ta
 | Task | What ships | State |
 |---|---|---|
 | 7.1 Onboarding tour, contextual help, Help & Support | `Tours` (four role tours, resolved per role), `TourScreen` (a top-level route, per-user-id seen flag), `HelpScreen` (five topics, WhatsApp/Call with clipboard fallback), helpdesk number via `--dart-define`; `shell-help` in the sidebar and the phone overflow | ✅ |
-| 7.2 Nine user guides (PDF) | `docs/training/` — nine guides, each showing add-a-convert, add members and read-the-dashboard at that level | ⬜ |
+| 7.2 Nine user guides (PDF) | `docs/training/guides/` — nine A5 PDFs generated from `tools/gen_training_guides.py`, each teaching add-a-convert, add-members and read-your-dashboard at that level, with the demo account on page one | ✅ **without screenshots** — eight labelled placeholders until `TAKE_SCREENSHOTS.md` is executed |
 | 7.3 Video scripts + storyboards | 2–3 min per main task, English with Yoruba/Hausa/Igbo/French/Pidgin placeholders | ⬜ |
 | 7.4 Train-the-trainer pack | slide outline, exercises on the demo accounts, one-page quick-start card per role, new-parish checklist | 🟨 `QUICK_START_CARDS.md` (one card per role) and `ONBOARDING_CHECKLIST.md` written; slide outline and the exercise sheet ⬜ |
 | 7.5 Helpdesk runbook | `docs/training/HELPDESK.md` — the same five questions the app answers, escalation path, response-time targets | ✅ |
@@ -637,11 +637,15 @@ real:
   already on, so `splash → /dashboard → /tour` bounced back (D-55).
 * The tour and help screens were registered inside the `ShellRoute`.
 
-**What is green, from CI, at `dbd1fd4`:** Flutter — analyze and test, Android — debug
-build, Android — low-end usability, API — lint/test/build, OpenAPI + Dart client,
-Docker — compose smoke test, Infra. Windows is still running and Android emulator
-smoke has not reported. Those two numbers are the only ones worth quoting, and they
-come from the run list, not from this sandbox — there is still no Dart SDK here.
+**What is green, from CI, at `dbd1fd4`:** every workflow that was dispatched —
+Flutter — analyze and test, Android — debug build, Windows — release build, API —
+lint/test/build, OpenAPI + Dart client, Docker — compose smoke test, Infra. Those
+results are from the run list, not from this sandbox; there is still no Dart SDK
+here, so nothing in this phase has been compiled locally at any point.
+
+`Android — low-end usability` and `Android — emulator smoke run` are dispatched by
+the Android workflow and did not report a conclusion on this commit; they are listed
+in the phase exit gate rather than claimed here.
 
 ### 7.6 — what was run here, and where
 
