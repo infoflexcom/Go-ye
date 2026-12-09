@@ -1030,3 +1030,43 @@ client, Flutter, Docker, Infra, Windows, Android. The other five
 (`android-emulator`, `android-lowend`, `android-release`, `ios`, `deploy`) do not
 run on a branch push and **did not report for this commit**, so nothing here claims
 they passed; `docs/RELEASES.md` requires them for a release, and no release was cut.
+
+### 8.4 — Maintenance runbook
+
+**Status: complete.** `docs/MAINTENANCE.md`, 12 sections. Every figure in it was read
+from the repository, not remembered, and each one is cited to the file it came from.
+
+Covered as the brief asks: backups and restores (retention, multi-AZ, the four ways a
+restore goes wrong), key rotation, dependency updates, adding a country, onboarding a
+parish, data-removal requests, and the annual independent security audit checklist.
+
+**Three things were found while writing it, and two are corrections to existing docs.**
+
+1. **`COMPLIANCE.md` §7.3 is wrong about a breach procedure.** It says rotating
+   `JWT_SECRET` makes "all sessions die immediately". It does not: `JWT_SECRET` signs
+   the *15-minute access token*, so a client holding a valid refresh token has a new
+   access token within seconds. Refresh tokens are looked up by `sha256(token)`, an
+   HMAC keyed by **`TOKEN_PEPPER`** (`auth.tokens.ts`). So in an incident, rotating
+   only `JWT_SECRET` buys about fifteen minutes. Both must be rotated.
+   This is the kind of defect that only surfaces by reading the code against the
+   document, and it is in the one section nobody rehearses. Recorded as D-66 and
+   listed in the runbook's §10 as an owed correction rather than silently edited into
+   a document another phase signed off.
+2. **My own audit brief first listed the public routes incorrectly.** I wrote
+   "`/health`, `/t/:token`, `/metrics`" from memory; enumerating `@Public()` in the
+   source found five controllers — `auth` and `releases` were missing. A security
+   brief that tells an auditor where to look, and gets the list wrong, is worse than
+   one that says "find them". Corrected before committing.
+3. **There is no Dependabot or Renovate configuration** in the repository. The
+   dependency section says so plainly and describes the manual monthly pass, rather
+   than implying an automation that does not exist.
+
+**Thresholds are in the document as numbers, not names.** A runbook that says "over
+the warn threshold" is useless under pressure; it now says 200 ms / 1000 ms for
+database latency, 5% / 20% for sync conflicts and 80% / 100% for spend, each with the
+`THRESHOLDS` constant that holds it, so the doc and the code can be compared.
+
+**One limitation is stated where it matters most.** The erasure procedure (§6.2)
+says explicitly that a free-text feedback message or admin note naming a person is
+**not** covered by the automated erase, and that a complete erasure is a manual read.
+A runbook that claimed otherwise would be a false assurance about personal data.

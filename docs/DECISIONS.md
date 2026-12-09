@@ -1145,3 +1145,26 @@ Phase 6's milestone was completed without a `v0.5` tag. The recommendation recor
 and was released at that moment; back-filling one months later makes the tag list
 look complete by making it false. The gap is recorded instead, and the check that
 would have caught it is specified.
+
+## D-66 — A breach ends sessions by rotating `TOKEN_PEPPER`, not `JWT_SECRET`
+
+Writing the maintenance runbook meant describing what key rotation actually does, and
+the existing incident procedure in `COMPLIANCE.md` §7.3 does not match the code.
+
+`JWT_SECRET` verifies the access token, which expires in fifteen minutes
+(`JWT_EXPIRES_IN=15m`). Rotating it invalidates the access tokens in flight, and a
+client with a valid refresh token is back in seconds. Refresh tokens are not signed by
+that secret at all: they are stored as `sha256(token)` where `sha256` is an HMAC keyed
+by `TOKEN_PEPPER` (`auth.tokens.ts`), so a token whose pepper has changed no longer
+matches its stored hash. That is what ends a session.
+
+The procedure is therefore: **rotate both**. Rotating only `JWT_SECRET` during a
+suspected token theft gives the attacker roughly fifteen minutes per refresh cycle,
+which is the opposite of what the incident step intends. The same pepper also keys the
+OTP code hashes, so rotating it additionally invalidates outstanding login codes — a
+useful side effect during containment.
+
+The correction is listed in `docs/MAINTENANCE.md` §10 rather than edited into
+`COMPLIANCE.md` in this task, because that document carries a prior sign-off. Changing
+a signed-off compliance statement should be its own reviewed change with the signatory
+aware, not a side effect of a runbook.
