@@ -1102,3 +1102,45 @@ will trust without re-reading the code, so a plausible number is worse than no n
 The credential section lists **where** each secret lives and never a value, and says
 the thing worth saying once: there is no secret in this repository, and if you find
 one that is an incident.
+
+### 8.6 — The final report
+
+**Status: complete.** `docs/FINAL_REPORT.md` maps every feature named in
+`proposal.pdf` and `soulwinning.png` to where it was delivered, with test evidence,
+known limitations and a recommended roadmap.
+
+It follows the flowchart's own structure — Module A (tract sharing), B (convert
+journey), C (follow-up reminders) — and then its Phase 1–8 boxes, so a reader can put
+the two documents side by side.
+
+**Every count in it was checked against the repository:** 72 paths / 84 operations / 97
+schemas in `openapi.json`, 25 tables, 255 API tests in 17 suites, 21 feedback widget
+tests plus 25 Flutter test files, 487 i18n keys × 6 languages, 70 decision entries.
+Three of my own first-draft figures were wrong (I wrote "72 routes", "66 decisions" and
+"27 test files") and were corrected by counting.
+
+**Two claims were weakened after checking, and one was strengthened.**
+
+- I first wrote that automatic parish assignment is "not implemented". Reading
+  `DECISIONS.md` found **D-22**, a deliberate decision: the form suggests the parish
+  nearest the caller *within their subtree*, because no location plugin is in the
+  dependency set. That is a considered substitution for the proposal's "nearest to the
+  convert's home", not a gap — and I then confirmed the suggestion exists in
+  `convert_form_sheet.dart` rather than trusting the decision record alone. The report
+  now says "delivered, but differently from the proposal's wording" and the roadmap
+  item is the GPS version, framed as a privacy decision rather than a missing feature.
+- I nearly recorded follow-up task creation as missing because `INSERT INTO
+  followup_tasks` appears only in the follow-up service and the demo seed. Searching for
+  the caller instead found `converts.service.ts:368`, which schedules the Day 1/3/7
+  ladder **inside the convert's own transaction**. So a convert can never exist without
+  its ladder, and the report says so.
+
+**The report's headline is honest about the two things that are not done.** It has not
+been deployed (ten credentials unsupplied) and has not run on an iPhone. Both are in
+the first paragraph, the limitations table, and the roadmap's first two items — rather
+than buried in a phase that "completed".
+
+**Success metrics against the proposal's own §7:** eight of nine can be produced today
+from `GET /kpis/report`; "cost per soul followed" is **partial** because the spend and
+the convert count both exist but are not divided. That is recorded as a missing
+division, not missing data.
