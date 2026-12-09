@@ -739,6 +739,18 @@ and in `docs/KPI_DEFINITIONS.md` rather than hidden.
 | `eslint src/kpis src/common/api-models.ts src/app.module.ts` | clean |
 | `npx jest` (whole API suite) | **195 passed, 14 suites** (179 at the end of Phase 7, +16 for the KPI service) |
 | `test/kpi-probe/run.py` against PostgreSQL 16.2 | every figure matches the fixture |
+| `tools/check_dart_client.py` | 84 models, operations consistent |
+| `tools/check_dart_symbols.py` / `check_i18n.py` | 54 lib + 25 test sources; 416 keys × 6 |
+| Seven CI workflows on `83a286e` | all green (API, OpenAPI + Dart, Flutter, Android, Windows, Docker, Infra) |
+
+The first push failed OpenAPI + Dart twice, and both failures were real: the
+committed `openapi.json` did not contain the two new routes, and after
+regenerating it the committed Dart client did not contain the seven new models.
+Both are checks that exist to catch exactly this, and both were fixed by
+regenerating rather than by hand-editing the generated files. The second failure
+also confirmed something worth having: `KpiTargetModel.target` and `.met` are
+generated as nullable, so the three figures without a target can say so instead
+of defaulting to a number that looks like a target.
 
 **Known limitations, stated rather than implied.**
 
