@@ -51,16 +51,38 @@ jobs:
         with:
           terraform_version: '1.9.5'
 
-      # `terraform fmt -check` prints only the offending filenames and exits 3,
-      # which is unreadable in a job log this environment cannot open. `-diff`
-      # prints the change it wants (and, with `-check`, does not write it).
+      # `terraform fmt -check` prints only filenames to stdout and exits 3, and
+      # the job log is not reachable from the environment where this repo is
+      # reviewed. Annotations ARE reachable (they came back when every other
+      # channel returned EOF), so the diff is republished as one annotation per
+      # changed line. That is how a fix gets made without the log.
       - name: terraform fmt -check
         working-directory: infra/terraform
         run: |
-          if ! terraform fmt -check -recursive -diff; then
-            echo "::error title=terraform fmt::a file is not canonical — the diff above is what terraform fmt wants"
-            exit 1
+          set +e
+          out=$(terraform fmt -check -recursive -diff 2>&1)
+          code=$?
+          if [ $code -eq 0 ]; then
+            echo "terraform fmt: canonical"
+            exit 0
           fi
+          echo "$out"
+          echo "::error title=terraform fmt::a file is not canonical"
+          n=0
+          while IFS= read -r line; do
+            case "$line" in
+              ---*|[+-]*)
+                n=$((n + 1))
+                if [ $n -le 40 ]; then
+                  echo "::error title=terraform fmt $(echo "$line" | cut -c1-40)::$(echo "$line" | cut -c1-800)"
+                fi
+                ;;
+            esac
+          done <<< "$out"
+          if [ $n -gt 40 ]; then
+            echo "::error title=terraform fmt::($n lines differ; showing the first 40)"
+          fi
+          exit 1
 
       - name: terraform validate (no backend, no credentials needed)
         working-directory: infra/terraform
