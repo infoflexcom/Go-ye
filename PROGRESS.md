@@ -1386,6 +1386,10 @@ repo — which is why they were written.
 **Verified:** all eight demo documents pass; **3 mutations caught, 3 legitimate passes**;
 `check_version` OK, i18n OK, dart client OK, dart symbols OK.
 
+**CI green on `c33386b`, all seven.** `Flutter — analyze and test` is the job that now
+runs the demo-doc checker, so a green run there means all eight documents passed the
+router comparison in a fresh container rather than only in this sandbox.
+
 **Still open, and not fixable here:** Phase 3 has no `v`-tag (unlike `v0.5`, never
 recorded as a decision — simply missing), `v0.8` certifies nothing after `3ba62ae`
 (D-68), iOS is unverified, PDF export absent (A-29), no deployment.
