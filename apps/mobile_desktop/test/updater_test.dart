@@ -7,8 +7,6 @@ import 'package:goye/common/sha256.dart';
 import 'package:goye/data/updater.dart';
 import 'package:goye_api/goye_api.dart';
 
-import 'support/fake_api.dart';
-
 /// Phase 6.5 — the update check, which is the one piece of the Windows release
 /// that can be wrong in a way nobody notices until a user is left on a version
 /// the API refuses.

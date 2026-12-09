@@ -91,7 +91,7 @@ Future<void> _pump(
 }) async {
   await tester.pumpWidget(
     ProviderScope(
-      overrides: <Override>[
+      overrides: [
         sessionProvider.overrideWith(() => _FixedSession(session)),
         localStoreProvider.overrideWithValue(MemoryLocalStore()),
         apiClientProvider.overrideWith(

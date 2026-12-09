@@ -155,7 +155,7 @@ class _UpdateBannerState extends ConsumerState<UpdateBanner> {
     final UpdateCheckModel? release = check.when(
       data: (UpdateCheckModel? value) => value,
       loading: () => null,
-      error: (Object _, StackTrace? __) => null,
+      error: (Object _, StackTrace? _) => null,
     );
     if (release == null) return const SizedBox.shrink();
 
