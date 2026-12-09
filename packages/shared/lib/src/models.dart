@@ -891,6 +891,130 @@ class CountryDrilldownModel {
           .toList();
 }
 
+/// `CountryKpiModel` from the OpenAPI schema.
+class CountryKpiModel {
+  final double tractsShared;
+  final double tractsOpened;
+  final double decisions;
+  final double contactedWithin24hPct;
+  final double followupCompletionPct;
+  final double baptisedWithin6MonthsPct;
+  final double plantedWithin6MonthsPct;
+  final double neglectedConverts;
+  final double activeSoulWinners;
+  final double parishesOnboarded;
+  final double parishesTotal;
+  final double totalConverts;
+  final double totalMembers;
+  final String countryId;
+  final String countryName;
+  final List<RegionKpiModel> regions;
+
+  const CountryKpiModel({
+    required this.tractsShared,
+    required this.tractsOpened,
+    required this.decisions,
+    required this.contactedWithin24hPct,
+    required this.followupCompletionPct,
+    required this.baptisedWithin6MonthsPct,
+    required this.plantedWithin6MonthsPct,
+    required this.neglectedConverts,
+    required this.activeSoulWinners,
+    required this.parishesOnboarded,
+    required this.parishesTotal,
+    required this.totalConverts,
+    required this.totalMembers,
+    required this.countryId,
+    required this.countryName,
+    required this.regions,
+  });
+
+  factory CountryKpiModel.fromJson(Map<String, dynamic> json) {
+    return CountryKpiModel(
+      tractsShared: ((json['tractsShared'] ?? json['tracts_shared']) as num).toDouble(),
+      tractsOpened: ((json['tractsOpened'] ?? json['tracts_opened']) as num).toDouble(),
+      decisions: (json['decisions'] as num).toDouble(),
+      contactedWithin24hPct: ((json['contactedWithin24hPct'] ?? json['contacted_within24h_pct']) as num).toDouble(),
+      followupCompletionPct: ((json['followupCompletionPct'] ?? json['followup_completion_pct']) as num).toDouble(),
+      baptisedWithin6MonthsPct: ((json['baptisedWithin6MonthsPct'] ?? json['baptised_within6_months_pct']) as num).toDouble(),
+      plantedWithin6MonthsPct: ((json['plantedWithin6MonthsPct'] ?? json['planted_within6_months_pct']) as num).toDouble(),
+      neglectedConverts: ((json['neglectedConverts'] ?? json['neglected_converts']) as num).toDouble(),
+      activeSoulWinners: ((json['activeSoulWinners'] ?? json['active_soul_winners']) as num).toDouble(),
+      parishesOnboarded: ((json['parishesOnboarded'] ?? json['parishes_onboarded']) as num).toDouble(),
+      parishesTotal: ((json['parishesTotal'] ?? json['parishes_total']) as num).toDouble(),
+      totalConverts: ((json['totalConverts'] ?? json['total_converts']) as num).toDouble(),
+      totalMembers: ((json['totalMembers'] ?? json['total_members']) as num).toDouble(),
+      countryId: (json['countryId'] ?? json['country_id']) as String,
+      countryName: (json['countryName'] ?? json['country_name']) as String,
+      regions: (json['regions'] as List<dynamic>).map((e) => RegionKpiModel.fromJson(e as Map<String, dynamic>)).toList(),
+    );
+  }
+
+  Map<String, dynamic> toJson() {
+    final map = <String, dynamic>{};
+    map['tractsShared'] = tractsShared;
+    map['tractsOpened'] = tractsOpened;
+    map['decisions'] = decisions;
+    map['contactedWithin24hPct'] = contactedWithin24hPct;
+    map['followupCompletionPct'] = followupCompletionPct;
+    map['baptisedWithin6MonthsPct'] = baptisedWithin6MonthsPct;
+    map['plantedWithin6MonthsPct'] = plantedWithin6MonthsPct;
+    map['neglectedConverts'] = neglectedConverts;
+    map['activeSoulWinners'] = activeSoulWinners;
+    map['parishesOnboarded'] = parishesOnboarded;
+    map['parishesTotal'] = parishesTotal;
+    map['totalConverts'] = totalConverts;
+    map['totalMembers'] = totalMembers;
+    map['countryId'] = countryId;
+    map['countryName'] = countryName;
+    map['regions'] = regions.map((e) => e.toJson()).toList();
+    return map;
+  }
+
+  CountryKpiModel copyWith({
+    double? tractsShared,
+    double? tractsOpened,
+    double? decisions,
+    double? contactedWithin24hPct,
+    double? followupCompletionPct,
+    double? baptisedWithin6MonthsPct,
+    double? plantedWithin6MonthsPct,
+    double? neglectedConverts,
+    double? activeSoulWinners,
+    double? parishesOnboarded,
+    double? parishesTotal,
+    double? totalConverts,
+    double? totalMembers,
+    String? countryId,
+    String? countryName,
+    List<RegionKpiModel>? regions,
+  }) {
+    return CountryKpiModel(
+      tractsShared: tractsShared ?? this.tractsShared,
+      tractsOpened: tractsOpened ?? this.tractsOpened,
+      decisions: decisions ?? this.decisions,
+      contactedWithin24hPct: contactedWithin24hPct ?? this.contactedWithin24hPct,
+      followupCompletionPct: followupCompletionPct ?? this.followupCompletionPct,
+      baptisedWithin6MonthsPct: baptisedWithin6MonthsPct ?? this.baptisedWithin6MonthsPct,
+      plantedWithin6MonthsPct: plantedWithin6MonthsPct ?? this.plantedWithin6MonthsPct,
+      neglectedConverts: neglectedConverts ?? this.neglectedConverts,
+      activeSoulWinners: activeSoulWinners ?? this.activeSoulWinners,
+      parishesOnboarded: parishesOnboarded ?? this.parishesOnboarded,
+      parishesTotal: parishesTotal ?? this.parishesTotal,
+      totalConverts: totalConverts ?? this.totalConverts,
+      totalMembers: totalMembers ?? this.totalMembers,
+      countryId: countryId ?? this.countryId,
+      countryName: countryName ?? this.countryName,
+      regions: regions ?? this.regions,
+    );
+  }
+
+  static List<CountryKpiModel> listFromJson(dynamic json) =>
+      (json as List<dynamic>? ?? const <dynamic>[])
+          .map((e) => CountryKpiModel.fromJson(e as Map<String, dynamic>))
+          .toList();
+}
+
 /// `CountrySummaryModel` from the OpenAPI schema.
 class CountrySummaryModel {
   final String countryId;
@@ -1982,6 +2106,332 @@ class ImportMembersResultModel {
           .toList();
 }
 
+/// `KpiPeriodModel` from the OpenAPI schema.
+class KpiPeriodModel {
+  final String from;
+  final String to;
+  final String label;
+
+  const KpiPeriodModel({
+    required this.from,
+    required this.to,
+    required this.label,
+  });
+
+  factory KpiPeriodModel.fromJson(Map<String, dynamic> json) {
+    return KpiPeriodModel(
+      from: json['from'] as String,
+      to: json['to'] as String,
+      label: json['label'] as String,
+    );
+  }
+
+  Map<String, dynamic> toJson() {
+    final map = <String, dynamic>{};
+    map['from'] = from;
+    map['to'] = to;
+    map['label'] = label;
+    return map;
+  }
+
+  KpiPeriodModel copyWith({
+    String? from,
+    String? to,
+    String? label,
+  }) {
+    return KpiPeriodModel(
+      from: from ?? this.from,
+      to: to ?? this.to,
+      label: label ?? this.label,
+    );
+  }
+
+  static List<KpiPeriodModel> listFromJson(dynamic json) =>
+      (json as List<dynamic>? ?? const <dynamic>[])
+          .map((e) => KpiPeriodModel.fromJson(e as Map<String, dynamic>))
+          .toList();
+}
+
+/// `KpiReportModel` from the OpenAPI schema.
+class KpiReportModel {
+  final KpiPeriodModel period;
+  final String scope;
+  final String? countryId;
+  final String? countryName;
+  final KpiTotalsModel totals;
+  final List<CountryKpiModel> countries;
+  final KpiTargetsModel targets;
+  final String generatedAt;
+
+  const KpiReportModel({
+    required this.period,
+    required this.scope,
+    required this.countryId,
+    required this.countryName,
+    required this.totals,
+    required this.countries,
+    required this.targets,
+    required this.generatedAt,
+  });
+
+  factory KpiReportModel.fromJson(Map<String, dynamic> json) {
+    return KpiReportModel(
+      period: KpiPeriodModel.fromJson(json['period'] as Map<String, dynamic>),
+      scope: json['scope'] as String,
+      countryId: (json['countryId'] ?? json['country_id']) as String?,
+      countryName: (json['countryName'] ?? json['country_name']) as String?,
+      totals: KpiTotalsModel.fromJson(json['totals'] as Map<String, dynamic>),
+      countries: (json['countries'] as List<dynamic>).map((e) => CountryKpiModel.fromJson(e as Map<String, dynamic>)).toList(),
+      targets: KpiTargetsModel.fromJson(json['targets'] as Map<String, dynamic>),
+      generatedAt: (json['generatedAt'] ?? json['generated_at']) as String,
+    );
+  }
+
+  Map<String, dynamic> toJson() {
+    final map = <String, dynamic>{};
+    map['period'] = period.toJson();
+    map['scope'] = scope;
+    map['countryId'] = countryId;
+    map['countryName'] = countryName;
+    map['totals'] = totals.toJson();
+    map['countries'] = countries.map((e) => e.toJson()).toList();
+    map['targets'] = targets.toJson();
+    map['generatedAt'] = generatedAt;
+    return map;
+  }
+
+  KpiReportModel copyWith({
+    KpiPeriodModel? period,
+    String? scope,
+    String? countryId,
+    String? countryName,
+    KpiTotalsModel? totals,
+    List<CountryKpiModel>? countries,
+    KpiTargetsModel? targets,
+    String? generatedAt,
+  }) {
+    return KpiReportModel(
+      period: period ?? this.period,
+      scope: scope ?? this.scope,
+      countryId: countryId ?? this.countryId,
+      countryName: countryName ?? this.countryName,
+      totals: totals ?? this.totals,
+      countries: countries ?? this.countries,
+      targets: targets ?? this.targets,
+      generatedAt: generatedAt ?? this.generatedAt,
+    );
+  }
+
+  static List<KpiReportModel> listFromJson(dynamic json) =>
+      (json as List<dynamic>? ?? const <dynamic>[])
+          .map((e) => KpiReportModel.fromJson(e as Map<String, dynamic>))
+          .toList();
+}
+
+/// `KpiTargetModel` from the OpenAPI schema.
+class KpiTargetModel {
+  final double? target;
+  final bool? met;
+  final String basis;
+
+  const KpiTargetModel({
+    required this.target,
+    required this.met,
+    required this.basis,
+  });
+
+  factory KpiTargetModel.fromJson(Map<String, dynamic> json) {
+    return KpiTargetModel(
+      target: (json['target'] as num?)?.toDouble(),
+      met: json['met'] as bool?,
+      basis: json['basis'] as String,
+    );
+  }
+
+  Map<String, dynamic> toJson() {
+    final map = <String, dynamic>{};
+    map['target'] = target;
+    map['met'] = met;
+    map['basis'] = basis;
+    return map;
+  }
+
+  KpiTargetModel copyWith({
+    double? target,
+    bool? met,
+    String? basis,
+  }) {
+    return KpiTargetModel(
+      target: target ?? this.target,
+      met: met ?? this.met,
+      basis: basis ?? this.basis,
+    );
+  }
+
+  static List<KpiTargetModel> listFromJson(dynamic json) =>
+      (json as List<dynamic>? ?? const <dynamic>[])
+          .map((e) => KpiTargetModel.fromJson(e as Map<String, dynamic>))
+          .toList();
+}
+
+/// `KpiTargetsModel` from the OpenAPI schema.
+class KpiTargetsModel {
+  final KpiTargetModel followupCompletionPct;
+  final KpiTargetModel contactedWithin24hPct;
+  final KpiTargetModel baptisedWithin6MonthsPct;
+  final KpiTargetModel plantedWithin6MonthsPct;
+
+  const KpiTargetsModel({
+    required this.followupCompletionPct,
+    required this.contactedWithin24hPct,
+    required this.baptisedWithin6MonthsPct,
+    required this.plantedWithin6MonthsPct,
+  });
+
+  factory KpiTargetsModel.fromJson(Map<String, dynamic> json) {
+    return KpiTargetsModel(
+      followupCompletionPct: KpiTargetModel.fromJson((json['followupCompletionPct'] ?? json['followup_completion_pct']) as Map<String, dynamic>),
+      contactedWithin24hPct: KpiTargetModel.fromJson((json['contactedWithin24hPct'] ?? json['contacted_within24h_pct']) as Map<String, dynamic>),
+      baptisedWithin6MonthsPct: KpiTargetModel.fromJson((json['baptisedWithin6MonthsPct'] ?? json['baptised_within6_months_pct']) as Map<String, dynamic>),
+      plantedWithin6MonthsPct: KpiTargetModel.fromJson((json['plantedWithin6MonthsPct'] ?? json['planted_within6_months_pct']) as Map<String, dynamic>),
+    );
+  }
+
+  Map<String, dynamic> toJson() {
+    final map = <String, dynamic>{};
+    map['followupCompletionPct'] = followupCompletionPct.toJson();
+    map['contactedWithin24hPct'] = contactedWithin24hPct.toJson();
+    map['baptisedWithin6MonthsPct'] = baptisedWithin6MonthsPct.toJson();
+    map['plantedWithin6MonthsPct'] = plantedWithin6MonthsPct.toJson();
+    return map;
+  }
+
+  KpiTargetsModel copyWith({
+    KpiTargetModel? followupCompletionPct,
+    KpiTargetModel? contactedWithin24hPct,
+    KpiTargetModel? baptisedWithin6MonthsPct,
+    KpiTargetModel? plantedWithin6MonthsPct,
+  }) {
+    return KpiTargetsModel(
+      followupCompletionPct: followupCompletionPct ?? this.followupCompletionPct,
+      contactedWithin24hPct: contactedWithin24hPct ?? this.contactedWithin24hPct,
+      baptisedWithin6MonthsPct: baptisedWithin6MonthsPct ?? this.baptisedWithin6MonthsPct,
+      plantedWithin6MonthsPct: plantedWithin6MonthsPct ?? this.plantedWithin6MonthsPct,
+    );
+  }
+
+  static List<KpiTargetsModel> listFromJson(dynamic json) =>
+      (json as List<dynamic>? ?? const <dynamic>[])
+          .map((e) => KpiTargetsModel.fromJson(e as Map<String, dynamic>))
+          .toList();
+}
+
+/// `KpiTotalsModel` from the OpenAPI schema.
+class KpiTotalsModel {
+  final double tractsShared;
+  final double tractsOpened;
+  final double decisions;
+  final double contactedWithin24hPct;
+  final double followupCompletionPct;
+  final double baptisedWithin6MonthsPct;
+  final double plantedWithin6MonthsPct;
+  final double neglectedConverts;
+  final double activeSoulWinners;
+  final double parishesOnboarded;
+  final double parishesTotal;
+  final double totalConverts;
+  final double totalMembers;
+
+  const KpiTotalsModel({
+    required this.tractsShared,
+    required this.tractsOpened,
+    required this.decisions,
+    required this.contactedWithin24hPct,
+    required this.followupCompletionPct,
+    required this.baptisedWithin6MonthsPct,
+    required this.plantedWithin6MonthsPct,
+    required this.neglectedConverts,
+    required this.activeSoulWinners,
+    required this.parishesOnboarded,
+    required this.parishesTotal,
+    required this.totalConverts,
+    required this.totalMembers,
+  });
+
+  factory KpiTotalsModel.fromJson(Map<String, dynamic> json) {
+    return KpiTotalsModel(
+      tractsShared: ((json['tractsShared'] ?? json['tracts_shared']) as num).toDouble(),
+      tractsOpened: ((json['tractsOpened'] ?? json['tracts_opened']) as num).toDouble(),
+      decisions: (json['decisions'] as num).toDouble(),
+      contactedWithin24hPct: ((json['contactedWithin24hPct'] ?? json['contacted_within24h_pct']) as num).toDouble(),
+      followupCompletionPct: ((json['followupCompletionPct'] ?? json['followup_completion_pct']) as num).toDouble(),
+      baptisedWithin6MonthsPct: ((json['baptisedWithin6MonthsPct'] ?? json['baptised_within6_months_pct']) as num).toDouble(),
+      plantedWithin6MonthsPct: ((json['plantedWithin6MonthsPct'] ?? json['planted_within6_months_pct']) as num).toDouble(),
+      neglectedConverts: ((json['neglectedConverts'] ?? json['neglected_converts']) as num).toDouble(),
+      activeSoulWinners: ((json['activeSoulWinners'] ?? json['active_soul_winners']) as num).toDouble(),
+      parishesOnboarded: ((json['parishesOnboarded'] ?? json['parishes_onboarded']) as num).toDouble(),
+      parishesTotal: ((json['parishesTotal'] ?? json['parishes_total']) as num).toDouble(),
+      totalConverts: ((json['totalConverts'] ?? json['total_converts']) as num).toDouble(),
+      totalMembers: ((json['totalMembers'] ?? json['total_members']) as num).toDouble(),
+    );
+  }
+
+  Map<String, dynamic> toJson() {
+    final map = <String, dynamic>{};
+    map['tractsShared'] = tractsShared;
+    map['tractsOpened'] = tractsOpened;
+    map['decisions'] = decisions;
+    map['contactedWithin24hPct'] = contactedWithin24hPct;
+    map['followupCompletionPct'] = followupCompletionPct;
+    map['baptisedWithin6MonthsPct'] = baptisedWithin6MonthsPct;
+    map['plantedWithin6MonthsPct'] = plantedWithin6MonthsPct;
+    map['neglectedConverts'] = neglectedConverts;
+    map['activeSoulWinners'] = activeSoulWinners;
+    map['parishesOnboarded'] = parishesOnboarded;
+    map['parishesTotal'] = parishesTotal;
+    map['totalConverts'] = totalConverts;
+    map['totalMembers'] = totalMembers;
+    return map;
+  }
+
+  KpiTotalsModel copyWith({
+    double? tractsShared,
+    double? tractsOpened,
+    double? decisions,
+    double? contactedWithin24hPct,
+    double? followupCompletionPct,
+    double? baptisedWithin6MonthsPct,
+    double? plantedWithin6MonthsPct,
+    double? neglectedConverts,
+    double? activeSoulWinners,
+    double? parishesOnboarded,
+    double? parishesTotal,
+    double? totalConverts,
+    double? totalMembers,
+  }) {
+    return KpiTotalsModel(
+      tractsShared: tractsShared ?? this.tractsShared,
+      tractsOpened: tractsOpened ?? this.tractsOpened,
+      decisions: decisions ?? this.decisions,
+      contactedWithin24hPct: contactedWithin24hPct ?? this.contactedWithin24hPct,
+      followupCompletionPct: followupCompletionPct ?? this.followupCompletionPct,
+      baptisedWithin6MonthsPct: baptisedWithin6MonthsPct ?? this.baptisedWithin6MonthsPct,
+      plantedWithin6MonthsPct: plantedWithin6MonthsPct ?? this.plantedWithin6MonthsPct,
+      neglectedConverts: neglectedConverts ?? this.neglectedConverts,
+      activeSoulWinners: activeSoulWinners ?? this.activeSoulWinners,
+      parishesOnboarded: parishesOnboarded ?? this.parishesOnboarded,
+      parishesTotal: parishesTotal ?? this.parishesTotal,
+      totalConverts: totalConverts ?? this.totalConverts,
+      totalMembers: totalMembers ?? this.totalMembers,
+    );
+  }
+
+  static List<KpiTotalsModel> listFromJson(dynamic json) =>
+      (json as List<dynamic>? ?? const <dynamic>[])
+          .map((e) => KpiTotalsModel.fromJson(e as Map<String, dynamic>))
+          .toList();
+}
+
 /// `MemberModel` from the OpenAPI schema.
 class MemberModel {
   final String id;
@@ -2797,6 +3247,130 @@ class RegionChartModel {
   static List<RegionChartModel> listFromJson(dynamic json) =>
       (json as List<dynamic>? ?? const <dynamic>[])
           .map((e) => RegionChartModel.fromJson(e as Map<String, dynamic>))
+          .toList();
+}
+
+/// `RegionKpiModel` from the OpenAPI schema.
+class RegionKpiModel {
+  final double tractsShared;
+  final double tractsOpened;
+  final double decisions;
+  final double contactedWithin24hPct;
+  final double followupCompletionPct;
+  final double baptisedWithin6MonthsPct;
+  final double plantedWithin6MonthsPct;
+  final double neglectedConverts;
+  final double activeSoulWinners;
+  final double parishesOnboarded;
+  final double parishesTotal;
+  final double totalConverts;
+  final double totalMembers;
+  final String regionId;
+  final String regionName;
+  final double provinces;
+
+  const RegionKpiModel({
+    required this.tractsShared,
+    required this.tractsOpened,
+    required this.decisions,
+    required this.contactedWithin24hPct,
+    required this.followupCompletionPct,
+    required this.baptisedWithin6MonthsPct,
+    required this.plantedWithin6MonthsPct,
+    required this.neglectedConverts,
+    required this.activeSoulWinners,
+    required this.parishesOnboarded,
+    required this.parishesTotal,
+    required this.totalConverts,
+    required this.totalMembers,
+    required this.regionId,
+    required this.regionName,
+    required this.provinces,
+  });
+
+  factory RegionKpiModel.fromJson(Map<String, dynamic> json) {
+    return RegionKpiModel(
+      tractsShared: ((json['tractsShared'] ?? json['tracts_shared']) as num).toDouble(),
+      tractsOpened: ((json['tractsOpened'] ?? json['tracts_opened']) as num).toDouble(),
+      decisions: (json['decisions'] as num).toDouble(),
+      contactedWithin24hPct: ((json['contactedWithin24hPct'] ?? json['contacted_within24h_pct']) as num).toDouble(),
+      followupCompletionPct: ((json['followupCompletionPct'] ?? json['followup_completion_pct']) as num).toDouble(),
+      baptisedWithin6MonthsPct: ((json['baptisedWithin6MonthsPct'] ?? json['baptised_within6_months_pct']) as num).toDouble(),
+      plantedWithin6MonthsPct: ((json['plantedWithin6MonthsPct'] ?? json['planted_within6_months_pct']) as num).toDouble(),
+      neglectedConverts: ((json['neglectedConverts'] ?? json['neglected_converts']) as num).toDouble(),
+      activeSoulWinners: ((json['activeSoulWinners'] ?? json['active_soul_winners']) as num).toDouble(),
+      parishesOnboarded: ((json['parishesOnboarded'] ?? json['parishes_onboarded']) as num).toDouble(),
+      parishesTotal: ((json['parishesTotal'] ?? json['parishes_total']) as num).toDouble(),
+      totalConverts: ((json['totalConverts'] ?? json['total_converts']) as num).toDouble(),
+      totalMembers: ((json['totalMembers'] ?? json['total_members']) as num).toDouble(),
+      regionId: (json['regionId'] ?? json['region_id']) as String,
+      regionName: (json['regionName'] ?? json['region_name']) as String,
+      provinces: (json['provinces'] as num).toDouble(),
+    );
+  }
+
+  Map<String, dynamic> toJson() {
+    final map = <String, dynamic>{};
+    map['tractsShared'] = tractsShared;
+    map['tractsOpened'] = tractsOpened;
+    map['decisions'] = decisions;
+    map['contactedWithin24hPct'] = contactedWithin24hPct;
+    map['followupCompletionPct'] = followupCompletionPct;
+    map['baptisedWithin6MonthsPct'] = baptisedWithin6MonthsPct;
+    map['plantedWithin6MonthsPct'] = plantedWithin6MonthsPct;
+    map['neglectedConverts'] = neglectedConverts;
+    map['activeSoulWinners'] = activeSoulWinners;
+    map['parishesOnboarded'] = parishesOnboarded;
+    map['parishesTotal'] = parishesTotal;
+    map['totalConverts'] = totalConverts;
+    map['totalMembers'] = totalMembers;
+    map['regionId'] = regionId;
+    map['regionName'] = regionName;
+    map['provinces'] = provinces;
+    return map;
+  }
+
+  RegionKpiModel copyWith({
+    double? tractsShared,
+    double? tractsOpened,
+    double? decisions,
+    double? contactedWithin24hPct,
+    double? followupCompletionPct,
+    double? baptisedWithin6MonthsPct,
+    double? plantedWithin6MonthsPct,
+    double? neglectedConverts,
+    double? activeSoulWinners,
+    double? parishesOnboarded,
+    double? parishesTotal,
+    double? totalConverts,
+    double? totalMembers,
+    String? regionId,
+    String? regionName,
+    double? provinces,
+  }) {
+    return RegionKpiModel(
+      tractsShared: tractsShared ?? this.tractsShared,
+      tractsOpened: tractsOpened ?? this.tractsOpened,
+      decisions: decisions ?? this.decisions,
+      contactedWithin24hPct: contactedWithin24hPct ?? this.contactedWithin24hPct,
+      followupCompletionPct: followupCompletionPct ?? this.followupCompletionPct,
+      baptisedWithin6MonthsPct: baptisedWithin6MonthsPct ?? this.baptisedWithin6MonthsPct,
+      plantedWithin6MonthsPct: plantedWithin6MonthsPct ?? this.plantedWithin6MonthsPct,
+      neglectedConverts: neglectedConverts ?? this.neglectedConverts,
+      activeSoulWinners: activeSoulWinners ?? this.activeSoulWinners,
+      parishesOnboarded: parishesOnboarded ?? this.parishesOnboarded,
+      parishesTotal: parishesTotal ?? this.parishesTotal,
+      totalConverts: totalConverts ?? this.totalConverts,
+      totalMembers: totalMembers ?? this.totalMembers,
+      regionId: regionId ?? this.regionId,
+      regionName: regionName ?? this.regionName,
+      provinces: provinces ?? this.provinces,
+    );
+  }
+
+  static List<RegionKpiModel> listFromJson(dynamic json) =>
+      (json as List<dynamic>? ?? const <dynamic>[])
+          .map((e) => RegionKpiModel.fromJson(e as Map<String, dynamic>))
           .toList();
 }
 

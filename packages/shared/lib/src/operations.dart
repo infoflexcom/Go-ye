@@ -585,6 +585,47 @@ extension GoYeApi on ApiClient {
     );
   }
 
+  /// Quarterly or annual KPI report: totals, per country, and per region, with the 60% follow-up target stated and judged
+  Future<ApiResponse<KpiReportModel>> kpisControllerReport({
+    String? bearerToken,
+  }) {
+    return call<KpiReportModel>((
+      String baseUrl,
+      Map<String, String> headers,
+    ) => ApiRequest(
+      method: 'GET',
+      url: '/kpis/report',
+      baseUrl: baseUrl,
+      headers: headers,
+      query: null,
+      body: null,
+      expectStatus: 200,
+    ),
+      bearerToken: bearerToken,
+      decode: (json) => KpiReportModel.fromJson(json as Map<String, dynamic>),
+    );
+  }
+
+  /// The same report as CSV or an Excel-compatible spreadsheet
+  Future<ApiResponse<dynamic>> kpisControllerExport({
+    String? bearerToken,
+  }) {
+    return call<dynamic>((
+      String baseUrl,
+      Map<String, String> headers,
+    ) => ApiRequest(
+      method: 'GET',
+      url: '/kpis/report/export',
+      baseUrl: baseUrl,
+      headers: headers,
+      query: null,
+      body: null,
+      expectStatus: 200,
+    ),
+      bearerToken: bearerToken,
+    );
+  }
+
   /// Member register for your subtree
   Future<ApiResponse<MemberPageModel>> membersControllerList({
     String? unitId, // query
