@@ -353,7 +353,7 @@ void main() {
       // Answer with the quarter the screen asked for, as the API would.
       extra: <String, Object? Function(ApiRequest)>{
         'GET /kpis/report': (ApiRequest request) => reportJson(
-          label: '${request.query?['quarter'] ?? '2026 Q1'}',
+          label: request.query?['quarter'] ?? '2026 Q1',
         ),
         'GET /kpis/report/export': (ApiRequest _) =>
             '# Go-Ye KPI report\nCountry,Decisions\nNigeria,45\n',
@@ -372,7 +372,7 @@ void main() {
     expect(request.query?['quarter'], transport.requests.first.query?['quarter']);
     // Named from the report's label, not the picker's — a Q1 file must not be
     // called Q4 just because the app opened in December.
-    final String quarter = transport.requests.first.query?['quarter']!;
+    final String quarter = transport.requests.first.query!['quarter']!;
     expect(savedName, contains(quarter));
     expect(savedBody, contains('Nigeria,45'));
     expect(find.text('Report saved.'), findsOneWidget);
