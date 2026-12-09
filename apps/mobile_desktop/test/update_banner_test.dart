@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:goye/common/language.dart';
 import 'package:goye/data/update_check.dart';
+import 'package:goye/data/updater.dart' show goyeBuild, goyeVersion;
 import 'package:goye/theme/app_theme.dart';
 import 'package:goye_api/goye_api.dart';
 
@@ -17,9 +18,14 @@ import 'support/fake_api.dart';
 void main() {
   const Strings en = Strings(GoYeLanguage.en);
 
+  // These fixtures must stay AHEAD of the app's own version, or an "update
+  // available" payload describes a build the app already is and the banner
+  // correctly does not appear. When the version was bumped 0.5.0 -> 0.8.0 this
+  // fixture stopped being ahead and three tests failed, which is the test doing
+  // its job: the comment below on `goyeVersion` warns about exactly this.
   Map<String, Object?> payload({
-    String latestVersion = '0.6.0',
-    double latestBuild = 6,
+    String latestVersion = '0.9.0',
+    double latestBuild = 9,
     String minimumVersion = '0.4.0',
     bool updateRequired = false,
   }) => <String, Object?>{
@@ -34,8 +40,11 @@ void main() {
     'publishedAt': '2026-12-01T00:00:00.000Z',
     'sizeBytes': 48000000,
     'sha256': 'a' * 64,
-    'checkedVersion': '0.5.0',
-    'checkedBuild': 5,
+    // What this test binary reports as its own version: `goyeVersion` /
+    // goyeBuild in `data/updater.dart`. Kept in step by hand, and
+    // `tools/check_version.py` guards the Dart constant those are read from.
+    'checkedVersion': goyeVersion,
+    'checkedBuild': goyeBuild,
   };
 
   Future<void> pump(
@@ -74,7 +83,7 @@ void main() {
     // without bumping this, the test says so rather than passing by accident.
     await pump(
       tester,
-      release: payload(latestVersion: '0.5.0', latestBuild: 5),
+      release: payload(latestVersion: goyeVersion, latestBuild: goyeBuild.toDouble()),
     );
     expect(find.byKey(UpdateBanner.bannerKey), findsNothing);
   });
@@ -103,7 +112,7 @@ void main() {
   ) async {
     await pump(
       tester,
-      release: payload(minimumVersion: '0.6.0', updateRequired: true),
+      release: payload(minimumVersion: '0.9.0', updateRequired: true),
     );
     expect(find.byKey(UpdateBanner.bannerKey), findsOneWidget);
     expectText(en.get('updateRequired'));
