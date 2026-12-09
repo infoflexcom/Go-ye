@@ -621,7 +621,7 @@ Sliced so each task is small enough to be reviewed and reverted on its own. A ta
 | 7.1 Onboarding tour, contextual help, Help & Support | `Tours` (four role tours, resolved per role), `TourScreen` (a top-level route, per-user-id seen flag), `HelpScreen` (five topics, WhatsApp/Call with clipboard fallback), helpdesk number via `--dart-define`; `shell-help` in the sidebar and the phone overflow | ✅ |
 | 7.2 Nine user guides (PDF) | `docs/training/` — nine guides, each showing add-a-convert, add members and read-the-dashboard at that level | ⬜ |
 | 7.3 Video scripts + storyboards | 2–3 min per main task, English with Yoruba/Hausa/Igbo/French/Pidgin placeholders | ⬜ |
-| 7.4 Train-the-trainer pack | slide outline, exercises on the demo accounts, one-page quick-start card per role, new-parish checklist | 🟨 `QUICK_START_CARDS.md` and `ONBOARDING_CHECKLIST.md` written; slides and exercises ⬜ |
+| 7.4 Train-the-trainer pack | slide outline, exercises on the demo accounts, one-page quick-start card per role, new-parish checklist | 🟨 `QUICK_START_CARDS.md` (one card per role) and `ONBOARDING_CHECKLIST.md` written; slide outline and the exercise sheet ⬜ |
 | 7.5 Helpdesk runbook | `docs/training/HELPDESK.md` — the same five questions the app answers, escalation path, response-time targets | ✅ |
 | 7.6 Demo/training environment | `demo-tenant.ts` (nine accounts, `DemoTrain2026`, resettable, `NODE_ENV` guard) + 128 follow-up tasks + `DEMO_ENVIRONMENT.md` | ✅ |
 
