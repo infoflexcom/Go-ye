@@ -75,6 +75,16 @@ void main() {
     });
   });
 
+  /// [KpiTile] draws its number with `Text.rich` (a number plus an optional
+  /// suffix), and `find.text` does not match rich text. This matches the span's
+  /// plain text, which is what a reader sees.
+  Finder tileWithNumeral(String text) => find.byWidgetPredicate(
+    (Widget w) =>
+        w is RichText &&
+        w.text.toPlainText() == text,
+    description: 'a KpiTile numeral "$text"',
+  );
+
   Map<String, Object?> target({
     num? target = 60,
     bool? met = true,
@@ -173,6 +183,10 @@ void main() {
   }) async {
     final FakeTransport transport = FakeTransport(
       <String, Object? Function(ApiRequest)>{
+        // The real API answers with the period it was asked for. A fake that
+        // always says "2026 Q1" made an export-from-Q4 file look like a screen
+        // bug when it was the fixture lying: the filename is taken from the
+        // report's own label, which is the correct behaviour.
         'GET /kpis/report': (ApiRequest _) => body ?? reportJson(),
         ...extra,
       },
@@ -225,8 +239,10 @@ void main() {
     expect(find.text('2026 Q1'), findsOneWidget);
     expect(find.byKey(KpiReportScreen.totalsKey), findsOneWidget);
     expect(find.text('Decisions'), findsOneWidget);
-    expect(find.text('52'), findsOneWidget);
-    // Tracts opened is a footnote on the tracts tile, not a bare second number.
+    expect(tileWithNumeral('52'), findsOneWidget);
+    // Tracts opened is a footnote on the tracts tile, not a bare second number —
+    // and it must read "31", not "31.0": the API sends JSON numbers, which Dart
+    // reads as double, and an unrounded note is what a Directorate would see.
     expect(find.text('31 opened'), findsOneWidget);
   });
 
@@ -237,7 +253,7 @@ void main() {
 
     // 71% against a 60% target: the tile must carry the target, because a
     // percentage alone leaves the reader to remember what it is measured against.
-    expect(find.text('71'), findsOneWidget);
+    expect(tileWithNumeral('71%'), findsOneWidget);
     expect(find.text('Target 60% or more'), findsOneWidget);
   });
 
@@ -267,16 +283,19 @@ void main() {
     expect(find.text('Nigeria'), findsOneWidget);
     expect(find.text('Ghana'), findsOneWidget);
 
-    // The per-country filter button sends the country id and re-fetches.
-    await tester.tap(
-      find.descendant(
+    // The per-country filter button sends the country id and re-fetches. It sits
+    // below the tiles, so it has to be scrolled to before it can be tapped —
+    // a tap on an off-screen widget silently does nothing.
+    final Finder filter = find.descendant(
         of: find.ancestor(
           of: find.text('Nigeria'),
           matching: find.byType(ExpansionTile),
         ),
         matching: find.byIcon(Icons.filter_alt_outlined),
-      ),
     );
+    await tester.ensureVisible(filter);
+    await tester.pumpAndSettle();
+    await tester.tap(filter);
     await tester.pumpAndSettle();
 
     final ApiRequest last = transport.requests.lastWhere(
@@ -305,10 +324,13 @@ void main() {
     // The one failure that looks like success: zero everywhere reads as "nothing
     // happened this quarter". It must not — neither the tiles nor the country
     // list may render on a failed request.
-    expect(find.text('Could not load the report.'), findsOneWidget);
+    // An ApiException's own message is shown, because "Network unreachable" is
+    // more actionable than "could not load" — the generic string is for errors
+    // that are not the API talking.
+    expect(find.textContaining('offline'), findsOneWidget);
     expect(find.byKey(KpiReportScreen.totalsKey), findsNothing);
     expect(find.byKey(KpiReportScreen.countriesKey), findsNothing);
-    expect(find.text('52'), findsNothing);
+    expect(find.text('Decisions'), findsNothing);
   });
 
   testWidgets('exports the report as a file and says where it went', (
@@ -328,9 +350,13 @@ void main() {
 
     final FakeTransport transport = await pumpReport(
       tester,
+      // Answer with the quarter the screen asked for, as the API would.
       extra: <String, Object? Function(ApiRequest)>{
+        'GET /kpis/report': (ApiRequest request) => reportJson(
+          label: '${request.query?['quarter'] ?? '2026 Q1'}',
+        ),
         'GET /kpis/report/export': (ApiRequest _) =>
-            '# Go-Ye KPI report\n# 2026 Q1\nCountry,Decisions\nNigeria,45\n',
+            '# Go-Ye KPI report\nCountry,Decisions\nNigeria,45\n',
       },
     );
 
@@ -344,7 +370,10 @@ void main() {
     // The export must describe the same period as the screen, or the file and
     // the report disagree the moment somebody forwards one of them.
     expect(request.query?['quarter'], transport.requests.first.query?['quarter']);
-    expect(savedName, contains('2026-Q1'));
+    // Named from the report's label, not the picker's — a Q1 file must not be
+    // called Q4 just because the app opened in December.
+    final String quarter = transport.requests.first.query?['quarter']!;
+    expect(savedName, contains(quarter));
     expect(savedBody, contains('Nigeria,45'));
     expect(find.text('Report saved.'), findsOneWidget);
     expect(find.textContaining('/tmp/'), findsOneWidget);

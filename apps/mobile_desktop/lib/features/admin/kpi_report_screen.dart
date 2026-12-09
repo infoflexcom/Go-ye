@@ -10,6 +10,13 @@ import '../../data/kpi_repository.dart';
 import '../../theme/app_theme.dart';
 import '../dashboard/kpi_widgets.dart';
 
+/// A figure as a person writes it: `31`, not `31.0`.
+///
+/// The API sends every number as a JSON number, which Dart reads as `double`.
+/// Interpolated into a sentence that reads "31.0 opened", and a Directorate
+/// report that says "31.0 tracts" is one nobody trusts with the other figures.
+String _n(num value) => '${value.round()}';
+
 /// 8.1 — the Directorate's quarterly and annual report.
 ///
 /// Admin-only, like the endpoint it reads. The screen answers the question the
@@ -149,8 +156,11 @@ class _KpiReportScreenState extends ConsumerState<KpiReportScreen> {
     });
     try {
       final String body = await ref.read(kpiRepositoryProvider).export(_period);
+      // Named after the period the *report* covers, not the one the picker is
+      // on: a file called 2026-Q4 holding Q1's figures is a mis-filed record.
+      final KpiReportModel report = ref.read(kpiReportProvider(_period)).value!;
       final String name = exportFileName(
-        'goye-kpi-${_period.label.replaceAll(' ', '-')}',
+        'goye-kpi-${report.period.label.replaceAll(' ', '-')}',
         extension: 'csv',
       );
       // The same default writer the dashboard export uses, so both exports land
@@ -193,6 +203,16 @@ class _KpiReportScreenState extends ConsumerState<KpiReportScreen> {
     MapEntry<String, KpiTargetModel>('plantedWithin6MonthsPct', t.plantedWithin6MonthsPct),
   ];
 
+  /// The figure's name as the report's own tiles write it, so the dialog and the
+  /// tiles cannot drift into two names for one number.
+  static String _targetLabel(Strings strings, String key) => switch (key) {
+    'followupCompletionPct' => strings.get('followupCompletion'),
+    'contactedWithin24hPct' => strings.get('contactedWithin24h'),
+    'baptisedWithin6MonthsPct' => strings.get('baptisedWithin6m'),
+    'plantedWithin6MonthsPct' => strings.get('plantedWithin6m'),
+    _ => key,
+  };
+
   void _explainTargets(KpiReportModel report) {
     final KpiTargetModel followup = report.targets.followupCompletionPct;
     showDialog<void>(
@@ -209,8 +229,8 @@ class _KpiReportScreenState extends ConsumerState<KpiReportScreen> {
                 Padding(
                   padding: const EdgeInsets.only(bottom: 10),
                   child: Text(
-                    '${entry.key}: '
-                    '${entry.value.target == null ? context.strings.get('noTarget') : '${entry.value.target}%'}'
+                    '${_targetLabel(context.strings, entry.key)}: '
+                    '${entry.value.target == null ? context.strings.get('noTarget') : '${_n(entry.value.target!)}%'}'
                     '\n${entry.value.basis}',
                     style: const TextStyle(fontSize: 13),
                   ),
@@ -351,7 +371,7 @@ class _ReportBody extends StatelessWidget {
               icon: Icons.menu_book_outlined,
               note: strings.get(
                 'noteTractsOpened',
-                <String, Object?>{'opened': t.tractsOpened},
+                <String, Object?>{'opened': _n(t.tractsOpened)},
               ),
             ),
             KpiTile(
@@ -373,7 +393,7 @@ class _ReportBody extends StatelessWidget {
                   ? strings.get('noTarget')
                   : strings.get(
                       'noteTarget',
-                      <String, Object?>{'target': followup.target},
+                      <String, Object?>{'target': _n(followup.target!)},
                     ),
             ),
             KpiTile(
@@ -409,7 +429,7 @@ class _ReportBody extends StatelessWidget {
               icon: Icons.location_city_outlined,
               note: strings.get(
                 'noteParishesTotal',
-                <String, Object?>{'total': t.parishesTotal},
+                <String, Object?>{'total': _n(t.parishesTotal)},
               ),
             ),
             KpiTile(
@@ -498,8 +518,8 @@ class _CountryTable extends StatelessWidget {
               title: Text(country.countryName),
               subtitle: Text(
                 strings.get('countrySummary', <String, Object?>{
-                  'decisions': country.decisions,
-                  'converts': country.totalConverts,
+                  'decisions': _n(country.decisions),
+                  'converts': _n(country.totalConverts),
                 }),
                 style: const TextStyle(fontSize: 12),
               ),
@@ -515,9 +535,9 @@ class _CountryTable extends StatelessWidget {
                     title: Text(region.regionName),
                     subtitle: Text(
                       strings.get('regionSummary', <String, Object?>{
-                        'decisions': region.decisions,
-                        'converts': region.totalConverts,
-                        'provinces': region.provinces,
+                        'decisions': _n(region.decisions),
+                        'converts': _n(region.totalConverts),
+                        'provinces': _n(region.provinces),
                       }),
                     ),
                   ),
