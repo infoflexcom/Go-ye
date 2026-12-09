@@ -1969,7 +1969,35 @@
       "get": {
         "operationId": "DashboardsController_me",
         "summary": "Every KPI for my unit (own AND including-everything-below), computed from the same rows the lists return",
-        "parameters": [],
+        "parameters": [
+          {
+            "name": "unitId",
+            "required": false,
+            "in": "query",
+            "description": "One unit; omit for the whole church (Admin only).",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "level",
+            "required": false,
+            "in": "query",
+            "description": "Restrict to units at this level.",
+            "schema": {
+              "enum": [
+                "country",
+                "region",
+                "province",
+                "zone",
+                "area",
+                "parish"
+              ],
+              "type": "string"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "description": "",
@@ -2101,7 +2129,48 @@
       "get": {
         "operationId": "DashboardsController_export",
         "summary": "Export the unit table (own + below) as CSV or Excel-compatible spreadsheet",
-        "parameters": [],
+        "parameters": [
+          {
+            "name": "unitId",
+            "required": false,
+            "in": "query",
+            "description": "One unit; omit for the whole church (Admin only).",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "level",
+            "required": false,
+            "in": "query",
+            "description": "Restrict to units at this level.",
+            "schema": {
+              "enum": [
+                "country",
+                "region",
+                "province",
+                "zone",
+                "area",
+                "parish"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "name": "format",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "default": "csv",
+              "enum": [
+                "csv",
+                "xlsx"
+              ],
+              "type": "string"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "description": ""

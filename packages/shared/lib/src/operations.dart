@@ -390,6 +390,9 @@ extension GoYeApi on ApiClient {
 
   /// Export the unit table (own + below) as CSV or Excel-compatible spreadsheet
   Future<ApiResponse<dynamic>> dashboardsControllerExport({
+    String? unitId, // query
+    String? level, // query
+    String? format, // query
     String? bearerToken,
   }) {
     return call<dynamic>((
@@ -400,7 +403,11 @@ extension GoYeApi on ApiClient {
       url: '/dashboards/export',
       baseUrl: baseUrl,
       headers: headers,
-      query: null,
+      query: buildQuery(<String, String?>{
+        'unitId': unitId?.toString(),
+        'level': level?.toString(),
+        'format': format?.toString(),
+      }),
       body: null,
       expectStatus: 200,
     ),
@@ -410,6 +417,8 @@ extension GoYeApi on ApiClient {
 
   /// Every KPI for my unit (own AND including-everything-below), computed from the same rows the lists return
   Future<ApiResponse<DashboardModel>> dashboardsControllerMe({
+    String? unitId, // query
+    String? level, // query
     String? bearerToken,
   }) {
     return call<DashboardModel>((
@@ -420,7 +429,10 @@ extension GoYeApi on ApiClient {
       url: '/dashboards/me',
       baseUrl: baseUrl,
       headers: headers,
-      query: null,
+      query: buildQuery(<String, String?>{
+        'unitId': unitId?.toString(),
+        'level': level?.toString(),
+      }),
       body: null,
       expectStatus: 200,
     ),

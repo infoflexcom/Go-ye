@@ -13,6 +13,7 @@ import {
   ApiOkResponse,
   ApiOperation,
   ApiProduces,
+  ApiPropertyOptional,
   ApiTags,
 } from '@nestjs/swagger';
 import { IsIn, IsOptional, IsUUID } from 'class-validator';
@@ -23,17 +24,31 @@ import { ORG_LEVELS, OrgLevel } from '../org-units/org-units.dto';
 import { DashboardModel, UnitChildRowModel } from '../common/api-models';
 import { DashboardsService } from './dashboards.service';
 
+// Every field carries `@ApiPropertyOptional` as well as its validator: without
+// the decorator Nest leaves query parameters out of the OpenAPI spec, and the
+// generated Dart client then offers no way to pass them. `/dashboards/export`
+// shipped with an empty `parameters` list for exactly this reason, and the app
+// worked around it by building its query string by hand.
 class RollupQuery {
+  @ApiPropertyOptional({
+    format: 'uuid',
+    description: 'One unit; omit for the whole church (Admin only).',
+  })
   @IsOptional()
   @IsUUID()
   unitId?: string;
 
+  @ApiPropertyOptional({
+    enum: ORG_LEVELS as unknown as string[],
+    description: 'Restrict to units at this level.',
+  })
   @IsOptional()
   @IsIn(ORG_LEVELS as unknown as string[])
   level?: OrgLevel;
 }
 
 class ExportQuery extends RollupQuery {
+  @ApiPropertyOptional({ enum: ['csv', 'xlsx'], default: 'csv' })
   @IsOptional()
   @IsIn(['csv', 'xlsx'])
   format?: 'csv' | 'xlsx';
