@@ -170,6 +170,10 @@ Future<void> _open(
   required bool whatsApp,
 }) async {
   final ScaffoldMessengerState messenger = ScaffoldMessenger.of(context);
+  // Read the translated string *before* the await: `context.strings` is a
+  // BuildContext use, and the widget may be gone by the time the launcher
+  // returns. The message is fixed either way, so resolve it now.
+  final String copiedLabel = context.strings.get('helpCopiedNumber');
   final bool opened = whatsApp
       ? await contact.openWhatsApp()
       : await contact.openDialler();
@@ -177,7 +181,7 @@ Future<void> _open(
   await Clipboard.setData(ClipboardData(text: contact.displayText));
   messenger.showSnackBar(
     SnackBar(
-      content: Text('${context.strings.get('helpCopiedNumber')}  ${contact.displayText}'),
+      content: Text('$copiedLabel  ${contact.displayText}'),
       duration: const Duration(seconds: 6),
     ),
   );

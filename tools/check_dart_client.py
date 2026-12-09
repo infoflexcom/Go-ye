@@ -229,6 +229,13 @@ def check_import_visibility() -> None:
             re.findall(r"^[A-Za-z_][\w<>,\[\]?\s]*?\s(\w+)\(", text, re.M)
         )
         for name in names:
+            # A leading underscore is file-private in Dart: `_open` in
+            # `help_screen.dart` and the field `_open` in `local_store.dart` are
+            # different names and neither can ever be imported. Registering them
+            # as one global name produced a "uses _open without importing
+            # help_screen.dart" error against a clean tree.
+            if name.startswith("_"):
+                continue
             declared.setdefault(name, set()).add(path.resolve())
 
     def visible_from(path: Path) -> set[Path]:

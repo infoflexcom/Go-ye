@@ -89,7 +89,7 @@ export const DEMO_ACCOUNTS: DemoAccount[] = [
     role: 'ZONE_LEADER',
     unitContains: 'Zone 1 NG',
     name: 'Zone Leader (demo)',
-    teaches: 'areas under the zone, and the zone\'s own converts',
+    teaches: "areas under the zone, and the zone's own converts",
   },
   {
     email: 'area.leader@goye.test',
@@ -105,7 +105,7 @@ export const DEMO_ACCOUNTS: DemoAccount[] = [
     role: 'PARISH_PASTOR_ADMIN',
     unitContains: 'Parish 1 Area 1',
     name: 'Parish Pastor — Grace Parish (demo)',
-    teaches: 'adding converts, promoting a planted convert, today\'s follow-up',
+    teaches: "adding converts, promoting a planted convert, today's follow-up",
   },
   {
     email: 'soulwinner@goye.test',
@@ -121,7 +121,7 @@ export const DEMO_ACCOUNTS: DemoAccount[] = [
     role: 'FOLLOWUP_WORKER',
     unitContains: 'Parish 1 Area 1',
     name: 'Follow-up worker — Grace Parish (demo)',
-    teaches: 'today\'s list, marking done, an overdue task',
+    teaches: "today's list, marking done, an overdue task",
   },
 ];
 
@@ -223,14 +223,14 @@ async function main(): Promise<void> {
       const unit =
         account.unitContains === ''
           ? null
-          : (
+          : ((
               await db.query(
                 `SELECT id FROM org_units
                   WHERE name ILIKE $1
                   ORDER BY path LIMIT 1`,
                 [`%${account.unitContains}%`],
               )
-            ).rows[0]?.id ?? null;
+            ).rows[0]?.id ?? null);
 
       if (account.unitContains !== '' && unit === null) {
         console.error(
@@ -331,7 +331,9 @@ async function main(): Promise<void> {
       'demo-tenant: every one signs in with email + password, so a classroom ' +
         'does not wait for an SMS that the mock provider swallows.',
     );
-    console.log('demo-tenant: `--list` prints the accounts and what each teaches.');
+    console.log(
+      'demo-tenant: `--list` prints the accounts and what each teaches.',
+    );
   } finally {
     await db.end();
   }

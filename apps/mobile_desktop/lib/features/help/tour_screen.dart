@@ -118,8 +118,14 @@ class _TourScreenState extends ConsumerState<TourScreen> {
                   FilledButton.icon(
                     key: TourScreen.showMeKey,
                     onPressed: () async {
+                      // `context.go` after an await trips
+                      // use_build_context_synchronously even behind `mounted`:
+                      // the router is captured first, and *it* is what is used
+                      // afterwards. A router outlives the await; the widget may
+                      // not.
+                      final GoRouter router = GoRouter.of(context);
                       await ref.read(tourSeenProvider.notifier).markSeen();
-                      if (mounted) context.go(step.route);
+                      router.go(step.route);
                     },
                     icon: const Icon(Icons.arrow_forward),
                     label: Text(strings.get('tourShowMe')),

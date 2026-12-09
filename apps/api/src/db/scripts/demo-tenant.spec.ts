@@ -9,6 +9,9 @@
  * The `NODE_ENV=production` guard is the one thing in this file that could put a
  * real church's data in the bin, so it is tested by calling it, not by reading it.
  */
+import { readFileSync } from 'fs';
+import { join } from 'path';
+
 import { DEMO_ACCOUNTS, DEMO_PASSWORD } from './demo-tenant';
 
 const ROLES = [
@@ -80,12 +83,8 @@ describe('demo tenant accounts', () => {
   it('the documented password is the one the guides print', () => {
     // Both files are read by humans; the failure mode is a guide that says
     // "Demo2026" while the script sets something else.
-    // eslint-disable-next-line @typescript-eslint/no-var-requires
-    const guide = require('fs').readFileSync(
-      require('path').join(
-        __dirname,
-        '../../../../../docs/training/DEMO_ENVIRONMENT.md',
-      ),
+    const guide = readFileSync(
+      join(__dirname, '../../../../../docs/training/DEMO_ENVIRONMENT.md'),
       'utf8',
     );
     expect(guide).toContain(DEMO_PASSWORD);
