@@ -7,6 +7,7 @@ import 'package:goye/data/local_store.dart';
 import 'package:goye/data/session.dart';
 import 'package:goye/features/dashboard/dashboard_screen.dart';
 import 'package:goye/features/help/help_screen.dart';
+import 'package:goye/features/help/help_content.dart';
 import 'package:goye/features/help/tour_screen.dart';
 import 'package:goye/features/help/tour_seen.dart';
 import 'package:goye/features/shell/app_shell.dart';
@@ -119,9 +120,15 @@ void main() {
     // the JSON reporter's `print` event, which is where the failure annotator
     // looks. A bare `print` in a test can be swallowed entirely.
     final GoRouter probe = _Harness.ref!.read(appRouterProvider);
+    final TourSeenController seenState =
+        _Harness.ref!.read(tourSeenProvider.notifier);
+    final SessionState live = _Harness.ref!.read(sessionProvider);
     debugPrint(
       'LANDED ON: ${probe.routerDelegate.currentConfiguration.uri} '
-      '| screens: ${find.byType(Scaffold).evaluate().length} scaffolds',
+      '| status=${live.status} user=${live.user?.id} '
+      'shouldOffer=${seenState.shouldOfferTour} '
+      'tour=${Tours.forRole(live.user?.role)?.role} '
+      'set=${seenState.state}',
     );
 
     expect(find.byType(TourScreen), findsOneWidget);
