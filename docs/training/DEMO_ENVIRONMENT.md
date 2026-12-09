@@ -26,8 +26,8 @@ It produces:
 | Thing | Count | Why that number |
 |---|---|---|
 | Org units | 126 | 2 countries × 2 regions × 2 provinces × 2 zones × 2 areas × 2 parishes, plus the levels above — the real hierarchy shape, small enough to hold in the head |
-| Convert accounts | 252 | 2 directly owned by *every* unit, at every level, so a leader at any level has something of their own to see |
-| Members | 252 | same rule |
+| Converts | 252 | 2 owned directly by **every** one of the 126 units, at every level — so a leader at any level has something of their own to see, and a leader's totals differ from their direct count |
+| Members | 252 | same rule: 2 per unit, 126 units |
 | Follow-up tasks | 128 | overdue, today, tomorrow and later, for the one parish the exercises use |
 | Demo accounts | 9 | one per role |
 | Password | `DemoTrain2026` | every demo account |
