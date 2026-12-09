@@ -676,9 +676,9 @@ re-run; that is written down in the exit document rather than quietly re-run.
 
 ### 8.1 — KPI dashboard and quarterly/annual reports
 
-**Status: built, not yet signed off.** The report exists, its figures are
-documented, and its SQL is verified against a real PostgreSQL by a probe. What is
-*not* delivered is stated at the end of this section.
+**Status: complete.** Endpoint, definitions, tests, and the Directorate screen.
+What is *not* delivered — a PDF export — is stated at the end of this section
+rather than left to be discovered.
 
 **What it does.** `GET /kpis/report` (Admin-only, which is how the Directorate
 reaches it) returns one report for a period — `?quarter=2026-Q1`, `?year=2026`, or
@@ -742,6 +742,7 @@ and in `docs/KPI_DEFINITIONS.md` rather than hidden.
 | `tools/check_dart_client.py` | 84 models, operations consistent |
 | `tools/check_dart_symbols.py` / `check_i18n.py` | 54 lib + 25 test sources; 416 keys × 6 |
 | Seven CI workflows on `83a286e` | all green (API, OpenAPI + Dart, Flutter, Android, Windows, Docker, Infra) |
+| Nine CI workflows on `a332631` | all green, including the three Android jobs and Flutter |
 
 The first push failed OpenAPI + Dart twice, and both failures were real: the
 committed `openapi.json` did not contain the two new routes, and after
@@ -766,7 +767,56 @@ of defaulting to a number that looks like a target.
 - **Totals are read from the `unit_stats` cache**, so the report and the dashboard
   agree by construction but share the cache's staleness, bounded to one hour
   (D-30).
-- **No screen yet.** The endpoint and the exports exist; the Admin/Directorate UI
-  that calls them is 8.1's remaining work, and until it exists this task is not
-  complete. No screenshot of a KPI screen is claimed in this repository, because
-  there is no such screen to photograph.
+*Superseded — the screen now exists; see below.*
+
+### 8.1 — the report screen
+
+`/admin/kpi`, Admin-only, in the nav under "More" with the other Admin screens and
+covered by a step in the Admin tour, so a Directorate user meets it rather than
+hearing about it. It opens on the current quarter, switches between quarter and
+year, narrows to one country and widens back, and exports the same period it is
+showing. Every figure is a tile with a plain-language note; the 60% follow-up
+target is drawn on its tile and coloured by whether it was met.
+
+**Five defects were found by running it, not by reading it.** The first four came
+from CI's analyzer, the last three from CI's tests — a sandbox with no Dart SDK
+cannot compile or run this, which is why CI is the compiler of record here:
+
+1. The named constructors on `KpiPeriod` left `countryId`, `from` and `to`
+   uninitialised — a hard compile error, reported independently by both the
+   Flutter and Android builds.
+2. `FutureProviderFamily` is not a type in riverpod 3; the family provider is
+   left to inference.
+3. A doc comment claimed the provider used `future`-watch when it used `watch`.
+4. An unused import.
+5. **A note read "31.0 opened".** The API sends JSON numbers, which Dart reads as
+   `double`; the tile rounded its own numeral but the sentences around it did
+   not. A report that says "31.0 tracts" is one nobody trusts with the rest.
+6. **The exported file was named from the picker, not the report.** Opening the
+   screen in December defaults to Q4; exporting a Q1 report produced
+   `goye-kpi-2026-Q4.csv` holding Q1's numbers. It is now named from the report's
+   own label.
+7. **The targets dialog labelled figures with API keys** — `followupCompletionPct:
+   60%` — and now uses the same words the tiles use.
+
+Two test bugs were also real: `find.text` does not match `KpiTile`'s `Text.rich`
+numeral, and the country filter sits below the fold, where a tap silently does
+nothing without `ensureVisible`. A third was the fixture lying — it answered
+"2026 Q1" whatever quarter was asked, which made defect 6 look like a test
+problem at first.
+
+**The API's query parameters were missing from the spec entirely.** `PeriodQuery`
+had validators but no `@ApiPropertyOptional`, so the generated Dart client
+exposed `kpisControllerReport()` with no arguments: a report the app could only
+ask for "now". The same omission is why `/dashboards/export` still documents no
+parameters — found while fixing mine, not fixed yet, and recorded here rather
+than quietly left.
+
+Tests: `KpiPeriod`'s quarter boundaries and equality (the report provider keys on
+it, so two periods comparing equal would show one country's figures under the
+other's label), Admin-only destination, no fifth bottom-bar item, the quarter
+actually requested, the target on its tile, no-target handled, country narrowing,
+export contents and name, and a failed request shown as an error rather than as
+a report of zeros — the one failure that looks like success.
+
+**Still not delivered: PDF.** A-29 stands.
