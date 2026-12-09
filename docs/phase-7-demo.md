@@ -208,3 +208,5 @@ The phase's own question — "will parishes actually adopt this?" — is not ans
 repository. What the repository owes is that a trainer can walk into a parish with a
 printed guide, a demo database, a course and a phone number to call, and teach it.
 That now exists.
+
+DONE
