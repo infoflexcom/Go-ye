@@ -1203,3 +1203,30 @@ induces six drifts in a scratch copy — pubspec alone, the display constant, on
 fallback, a regressed build number, a disagreeing tag, a malformed tag — and asserts
 each is caught, plus three legitimate cases that must pass. This is D-58 applied
 rather than quoted: a checker that has only seen a clean tree is not a checker.
+
+---
+
+## D-68 — The `v0.8` tag is left where it is; the fix carries no new tag
+
+`v0.8` points at `3ba62ae`, which predates two commits: the A-31 version correction
+(`62ba41f`) and the update-banner fixture fix (`342c510`). The tempting move is to
+repoint it.
+
+It is not moved. A tag is a claim about **one commit**, and `v0.8` was pushed and
+fetched. Moving a published tag rewrites what everyone who already has it believes they
+hold, and the next clone silently disagrees with the last — the exact class of defect
+D-65 refused when it declined to back-fill `v0.5`. Leaving it is the same rule applied
+consistently rather than a different rule for a more flattering case.
+
+**What `v0.8` therefore means, stated plainly:** the Phase 8 milestone, recorded as
+reached at `3ba62ae`. It is not a claim that `3ba62ae` is a shippable build. It is not
+either: nobody installs `v0.8`; `0.8.0` is already a version nobody has installed, and
+this does not change that.
+
+**No `v0.8.1` either.** A release tag names a build that was released, and none was.
+Creating `v0.8.1` to hold the two fixes would invent a release to tidy a picture, which
+is the failure mode D-65 exists to prevent. The fixes live on the branch and in this
+record; the first tag that names a shipped artefact will be the first one that means it.
+
+If the tag is ever moved, it will be a deliberate, announced re-tag with the old and new
+commits named — not a quiet force-push to keep a diagram tidy.

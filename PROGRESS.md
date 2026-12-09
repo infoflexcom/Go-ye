@@ -1278,8 +1278,12 @@ unmodified on the next SHA. Recorded rather than retried away: a red run and a g
 on the same commit is a fact about the runner, and saying "flake" without the annotation
 would be a guess.
 
-**Still outstanding.** The `v0.8` tag points at `3ba62ae`, which predates both the A-31
-correction and this fix. It was **not** moved: a published tag is a claim about a
-specific commit that others may have fetched, and silently repointing it rewrites
-history under them. The decision on a `v0.8.1` tag versus leaving `v0.8` as the
-milestone mark is still owed.
+**Decided, not left open (D-68).** The `v0.8` tag points at `3ba62ae`, which predates
+both the A-31 correction and this fix, and it is **not being moved** and **not being
+followed by a `v0.8.1`**. A published tag is a claim about one commit that others may
+have fetched; repointing it silently rewrites what they hold. And a release tag names a
+build that was released — none was, so `v0.8.1` would invent a release to tidy a
+picture. `v0.8` means "the Phase 8 milestone, reached at `3ba62ae`", which is true, and
+nothing more.
+
+**All seven workflows green on `33cad6c`** (the commit recording the above).
