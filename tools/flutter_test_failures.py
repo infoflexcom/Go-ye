@@ -149,6 +149,17 @@ def main() -> int:
             message = exception_excerpt(prints.get(test_id, [])) or message
         if not message:
             message = "no message captured"
+        # Whatever the test itself printed goes last. A failing test often prints
+        # the one fact the assertion cannot ("landed on /login, expected /tour"),
+        # and the earlier version dropped every print whenever there *was* an
+        # error message — which is every ordinary `expect` failure.
+        chatter = [
+            line
+            for line in prints.get(test_id, [])
+            if line.strip() and "EXCEPTION CAUGHT BY" not in line
+        ][:6]
+        if chatter:
+            message = message + "\n[test output] " + " ~ ".join(chatter)
         head = " ~ ".join(message.splitlines()[:14])
         if len(head) > MAX_MESSAGE:
             head = head[:MAX_MESSAGE] + "…"
