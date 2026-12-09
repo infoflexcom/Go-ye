@@ -159,8 +159,14 @@ From CI, on `e6e11ac`, every workflow that was dispatched — all seven:
 | Docker — compose smoke test | ✅ |
 | Infra — validate, plan, restore drill | ✅ |
 
-These are CI's results, read from the run list, not this sandbox's. This is the first
-point in Phase 7 at which all seven have been green on one commit.
+These are CI's results, read from the run list, not this sandbox's.
+
+On the tagged commit itself, **Android — debug build failed once and then passed on a
+re-run.** The failure was `429 Too Many Requests` from Maven Central while resolving
+Kotlin artefacts — the same external cause as an earlier failure in this phase, and
+not a code failure. Nothing was changed to fix it; `gh run rerun --failed` passed.
+That distinction matters: a build that fails on a registry rate limit and a build that
+fails on our source look identical in a red run, and only one of them is ours.
 
 ---
 
