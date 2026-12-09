@@ -1195,6 +1195,7 @@ a 2-core sandbox, not 10,000 users (A-25). Re-running it needs a deployed instan
 | `tsc --noEmit`, `eslint --max-warnings=0`, `npm run build` | clean | ✅ |
 | `check_dart_client` / `check_i18n` / `check_dart_symbols` | OK — 97 models / 84 operations; 487 keys × 6; 59 lib + 27 test files | ✅ |
 | CI on `76cd0e7` | API, OpenAPI + Dart client, Flutter, Docker, Infra, Windows, Android — **seven green** | ✅ |
+| CI on the tag `v0.8` (`3ba62ae`) | The same seven green, plus `Android — pilot release`, which **failed by design**: it refuses to build a pilot artefact without `GOYE_SENTRY_DSN`, naming the missing secret. That is the D-44 guard working, not a regression — and it is the one workflow a tag triggers that a branch push does not | 🟨 guard correct, secret unsupplied |
 | `docs/phase-8-demo.md` | written; every figure from a command run here | ✅ |
 
 Delivery: **tag `v0.8`**.
