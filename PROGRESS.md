@@ -672,7 +672,7 @@ re-run; that is written down in the exit document rather than quietly re-run.
 
 ---
 
-## Phase 8 — Monitoring, Evaluation & Continuous Improvement (in progress)
+## Phase 8 — Monitoring, Evaluation & Continuous Improvement
 
 ### 8.1 — KPI dashboard and quarterly/annual reports
 
@@ -1179,3 +1179,34 @@ who owns each.
 
 **The load test's only figure remains Phase 5.2's**: 2 s p95 at 100 concurrent users on
 a 2-core sandbox, not 10,000 users (A-25). Re-running it needs a deployed instance.
+
+## Phase 8 — exit gate record
+
+| Gate | Evidence | State |
+|---|---|---|
+| **8.1** KPI dashboard; quarterly/annual export | `GET /kpis/report` + `/export` (CSV, SpreadsheetML); the `/admin/kpi` screen with the 60% target judged on its tile; `docs/KPI_DEFINITIONS.md`; KPI SQL verified by `test/kpi-probe/` in CI against a real PostgreSQL (Q1 2026 fixture: 38% within 24h, 75% completion, 15 baptised, 8 planted). **PDF not delivered** (A-29) | ✅ 16 tests |
+| **8.2** Operational monitoring, cost/usage caps | `GET /metrics` (Prometheus 0.0.4) and `GET /operations` (database / sync queue / spend, worst-of status). Verified live: exposition parsed by a real Prometheus client, `/operations` 401 unauthenticated. **A 404 counted by nothing** was found and fixed by measurement. No Grafana, no pager (D-59) | ✅ 35 tests |
+| **8.3** Feedback, feature log, release cadence | 9 API routes + 3 screens; migration `021` executed against PostgreSQL 16 with four induced failures all rejected; `docs/RELEASES.md`, `CHANGELOG.md`. 8 operations that returned `dynamic` were typed. Layout overflow found by CI, not by reading | ✅ 45 tests |
+| **8.4** `MAINTENANCE.md` | Backups (30/7-day PITR, multi-AZ), restore, both keys and what each ends, dependencies (no Dependabot — stated), new country, new parish, data removal, audit brief | ✅ |
+| **8.5** `SYSTEM_BIBLE.md` | 13 sections; 25 tables, 19 modules, 19 controllers — each counted, not recalled; credential *locations* only | ✅ |
+| **8.6** `FINAL_REPORT.md` | Every proposal §7 metric mapped (8 of 9 producible, cost-per-soul partial); Modules A/B/C against the flowchart; roadmap ordered by risk removed | ✅ |
+| **8.7** Final verification | `docs/PHASE_8_VERIFICATION.md`: 255 tests, tsc, eslint, OpenAPI 72/84/97, three Dart checkers, i18n 487×6, live `/metrics`. Hierarchy suite and load test **cannot run here** (no `ltree`) and are green in CI / outstanding respectively. **iOS never verified** | 🟨 as recorded |
+| API suite | **255/255, 17 suites** | ✅ |
+| `tsc --noEmit`, `eslint --max-warnings=0`, `npm run build` | clean | ✅ |
+| `check_dart_client` / `check_i18n` / `check_dart_symbols` | OK — 97 models / 84 operations; 487 keys × 6; 59 lib + 27 test files | ✅ |
+| CI on `76cd0e7` | API, OpenAPI + Dart client, Flutter, Docker, Infra, Windows, Android — **seven green** | ✅ |
+| `docs/phase-8-demo.md` | written; every figure from a command run here | ✅ |
+
+Delivery: **tag `v0.8`**.
+
+**The word this phase does not use: "verified", for the parts that were not.** The
+hierarchy suite and the load test need a fully migrated schema and this PostgreSQL has
+no `ltree` — attempted in 8.2 and abandoned with the reason; both are green in CI or
+outstanding, and `PHASE_8_VERIFICATION.md` names which. iOS has zero `GOYE_GATE`
+defines and has never signed in on a device. Nothing is deployed, because ten
+credentials are unsupplied. The app still reports version 0.5.0 (A-31).
+
+Three real defects were found by *running* things rather than reading them, and are the
+reason this phase is worth more than its documents: a 404 counted by nothing (8.2), a
+vote constraint that could never fire (8.3), and a `JWT_SECRET` rotation that does not
+end sessions, in the one procedure nobody rehearses (8.4, D-66).
