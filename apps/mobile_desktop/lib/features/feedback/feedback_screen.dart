@@ -374,32 +374,36 @@ class _FeatureRequestsScreenState extends ConsumerState<FeatureRequestsScreen> {
           builder: (BuildContext context, StateSetter setSheet) {
             return AlertDialog(
               title: Text(context.strings.get('proposeIdea')),
-              content: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: <Widget>[
-                  TextField(
-                    key: FeatureRequestsScreen.titleFieldKey,
-                    controller: _title,
-                    maxLength: 200,
-                    decoration: InputDecoration(
-                      labelText: context.strings.get('ideaTitle'),
+              content: SingleChildScrollView(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: <Widget>[
+                    TextField(
+                      key: FeatureRequestsScreen.titleFieldKey,
+                      controller: _title,
+                      maxLength: 200,
+                      decoration: InputDecoration(
+                        labelText: context.strings.get('ideaTitle'),
+                      ),
                     ),
-                  ),
-                  TextField(
-                    key: FeatureRequestsScreen.detailFieldKey,
-                    controller: _detail,
-                    maxLines: 3,
-                    maxLength: 4000,
-                    decoration: InputDecoration(
-                      labelText: context.strings.get('ideaDetail'),
+                    TextField(
+                      key: FeatureRequestsScreen.detailFieldKey,
+                      controller: _detail,
+                      maxLines: 3,
+                      maxLength: 4000,
+                      decoration: InputDecoration(
+                        labelText: context.strings.get('ideaDetail'),
+                      ),
                     ),
-                  ),
-                  if (_error != null)
-                    Text(
-                      _error!,
-                      style: TextStyle(color: Theme.of(context).colorScheme.error),
-                    ),
-                ],
+                    if (_error != null)
+                      Text(
+                        _error!,
+                        style: TextStyle(
+                          color: Theme.of(context).colorScheme.error,
+                        ),
+                      ),
+                  ],
+                ),
               ),
               actions: <Widget>[
                 TextButton(
@@ -461,10 +465,16 @@ class _FeatureRequestsScreenState extends ConsumerState<FeatureRequestsScreen> {
               final FeatureRequestModel idea = ideas[i];
               return Card(
                 child: ListTile(
-                  leading: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
+                  // The vote control is a compact horizontal pair in `trailing`,
+                  // not a Column in `leading`. A `leading` is height-constrained
+                  // to the tile, and a 48dp IconButton stacked over a label
+                  // overflows it by 8px — which CI caught as a RenderFlex
+                  // overflow in every test that rendered this list.
+                  trailing: Row(
+                    mainAxisSize: MainAxisSize.min,
                     children: <Widget>[
                       IconButton(
+                        visualDensity: VisualDensity.compact,
                         tooltip: idea.voted
                             ? context.strings.get('voted')
                             : context.strings.get('vote'),
