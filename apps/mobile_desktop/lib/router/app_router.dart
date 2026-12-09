@@ -176,13 +176,14 @@ final Provider<GoRouter> appRouterProvider = Provider<GoRouter>((Ref ref) {
           final bool atChange = location == GoYeRoutes.changePasswordPath;
           return atChange ? null : GoYeRoutes.changePasswordPath;
         case AuthStatus.signedIn:
-          if (atSplash || atLogin || location == GoYeRoutes.changePasswordPath) {
-            return GoYeRoutes.dashboardPath;
-          }
           // Phase 7.1: a role that has a tour sees it once, before the dashboard.
-          // Both help routes stay reachable — the tour's own "skip" and the help
-          // screen's "retake" depend on it, and redirecting away from /tour on
-          // the second frame would make the tour impossible to finish.
+          // This has to be decided *first*, including for the splash and login
+          // locations: GoRouter ignores a redirect whose target is the location
+          // it is already on, so `splash -> /dashboard` followed by a second
+          // redirect to `/tour` bounces back to /dashboard and the tour never
+          // shows. The tour is also exempt from the other redirects — its own
+          // "skip" and the help screen's "retake" depend on it, and redirecting
+          // away from /tour would make the tour impossible to finish.
           final bool onHelpArea = location == GoYeRoutes.tourPath ||
               location == GoYeRoutes.helpPath;
           if (onHelpArea) return null;
@@ -190,6 +191,9 @@ final Provider<GoRouter> appRouterProvider = Provider<GoRouter>((Ref ref) {
           if (tour.shouldOfferTour &&
               Tours.forRole(session.user?.role) != null) {
             return GoYeRoutes.tourPath;
+          }
+          if (atSplash || atLogin || location == GoYeRoutes.changePasswordPath) {
+            return GoYeRoutes.dashboardPath;
           }
           return null;
       }

@@ -7,7 +7,6 @@ import 'package:goye/data/local_store.dart';
 import 'package:goye/data/session.dart';
 import 'package:goye/features/dashboard/dashboard_screen.dart';
 import 'package:goye/features/help/help_screen.dart';
-import 'package:goye/features/help/help_content.dart';
 import 'package:goye/features/help/tour_screen.dart';
 import 'package:goye/features/help/tour_seen.dart';
 import 'package:goye/features/shell/app_shell.dart';
@@ -114,25 +113,21 @@ void main() {
     addTearDown(tester.view.resetDevicePixelRatio);
 
     await _pump(tester, seen: <String>{});
-    // Printed on purpose: a failing expectation says "no TourScreen", and the
-    // only question worth answering is *where did it go instead*.
-    // `debugPrint` rather than `print`: the test framework routes the former to
-    // the JSON reporter's `print` event, which is where the failure annotator
-    // looks. A bare `print` in a test can be swallowed entirely.
-    final GoRouter probe = _Harness.ref!.read(appRouterProvider);
-    final TourSeenController seenState =
-        _Harness.ref!.read(tourSeenProvider.notifier);
-    final SessionState live = _Harness.ref!.read(sessionProvider);
-    debugPrint(
-      'LANDED ON: ${probe.routerDelegate.currentConfiguration.uri} '
-      '| status=${live.status} user=${live.user?.id} '
-      'shouldOffer=${seenState.shouldOfferTour} '
-      'tour=${Tours.forRole(live.user?.role)?.role} '
-      'set=${seenState.state}',
-    );
-
     expect(find.byType(TourScreen), findsOneWidget);
     expect(find.byType(DashboardScreen), findsNothing);
+    // The location, not only the widget: GoRouter ignores a redirect whose
+    // target is the location it is already on, so the tour can be "reached"
+    // by a redirect chain that lands back on /dashboard. Asserting the widget
+    // alone was not enough to see that.
+    expect(
+      _Harness.ref!
+          .read(appRouterProvider)
+          .routerDelegate
+          .currentConfiguration
+          .uri
+          .toString(),
+      GoYeRoutes.tourPath,
+    );
     // The first step is the one a new parish leader needs: the 60-second form.
     expect(find.textContaining('60-second'), findsOneWidget);
   });
