@@ -16,6 +16,7 @@ import { PrivacyModule } from './privacy/privacy.module';
 import { ReleasesModule } from './releases/releases.module';
 import { StatsModule } from './stats/stats.module';
 import { KpisModule } from './kpis/kpis.module';
+import { MonitoringModule } from './monitoring/monitoring.module';
 import { SyncModule } from './sync/sync.module';
 import { TractsModule } from './tracts/tracts.module';
 import { UsersModule } from './users/users.module';
@@ -35,6 +36,7 @@ import { UsersModule } from './users/users.module';
     MembersModule,
     StatsModule,
     KpisModule,
+    MonitoringModule,
     AdminModule,
     DashboardsModule,
     FollowupModule,

@@ -1488,3 +1488,117 @@ export class KpiReportModel {
   @ApiProperty({ example: '2026-12-09T10:00:00.000Z' })
   generatedAt: string;
 }
+
+export class DatabaseHealthModel {
+  @ApiProperty({ example: true })
+  reachable: boolean;
+
+  @ApiProperty({
+    example: 3.4,
+    nullable: true,
+    description: 'Round-trip of SELECT 1, in milliseconds.',
+  })
+  latencyMs: number | null;
+
+  @ApiProperty({ example: true, description: 'Schema migrated to this build.' })
+  schemaReady: boolean;
+
+  @ApiProperty({
+    nullable: true,
+    description: "The largest table, by the planner's own estimate.",
+    example: { table: 'followup_logs', rows: 41230 },
+  })
+  largest: { table: string; rows: number } | null;
+
+  @ApiProperty({
+    example: 12,
+    nullable: true,
+    description: 'Oldest open transaction, in seconds. Long ones stall vacuum.',
+  })
+  oldestTransactionAgeSeconds: number | null;
+
+  @ApiProperty({ enum: ['ok', 'warn', 'critical'] })
+  status: 'ok' | 'warn' | 'critical';
+}
+
+export class QueueHealthModel {
+  @ApiProperty({ example: 240, description: 'Syncs accepted in the window.' })
+  accepted: number;
+
+  @ApiProperty({ example: 3, description: 'Conflicts recorded in the window.' })
+  conflicts: number;
+
+  @ApiProperty({
+    example: 1.3,
+    description: 'Conflicts as a share of accepted syncs.',
+  })
+  conflictPct: number;
+
+  @ApiProperty({ example: 42, nullable: true })
+  oldestConflictMinutes: number | null;
+
+  @ApiProperty({ example: 24 })
+  windowHours: number;
+
+  @ApiProperty({ enum: ['ok', 'warn', 'critical'] })
+  status: 'ok' | 'warn' | 'critical';
+}
+
+export class ChannelSpendModel {
+  @ApiProperty({ enum: ['sms', 'whatsapp', 'push', 'email'] })
+  channel: 'sms' | 'whatsapp' | 'push' | 'email';
+
+  @ApiProperty({ example: 410 })
+  used: number;
+
+  @ApiProperty({ example: 2000 })
+  cap: number;
+
+  @ApiProperty({ example: 20.5 })
+  usedPct: number;
+
+  @ApiProperty({
+    example: 0,
+    description: 'Messages the cap refused — demand the budget could not meet.',
+  })
+  rejected: number;
+
+  @ApiProperty({
+    example: null,
+    nullable: true,
+    description: 'Day of the month the cap runs out at this pace, if it does.',
+  })
+  projectedExhaustionDay: number | null;
+
+  @ApiProperty({ enum: ['ok', 'warn', 'critical'] })
+  status: 'ok' | 'warn' | 'critical';
+}
+
+export class CostMonitorModel {
+  @ApiProperty({ example: '2026-12' })
+  month: string;
+
+  @ApiProperty({ type: [ChannelSpendModel] })
+  channels: ChannelSpendModel[];
+
+  @ApiProperty({ enum: ['ok', 'warn', 'critical'] })
+  status: 'ok' | 'warn' | 'critical';
+}
+
+/** The whole operational picture, with one status to alert on. */
+export class OperationsReportModel {
+  @ApiProperty({ example: '2026-12-09T10:00:00.000Z' })
+  generatedAt: string;
+
+  @ApiProperty({ type: DatabaseHealthModel })
+  database: DatabaseHealthModel;
+
+  @ApiProperty({ type: QueueHealthModel })
+  queue: QueueHealthModel;
+
+  @ApiProperty({ type: CostMonitorModel })
+  cost: CostMonitorModel;
+
+  @ApiProperty({ enum: ['ok', 'warn', 'critical'] })
+  status: 'ok' | 'warn' | 'critical';
+}

@@ -257,6 +257,76 @@ class ChangePasswordDto {
           .toList();
 }
 
+/// `ChannelSpendModel` from the OpenAPI schema.
+class ChannelSpendModel {
+  final String channel;
+  final double used;
+  final double cap;
+  final double usedPct;
+  final double rejected;
+  final double? projectedExhaustionDay;
+  final String status;
+
+  const ChannelSpendModel({
+    required this.channel,
+    required this.used,
+    required this.cap,
+    required this.usedPct,
+    required this.rejected,
+    required this.projectedExhaustionDay,
+    required this.status,
+  });
+
+  factory ChannelSpendModel.fromJson(Map<String, dynamic> json) {
+    return ChannelSpendModel(
+      channel: json['channel'] as String,
+      used: (json['used'] as num).toDouble(),
+      cap: (json['cap'] as num).toDouble(),
+      usedPct: ((json['usedPct'] ?? json['used_pct']) as num).toDouble(),
+      rejected: (json['rejected'] as num).toDouble(),
+      projectedExhaustionDay: ((json['projectedExhaustionDay'] ?? json['projected_exhaustion_day']) as num?)?.toDouble(),
+      status: json['status'] as String,
+    );
+  }
+
+  Map<String, dynamic> toJson() {
+    final map = <String, dynamic>{};
+    map['channel'] = channel;
+    map['used'] = used;
+    map['cap'] = cap;
+    map['usedPct'] = usedPct;
+    map['rejected'] = rejected;
+    map['projectedExhaustionDay'] = projectedExhaustionDay;
+    map['status'] = status;
+    return map;
+  }
+
+  ChannelSpendModel copyWith({
+    String? channel,
+    double? used,
+    double? cap,
+    double? usedPct,
+    double? rejected,
+    double? projectedExhaustionDay,
+    String? status,
+  }) {
+    return ChannelSpendModel(
+      channel: channel ?? this.channel,
+      used: used ?? this.used,
+      cap: cap ?? this.cap,
+      usedPct: usedPct ?? this.usedPct,
+      rejected: rejected ?? this.rejected,
+      projectedExhaustionDay: projectedExhaustionDay ?? this.projectedExhaustionDay,
+      status: status ?? this.status,
+    );
+  }
+
+  static List<ChannelSpendModel> listFromJson(dynamic json) =>
+      (json as List<dynamic>? ?? const <dynamic>[])
+          .map((e) => ChannelSpendModel.fromJson(e as Map<String, dynamic>))
+          .toList();
+}
+
 /// `ChannelStatusModel` from the OpenAPI schema.
 class ChannelStatusModel {
   final String kind;
@@ -842,6 +912,52 @@ class ConvertPageModel {
   static List<ConvertPageModel> listFromJson(dynamic json) =>
       (json as List<dynamic>? ?? const <dynamic>[])
           .map((e) => ConvertPageModel.fromJson(e as Map<String, dynamic>))
+          .toList();
+}
+
+/// `CostMonitorModel` from the OpenAPI schema.
+class CostMonitorModel {
+  final String month;
+  final List<ChannelSpendModel> channels;
+  final String status;
+
+  const CostMonitorModel({
+    required this.month,
+    required this.channels,
+    required this.status,
+  });
+
+  factory CostMonitorModel.fromJson(Map<String, dynamic> json) {
+    return CostMonitorModel(
+      month: json['month'] as String,
+      channels: (json['channels'] as List<dynamic>).map((e) => ChannelSpendModel.fromJson(e as Map<String, dynamic>)).toList(),
+      status: json['status'] as String,
+    );
+  }
+
+  Map<String, dynamic> toJson() {
+    final map = <String, dynamic>{};
+    map['month'] = month;
+    map['channels'] = channels.map((e) => e.toJson()).toList();
+    map['status'] = status;
+    return map;
+  }
+
+  CostMonitorModel copyWith({
+    String? month,
+    List<ChannelSpendModel>? channels,
+    String? status,
+  }) {
+    return CostMonitorModel(
+      month: month ?? this.month,
+      channels: channels ?? this.channels,
+      status: status ?? this.status,
+    );
+  }
+
+  static List<CostMonitorModel> listFromJson(dynamic json) =>
+      (json as List<dynamic>? ?? const <dynamic>[])
+          .map((e) => CostMonitorModel.fromJson(e as Map<String, dynamic>))
           .toList();
 }
 
@@ -1697,6 +1813,70 @@ class DashboardModel {
   static List<DashboardModel> listFromJson(dynamic json) =>
       (json as List<dynamic>? ?? const <dynamic>[])
           .map((e) => DashboardModel.fromJson(e as Map<String, dynamic>))
+          .toList();
+}
+
+/// `DatabaseHealthModel` from the OpenAPI schema.
+class DatabaseHealthModel {
+  final bool reachable;
+  final double? latencyMs;
+  final bool schemaReady;
+  final Map<String, dynamic>? largest;
+  final double? oldestTransactionAgeSeconds;
+  final String status;
+
+  const DatabaseHealthModel({
+    required this.reachable,
+    required this.latencyMs,
+    required this.schemaReady,
+    required this.largest,
+    required this.oldestTransactionAgeSeconds,
+    required this.status,
+  });
+
+  factory DatabaseHealthModel.fromJson(Map<String, dynamic> json) {
+    return DatabaseHealthModel(
+      reachable: json['reachable'] as bool,
+      latencyMs: ((json['latencyMs'] ?? json['latency_ms']) as num?)?.toDouble(),
+      schemaReady: (json['schemaReady'] ?? json['schema_ready']) as bool,
+      largest: json['largest'] as Map<String, dynamic>?,
+      oldestTransactionAgeSeconds: ((json['oldestTransactionAgeSeconds'] ?? json['oldest_transaction_age_seconds']) as num?)?.toDouble(),
+      status: json['status'] as String,
+    );
+  }
+
+  Map<String, dynamic> toJson() {
+    final map = <String, dynamic>{};
+    map['reachable'] = reachable;
+    map['latencyMs'] = latencyMs;
+    map['schemaReady'] = schemaReady;
+    map['largest'] = largest;
+    map['oldestTransactionAgeSeconds'] = oldestTransactionAgeSeconds;
+    map['status'] = status;
+    return map;
+  }
+
+  DatabaseHealthModel copyWith({
+    bool? reachable,
+    double? latencyMs,
+    bool? schemaReady,
+    Map<String, dynamic>? largest,
+    double? oldestTransactionAgeSeconds,
+    String? status,
+  }) {
+    return DatabaseHealthModel(
+      reachable: reachable ?? this.reachable,
+      latencyMs: latencyMs ?? this.latencyMs,
+      schemaReady: schemaReady ?? this.schemaReady,
+      largest: largest ?? this.largest,
+      oldestTransactionAgeSeconds: oldestTransactionAgeSeconds ?? this.oldestTransactionAgeSeconds,
+      status: status ?? this.status,
+    );
+  }
+
+  static List<DatabaseHealthModel> listFromJson(dynamic json) =>
+      (json as List<dynamic>? ?? const <dynamic>[])
+          .map((e) => DatabaseHealthModel.fromJson(e as Map<String, dynamic>))
           .toList();
 }
 
@@ -2838,6 +3018,64 @@ class OTPRequestedModel {
           .toList();
 }
 
+/// `OperationsReportModel` from the OpenAPI schema.
+class OperationsReportModel {
+  final String generatedAt;
+  final DatabaseHealthModel database;
+  final QueueHealthModel queue;
+  final CostMonitorModel cost;
+  final String status;
+
+  const OperationsReportModel({
+    required this.generatedAt,
+    required this.database,
+    required this.queue,
+    required this.cost,
+    required this.status,
+  });
+
+  factory OperationsReportModel.fromJson(Map<String, dynamic> json) {
+    return OperationsReportModel(
+      generatedAt: (json['generatedAt'] ?? json['generated_at']) as String,
+      database: DatabaseHealthModel.fromJson(json['database'] as Map<String, dynamic>),
+      queue: QueueHealthModel.fromJson(json['queue'] as Map<String, dynamic>),
+      cost: CostMonitorModel.fromJson(json['cost'] as Map<String, dynamic>),
+      status: json['status'] as String,
+    );
+  }
+
+  Map<String, dynamic> toJson() {
+    final map = <String, dynamic>{};
+    map['generatedAt'] = generatedAt;
+    map['database'] = database.toJson();
+    map['queue'] = queue.toJson();
+    map['cost'] = cost.toJson();
+    map['status'] = status;
+    return map;
+  }
+
+  OperationsReportModel copyWith({
+    String? generatedAt,
+    DatabaseHealthModel? database,
+    QueueHealthModel? queue,
+    CostMonitorModel? cost,
+    String? status,
+  }) {
+    return OperationsReportModel(
+      generatedAt: generatedAt ?? this.generatedAt,
+      database: database ?? this.database,
+      queue: queue ?? this.queue,
+      cost: cost ?? this.cost,
+      status: status ?? this.status,
+    );
+  }
+
+  static List<OperationsReportModel> listFromJson(dynamic json) =>
+      (json as List<dynamic>? ?? const <dynamic>[])
+          .map((e) => OperationsReportModel.fromJson(e as Map<String, dynamic>))
+          .toList();
+}
+
 /// `OrgUnitModel` from the OpenAPI schema.
 class OrgUnitModel {
   final String id;
@@ -3161,6 +3399,70 @@ class PromotionResultModel {
   static List<PromotionResultModel> listFromJson(dynamic json) =>
       (json as List<dynamic>? ?? const <dynamic>[])
           .map((e) => PromotionResultModel.fromJson(e as Map<String, dynamic>))
+          .toList();
+}
+
+/// `QueueHealthModel` from the OpenAPI schema.
+class QueueHealthModel {
+  final double accepted;
+  final double conflicts;
+  final double conflictPct;
+  final double? oldestConflictMinutes;
+  final double windowHours;
+  final String status;
+
+  const QueueHealthModel({
+    required this.accepted,
+    required this.conflicts,
+    required this.conflictPct,
+    required this.oldestConflictMinutes,
+    required this.windowHours,
+    required this.status,
+  });
+
+  factory QueueHealthModel.fromJson(Map<String, dynamic> json) {
+    return QueueHealthModel(
+      accepted: (json['accepted'] as num).toDouble(),
+      conflicts: (json['conflicts'] as num).toDouble(),
+      conflictPct: ((json['conflictPct'] ?? json['conflict_pct']) as num).toDouble(),
+      oldestConflictMinutes: ((json['oldestConflictMinutes'] ?? json['oldest_conflict_minutes']) as num?)?.toDouble(),
+      windowHours: ((json['windowHours'] ?? json['window_hours']) as num).toDouble(),
+      status: json['status'] as String,
+    );
+  }
+
+  Map<String, dynamic> toJson() {
+    final map = <String, dynamic>{};
+    map['accepted'] = accepted;
+    map['conflicts'] = conflicts;
+    map['conflictPct'] = conflictPct;
+    map['oldestConflictMinutes'] = oldestConflictMinutes;
+    map['windowHours'] = windowHours;
+    map['status'] = status;
+    return map;
+  }
+
+  QueueHealthModel copyWith({
+    double? accepted,
+    double? conflicts,
+    double? conflictPct,
+    double? oldestConflictMinutes,
+    double? windowHours,
+    String? status,
+  }) {
+    return QueueHealthModel(
+      accepted: accepted ?? this.accepted,
+      conflicts: conflicts ?? this.conflicts,
+      conflictPct: conflictPct ?? this.conflictPct,
+      oldestConflictMinutes: oldestConflictMinutes ?? this.oldestConflictMinutes,
+      windowHours: windowHours ?? this.windowHours,
+      status: status ?? this.status,
+    );
+  }
+
+  static List<QueueHealthModel> listFromJson(dynamic json) =>
+      (json as List<dynamic>? ?? const <dynamic>[])
+          .map((e) => QueueHealthModel.fromJson(e as Map<String, dynamic>))
           .toList();
 }
 

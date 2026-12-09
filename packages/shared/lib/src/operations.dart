@@ -804,6 +804,26 @@ extension GoYeApi on ApiClient {
     );
   }
 
+  /// Prometheus-format metrics: uptime, request counts, latency, errors
+  Future<ApiResponse<dynamic>> monitoringControllerMetricsText({
+    String? bearerToken,
+  }) {
+    return call<dynamic>((
+      String baseUrl,
+      Map<String, String> headers,
+    ) => ApiRequest(
+      method: 'GET',
+      url: '/metrics',
+      baseUrl: baseUrl,
+      headers: headers,
+      query: null,
+      body: null,
+      expectStatus: 200,
+    ),
+      bearerToken: bearerToken,
+    );
+  }
+
   /// Register (or refresh) this device for push
   Future<ApiResponse<dynamic>> notificationsControllerRegister({
     required RegisterDeviceDto body,
@@ -864,6 +884,30 @@ extension GoYeApi on ApiClient {
     ),
       bearerToken: bearerToken,
       decode: (json) => MessageUsageReportModel.fromJson(json as Map<String, dynamic>),
+    );
+  }
+
+  /// Database health, sync backlog and message spend, each with a status of ok/warn/critical
+  Future<ApiResponse<OperationsReportModel>> monitoringControllerOperations({
+    int? windowHours, // query
+    String? bearerToken,
+  }) {
+    return call<OperationsReportModel>((
+      String baseUrl,
+      Map<String, String> headers,
+    ) => ApiRequest(
+      method: 'GET',
+      url: '/operations',
+      baseUrl: baseUrl,
+      headers: headers,
+      query: buildQuery(<String, String?>{
+        'windowHours': windowHours?.toString(),
+      }),
+      body: null,
+      expectStatus: 200,
+    ),
+      bearerToken: bearerToken,
+      decode: (json) => OperationsReportModel.fromJson(json as Map<String, dynamic>),
     );
   }
 
