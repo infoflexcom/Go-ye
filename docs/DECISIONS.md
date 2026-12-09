@@ -772,3 +772,35 @@ side.
 **The general rule this produced.** Documentation that names an identifier must be
 generated from, or checked against, the thing that defines it. Both defects here are
 one `grep` away from being visible, and neither is visible from the code alone.
+
+## D-52 — One endpoint answers a different shape, and it is recorded rather than fixed
+
+**Found** while writing the 6.7 smoke test, which got a 400 from `/org-units` for a
+query string every other list endpoint accepts, and then a bare JSON **array** with
+**snake_case** keys where every other endpoint answers `{"data": [...], "page": …}`
+in camelCase.
+
+```
+GET /converts    → {"data": [...], "total": 18, "page": 1, "pageSize": 25}   camelCase
+GET /org-units   → [{"id": "...", "parent_id": null, "is_active": true}, …]  snake_case
+```
+
+**Why it happened** is not interesting: `/org-units` returns the whole subtree, not a
+page, so it never grew the paged envelope, and its row mapper was written before the
+camelCase convention settled.
+
+**Not fixed here**, for two reasons that would both be true at any time:
+
+1. The Flutter client already reads the array shape (`OrgUnit.fromJson` handles
+   `parent_id`), and the hierarchy suites assert it. Changing the wire format breaks
+   a shipped client for a cosmetic gain — and this phase's job is rollout, not a
+   contract bump.
+2. Half-fixing it is worse than leaving it: accepting `?pageSize` but still returning
+   an array would be two inconsistencies instead of one.
+
+**What is recorded instead.** The shape is named in the API's OpenAPI description
+for the route, `check_dart_client.py` keeps the generated model honest about
+`parent_id`, and the next contract version should make `/org-units` a paged
+camelCase envelope like the rest — with a client release that reads both. Until then
+a script that assumes the pattern will break exactly once, which is the cost of
+leaving it, and it is a smaller cost than breaking a client mid-pilot.

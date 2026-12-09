@@ -13,9 +13,9 @@ Submission pack for `com.infoflex.goye`. Copy from here into App Store Connect.
 |---|---|---|
 | App name | 30 | `Go-Ye` (5) |
 | Subtitle | 30 | `Soul winning & follow-up` (25) |
-| Promotional text | 170 | 158 |
-| Description | 4000 | ~1,650 |
-| Keywords | 100 (comma-separated) | 96 |
+| Promotional text | 170 | 149 |
+| Description | 4000 | 1,622 |
+| Keywords | 100 (comma-separated) | 91 |
 
 ---
 
@@ -31,7 +31,7 @@ to a leader who has been told the name.
 
 ---
 
-## Promotional text (158 / 170)
+## Promotional text (149 / 170)
 
 ```
 Record a convert in under a minute — on a phone with no signal. Go-Ye keeps the follow-up from being lost between the outreach and the church office.
@@ -82,11 +82,12 @@ to your church: records are only visible to the leaders whose scope they fall in
 and the app asks for nothing it does not need.
 ```
 
-Same rule as Android: no numbers here that the pilot has not measured.
+Same rule as Android: no numbers here that the pilot has not measured. (Counts were
+taken from the text itself by script, not estimated.)
 
 ---
 
-## Keywords (96 / 100)
+## Keywords (91 / 100)
 
 ```
 church,soul winning,evangelism,follow up,converts,RCCG,parish,outreach,discipleship,offline

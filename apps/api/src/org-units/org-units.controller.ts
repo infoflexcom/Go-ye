@@ -50,6 +50,13 @@ export class OrgUnitsController {
   @Get()
   @ApiOperation({
     summary: "List every org unit inside the caller's subtree (Admin: all)",
+    description:
+      'Answers a BARE ARRAY, not a paged envelope, and the rows are snake_case ' +
+      '(`parent_id`, `is_active`) while every other list endpoint answers ' +
+      '`{"data": [...], "page": ...}` in camelCase. This is a known ' +
+      'inconsistency, recorded in docs/DECISIONS.md (D-52); it is not changed ' +
+      'here because the shipped client reads this shape. Do not add pagination ' +
+      'parameters to this route: half a change is worse than none.',
   })
   @ApiOkResponse({ type: [OrgUnitModel] })
   list(

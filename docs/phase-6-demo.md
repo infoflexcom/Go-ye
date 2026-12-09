@@ -70,7 +70,10 @@ treated as *the answer*, not a failure, and the session becomes
 redirects **every** location, including the splash. That is the difference between a
 form that explains itself and an app where every screen shows an error.
 
-Tests: 10 (`bootstrap-admin`), 12 (the form's refusals and the redirect).
+Tests: 10 (`bootstrap-admin` e2e), and on the client 9 on the form's refusals
+(short, mismatched, unchanged — none of which spends a round trip) plus 4 on the
+redirect itself. Those 13 have **never been compiled**: there is no Dart SDK here,
+so `flutter test` is CI's verdict, not mine.
 
 ---
 
@@ -214,6 +217,13 @@ and cross-checked against Python's `hashlib` on five inputs, including
 A **required** update is not dismissible — the API refuses that build anyway, so a
 dismissible banner would leave the user in an app where every screen errors.
 
+Tests on this task: **14** on the API (numeric vs lexical ordering, zero-padding,
+`-beta`/`+7` suffixes, garbage input, available vs required, per-platform
+catalogue, and the null-vs-empty-string contract) and **29** on the client (update
+decisions, the refusals above against a real local HTTP server, the banner's
+non-dismissibility, and SHA-256). The 14 have run; the 30 have not, for the same
+reason as everything else on the client.
+
 ---
 
 ## 6. The production smoke test, run
@@ -305,15 +315,50 @@ Six defects, none of which a happy-path demo would have shown:
 | `RELEASE_*` documented as SSM, never wired into the task | a published release is invisible to the API, which keeps serving its compiled-in defaults — with no error | `ba56dd9` (D-51) |
 | SSM path shape (`/goye-<env>/*`) invented in three documents | an operator sets a secret in a path nothing reads | `ba56dd9` |
 | `sha256`/`sizeBytes` published as `''`/`0` | the client either skips the checksum or rejects every real download | `e57d6f0` |
-| `x-client-uuid`/consent/owner fields assumed in the smoke script | a smoke test that reports a failure the product does not have — or worse, passes while testing nothing | `ba56dd9`→this commit |
+| the smoke script assumed the convert contract (`stage`, optional consent, guessed unit) and `/org-units`'s response shape | a smoke test that fails for a reason the product does not have — which is what happened, three times, until it was run | `0a9c13e` (6.7) |
+| `/org-units` alone answers a bare array with snake_case keys | every other endpoint answers `{"data": [...]}` in camelCase; a client (or a script) written from the pattern gets a 400 with no hint | **not fixed** — recorded here |
 
-The last one is worth naming as a pattern: **a test script is code, and its
-assumptions are untested code.** The smoke test only became trustworthy when it was
-run against a live API — which is also how the missing `sha256` was caught.
+Five of these are the same mistake in different clothes: **a document or a script
+asserting something about the system without being checked against it.** The sixth
+(`/org-units`) is a real inconsistency in the API that I found and did not fix,
+because changing a response shape breaks the clients that already read it — it is a
+decision for a version that can bump the contract, not a tidy-up at the end of a
+phase.
+
+The general rule this produced (D-51): documentation that names an identifier must
+be generated from, or checked against, the thing that defines it.
 
 ---
 
-## 9. Handover
+## 9. What CI now checks that it did not before
+
+One gate grew out of this phase, and it grew out of a mistake:
+
+`tools/check_store_copy.py` (runs in `openapi-client.yml`). The store copy in
+`docs/store/*/README.md` states its own character counts in the prose — "75 / 80" —
+and reads them back to the submitter. Writing that copy, I got four of the counts
+wrong: 74 for an 80-limit field, 158 for a 170, 96 for a 100, and "~1,780" for a
+1,874-character description. Every one was *under* its limit, so nothing would have
+been rejected at upload; the numbers were simply false, and the submitter would have
+pasted text the document said was 96 characters long and watched the form count 91.
+
+The gate re-derives each count from the fenced block, compares it to the store's
+limit, and also checks the count stated in the heading and the summary table — the
+three places the number appears and can drift apart. Its first mutation test (a
+short description deliberately lengthened past 80) produced three separate failures,
+which is the behaviour I wanted.
+
+Worth stating plainly: this is a gate for the kind of error I actually made here,
+which was not a broken build but a confident wrong number in prose that nothing
+executes. It is the same failure as the test counts in §3 and the import-org path in
+§2 — three of the six corrections in this audit were numbers I had written from
+memory rather than read from the thing that produces them (D-51).
+
+`tools/read_gate_status.py` is *not* wired into `ci.yml`; it is called by
+`tools/production_smoke.sh`, which `deploy.yml` runs with `--read-only`. Said
+correctly here because the first draft of this section claimed otherwise.
+
+## 10. Handover
 
 What the owner must supply, what it costs, and the order to buy it in:
 [`CREDENTIALS_NEEDED.md`](CREDENTIALS_NEEDED.md). Eight of the ten items are

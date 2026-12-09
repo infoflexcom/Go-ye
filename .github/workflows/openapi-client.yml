@@ -98,6 +98,13 @@ jobs:
       - name: String catalogue check (every key, six languages, same placeholders)
         run: python3 tools/check_i18n.py
 
+      # Phase 6.3/6.4: the store copy is a submission form with hard limits, and a
+      # description over 80 characters is rejected by Play after the upload, not by
+      # the author. The stated counts in the prose are checked against the text for
+      # the same reason — three of them were wrong when first written.
+      - name: Store listing copy within the stores' limits
+        run: python3 tools/check_store_copy.py
+
       - name: Regenerate the Dart client and fail on drift
         run: |
           set -o pipefail

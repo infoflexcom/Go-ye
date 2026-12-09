@@ -599,7 +599,7 @@ packages and the evidence are complete enough for the answer to be a fact.
 | API suite | 339/339, 20 suites, 90.78 / 78.37 / 91.05 / 91.97 | ✅ |
 | e2e suite | 172/172, 9 suites — only with `RATE_LIMIT_*` raised; the suite exhausts the per-IP buckets itself | ✅ (see note) |
 | `tsc --noEmit`, `eslint`, `npm run build` | clean; 20 migrations copied | ✅ |
-| `check_dart_client` / `check_i18n` / `check_installer` / `check_terraform` | OK — 77 models, 364 keys × 6, 80 resources | ✅ |
+| `check_dart_client` / `check_i18n` / `check_installer` / `check_terraform` / `check_store_copy` | OK — 77 models, 364 keys × 6, 80 resources, every store field within its limit with its stated count right | ✅ |
 | `docs/phase-6-demo.md` | written; every number from a command run here | ✅ |
 
 Delivery: **tag `v0.6`**.

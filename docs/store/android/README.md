@@ -6,8 +6,8 @@ Play Console; do not retype, because the character counts are the limits.
 | Field | Limit | This listing |
 |---|---|---|
 | App name | 30 | `Go-Ye` (5) |
-| Short description | 80 | 74 |
-| Full description | 4000 | ~1,780 |
+| Short description | 80 | 75 |
+| Full description | 4000 | 1,874 |
 
 ---
 
@@ -22,13 +22,13 @@ The Play Console requires the app name to be unique-ish; if `Go-Ye` is taken,
 
 ---
 
-## Short description (74 / 80)
+## Short description (75 / 80)
 
 ```
 Soul-winning and follow-up for RCCG parishes, built for offline field work.
 ```
 
-Character count is deliberate: 74 leaves room under the 80 limit for a locale
+Character count is deliberate: 75 leaves room under the 80 limit for a locale
 variant, and Play truncates with an ellipsis rather than wrapping — a description
 that ends mid-word reads as carelessness.
 
