@@ -1306,3 +1306,185 @@ export class UpdateCheckModel {
   @ApiProperty({ example: null, nullable: true, required: false })
   checkedBuild?: number | null;
 }
+
+/** Phase 8.1 — a reporting period: a quarter, a year, or an explicit window. */
+export class KpiPeriodModel {
+  @ApiProperty({
+    example: '2026-01-01',
+    description: 'Inclusive start, ISO date.',
+  })
+  from: string;
+
+  @ApiProperty({
+    example: '2026-03-31',
+    description: 'Inclusive end, ISO date.',
+  })
+  to: string;
+
+  @ApiProperty({
+    example: '2026 Q1',
+    description: 'How the period is written.',
+  })
+  label: string;
+}
+
+/** Every figure the report states, for one scope. */
+export class KpiTotalsModel {
+  @ApiProperty({ example: 84, description: 'Tracts shared in the period.' })
+  tractsShared: number;
+
+  @ApiProperty({ example: 31, description: 'Opens of those shares.' })
+  tractsOpened: number;
+
+  @ApiProperty({ example: 52, description: 'Converts decided in the period.' })
+  decisions: number;
+
+  @ApiProperty({
+    example: 68,
+    description: 'Share contacted within 24h — see KPI_DEFINITIONS.md.',
+  })
+  contactedWithin24hPct: number;
+
+  @ApiProperty({
+    example: 71,
+    description: 'Follow-ups due in the period, done.',
+  })
+  followupCompletionPct: number;
+
+  @ApiProperty({
+    example: 22,
+    description: 'Baptised within 6 months of deciding.',
+  })
+  baptisedWithin6MonthsPct: number;
+
+  @ApiProperty({
+    example: 9,
+    description: 'Planted within 6 months of deciding.',
+  })
+  plantedWithin6MonthsPct: number;
+
+  @ApiProperty({
+    example: 4,
+    description: 'Active, uncontacted for over a week.',
+  })
+  neglectedConverts: number;
+
+  @ApiProperty({
+    example: 12,
+    description: 'Users who shared or completed work.',
+  })
+  activeSoulWinners: number;
+
+  @ApiProperty({
+    example: 7,
+    description: 'Parishes that registered somebody.',
+  })
+  parishesOnboarded: number;
+
+  @ApiProperty({
+    example: 64,
+    description: 'Active parishes, the denominator.',
+  })
+  parishesTotal: number;
+
+  @ApiProperty({ example: 252, description: 'Rolled up from unit_stats.' })
+  totalConverts: number;
+
+  @ApiProperty({ example: 252, description: 'Rolled up from unit_stats.' })
+  totalMembers: number;
+}
+
+/** A target, and whether it was met. `null` where the brief sets none. */
+export class KpiTargetModel {
+  @ApiProperty({
+    example: 60,
+    nullable: true,
+    description: 'The target, or null when the brief sets none.',
+  })
+  target: number | null;
+
+  @ApiProperty({
+    example: true,
+    nullable: true,
+    description: 'Whether it was met, or null with no target.',
+  })
+  met: boolean | null;
+
+  @ApiProperty({
+    example: 'Master spec, Module C: 60% or more of follow-ups due are done.',
+    description: 'Why this target, or what the figure means without one.',
+  })
+  basis: string;
+}
+
+/**
+ * The target verdicts, one per judged figure.
+ *
+ * These four are the figures the report judges (three with no target, stated as
+ * such rather than omitted). The service builds them from a single `TARGETS`
+ * table; this class is the documented shape, not the source of truth.
+ */
+export class KpiTargetsModel {
+  @ApiProperty({ type: KpiTargetModel })
+  followupCompletionPct: KpiTargetModel;
+
+  @ApiProperty({ type: KpiTargetModel })
+  contactedWithin24hPct: KpiTargetModel;
+
+  @ApiProperty({ type: KpiTargetModel })
+  baptisedWithin6MonthsPct: KpiTargetModel;
+
+  @ApiProperty({ type: KpiTargetModel })
+  plantedWithin6MonthsPct: KpiTargetModel;
+}
+
+/** One region's figures, under its country. */
+export class RegionKpiModel extends KpiTotalsModel {
+  @ApiProperty({ example: '…' })
+  regionId: string;
+
+  @ApiProperty({ example: 'Lagos Region' })
+  regionName: string;
+
+  @ApiProperty({ example: 2, description: 'Provinces beneath the region.' })
+  provinces: number;
+}
+
+/** One country's figures, with its regions nested. */
+export class CountryKpiModel extends KpiTotalsModel {
+  @ApiProperty({ example: '…' })
+  countryId: string;
+
+  @ApiProperty({ example: 'Nigeria' })
+  countryName: string;
+
+  @ApiProperty({ type: [RegionKpiModel] })
+  regions: RegionKpiModel[];
+}
+
+/** The whole report: totals, the roll-up, and the target verdicts. */
+export class KpiReportModel {
+  @ApiProperty({ type: KpiPeriodModel })
+  period: KpiPeriodModel;
+
+  @ApiProperty({ example: 'global', enum: ['global', 'country'] })
+  scope: 'global' | 'country';
+
+  @ApiProperty({ example: null, nullable: true })
+  countryId: string | null;
+
+  @ApiProperty({ example: null, nullable: true })
+  countryName: string | null;
+
+  @ApiProperty({ type: KpiTotalsModel })
+  totals: KpiTotalsModel;
+
+  @ApiProperty({ type: [CountryKpiModel] })
+  countries: CountryKpiModel[];
+
+  @ApiProperty({ type: KpiTargetsModel })
+  targets: KpiTargetsModel;
+
+  @ApiProperty({ example: '2026-12-09T10:00:00.000Z' })
+  generatedAt: string;
+}

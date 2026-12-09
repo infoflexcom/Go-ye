@@ -132,6 +132,18 @@ jobs:
           mkdir -p coverage
           npm run test:cov -- --ci --json --outputFile=coverage/test-report.json
 
+      - name: KPI statements against the seeded fixture
+        # Phase 8.1. The probe runs the statements out of kpis.service.ts itself,
+        # so there is one copy of each, against a fixture whose every figure is
+        # derived by hand in test/kpi-probe/seed.sql. It runs before the upload so
+        # a wrong KPI figure fails the job rather than only annotating it.
+        #
+        # This is the only place the KPI SQL meets PostgreSQL's real `ltree`,
+        # which the sandbox that wrote it did not have.
+        env:
+          DATABASE_URL: postgresql://postgres:postgres@localhost:5432/goye
+        run: python3 test/kpi-probe/run.py
+
       - name: Upload coverage
         if: always()
         uses: actions/upload-artifact@v4

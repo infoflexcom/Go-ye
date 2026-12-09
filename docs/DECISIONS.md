@@ -948,3 +948,81 @@ Three related gate defects were found in the same pass and fixed:
   an error message — which is every ordinary `expect` failure — and appended it at
   the end of a string GitHub then truncated. The one fact that identified the tour
   bug (`LANDED ON: /dashboard`) was being thrown away by the tool built to report it.
+
+## D-30 — The report reads `unit_stats` for totals, and counts the period's own facts live
+
+Totals (converts, members) for a country or region come from the `unit_stats`
+roll-up the dashboard already reads (D-24's cache), rather than being summed from
+`converts` and `members` for this report.
+
+**Why:** the report and the per-unit dashboard then agree by construction rather
+than by coincidence. Summing live here would make a stale cache row show two
+different numbers in two places on the same day, and the disagreement would be
+found by a Directorate member rather than by a test.
+
+**The cost:** a stale cache row is stale in both places. That is the existing
+cache's problem (bounded to one hour, verified by `GET /stats/unit/:id/verify`
+and the hierarchy suite), not a new one introduced here.
+
+Everything that is *about the period* — decisions, tracts, follow-up completion,
+24-hour contact, six-month stages — is counted live from its own table, because
+it is not a property of a unit and the cache does not hold it.
+
+## D-31 — "Within 24 hours" means the decision day or the day after
+
+The 24-hour contact rule is measured over the decision day plus the following
+day, not over a strict 24-hour interval from the moment of decision.
+
+**Why:** `converts.decision_date` is a `date`, with no time. A strict 24-hour
+window from midnight therefore silently means "the same calendar day", which calls
+someone contacted at nine the next morning uncontacted. On the probe fixture the
+strict rule reports 15% and this rule reports 38% — three people out of thirteen
+misclassified.
+
+**The cost:** someone contacted 30 hours later is counted as within 24. Given the
+data held, that error is smaller and more honest than the alternative, and the
+definition is stated in the report's own documentation (`docs/KPI_DEFINITIONS.md`)
+so a reader is never guessing which rule was applied.
+
+## D-32 — Six-month stage rates are not bounded by the reporting period
+
+The "baptised within 6 months" and "planted within 6 months" rates take their
+denominator from the period's converts, but look for the stage change for six
+months afterwards, even when that lands in a later quarter.
+
+**Why:** a decision on 28 March has until 28 September. Bounding the stage change
+to the quarter would report 0% for every such convert by construction. The probe
+caught exactly this: the first implementation reported 0 where the true figure
+was 15%.
+
+**The cost:** a Q1 report printed in April is not final — it can improve as
+September arrives. The report says so by naming its window; a figure that can only
+rise is preferable to one that is structurally wrong at the end of every quarter.
+
+## D-33 — Only the brief's own target is judged
+
+Follow-up completion carries the 60% target and a `met` verdict. Every other
+figure carries `target: null, met: null` plus a sentence explaining what it
+measures.
+
+**Why:** a target nobody set is a judgement, not a measurement. Printing
+"baptised within 6 months — 22% (target 30%)" beside a brief that never mentions
+30% makes the report about the person who chose the number. The Directorate can
+add targets in one place when it wants them.
+
+## D-34 — The KPI SQL is verified against a real PostgreSQL by a probe, in CI
+
+`apps/api/test/kpi-probe/` extracts the three statements from `kpis.service.ts`
+and runs them against a fixture whose every expected figure is derived by hand in
+a comment. It runs in the API workflow against CI's Postgres 16.
+
+**Why a probe rather than only unit tests:** the service spec proves the
+*decisions* (period parsing, verdicts, roll-up assembly) but cannot prove the SQL,
+and the SQL is where this task's real bugs were — a midnight-bounded interval, a
+period-bounded stage lookup, and a parish count that answered a different
+question. All three passed a hand review and failed the database.
+
+**Why the fixture is a separate schema with an `ltree` shim:** the sandbox that
+wrote this phase has PostgreSQL but no `ltree` contrib extension, so the probe
+stands `text` plus a `<@` operator in for it. CI's image has real `ltree`, so the
+same statements also run against the production semantics there.

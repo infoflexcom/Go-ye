@@ -669,3 +669,92 @@ tenant landed, plus the three that pin down that error message.
 that commit: API, OpenAPI + Dart client, Flutter, Android, Windows, Docker, Infra.
 Android failed once on `ca46a26` with a Maven Central `429` and passed unchanged on a
 re-run; that is written down in the exit document rather than quietly re-run.
+
+---
+
+## Phase 8 — Monitoring, Evaluation & Continuous Improvement (in progress)
+
+### 8.1 — KPI dashboard and quarterly/annual reports
+
+**Status: built, not yet signed off.** The report exists, its figures are
+documented, and its SQL is verified against a real PostgreSQL by a probe. What is
+*not* delivered is stated at the end of this section.
+
+**What it does.** `GET /kpis/report` (Admin-only, which is how the Directorate
+reaches it) returns one report for a period — `?quarter=2026-Q1`, `?year=2026`, or
+`?from=&to=` — globally or narrowed with `?countryId=`. It carries the figures the
+brief names: tracts shared *and opened*, decisions recorded, % contacted within
+24 hours, follow-up completion against its 60% target, % baptised and % planted
+within six months, neglected converts, active soul-winners, parishes onboarded
+against parishes total, and total converts and members **per country and per
+region**. `GET /kpis/report/export?format=csv|xlsx` returns the same numbers as a
+file.
+
+Periods are refused rather than guessed: a missing parameter, an unparseable
+quarter or a window that runs backwards is a `400`. A report that silently
+defaults to "this quarter" looks right while being about the wrong months.
+
+**Definitions.** `docs/KPI_DEFINITIONS.md` defines every figure, names its table
+and its denominator, and gives the reasoning where the obvious definition is the
+wrong one. The one target the brief states (60% follow-up completion) is judged
+`met`/`not met` in the response; the other figures carry no target, because a
+target nobody set would make the report about its author (D-33).
+
+**Verification — three real bugs found by running the SQL, not by reading it.**
+
+The service spec passes 16 tests with no database, but the SQL is where this
+task's mistakes were. `apps/api/test/kpi-probe/` extracts the three statements
+from `kpis.service.ts` (so there is one copy of each) and runs them against a
+fixture whose every expected figure is derived by hand in `seed.sql`'s comments.
+It found:
+
+1. **The 24-hour window was midnight-bounded.** `decision_date + interval '24
+   hours'` is midnight *of the decision day*, so a call at noon the next day was
+   outside a window it belonged in. The first fixture run reported 2 of 13
+   contacted where the hand count said 5.
+2. **Six-month stage rates were bounded by the reporting period.** A convert who
+   decided in February and was baptised in April counted in neither — the report
+   said 0% where the figure was 15%. Six months from 28 March ends in September,
+   so restricting the stage change to the quarter undercounts every late-quarter
+   convert by construction (D-32).
+3. **"Parishes onboarded" answered a different question.** It counted the parish a
+   convert was *assigned to*, not the parish that registered them, so an area
+   leader's registration read as a parish using the app (A-28).
+
+After the fixes every figure on the fixture matches its hand-derived value, and
+deliberately breaking the SQL (`count(*) + 1`) makes the probe fail — so it is
+catching regressions rather than agreeing with whatever it is given.
+
+**The probe runs in CI** (`.github/workflows/api.yml`) against Postgres 16 with
+the real `ltree` extension. Locally it runs in a separate schema with `text` and
+one `<@` operator standing in for `ltree`, because this sandbox's PostgreSQL has
+no contrib extensions — that substitution is stated in the probe's own comments
+and in `docs/KPI_DEFINITIONS.md` rather than hidden.
+
+**What was run on this tree.**
+
+| Check | Result |
+|---|---|
+| `tsc --noEmit` | clean |
+| `eslint src/kpis src/common/api-models.ts src/app.module.ts` | clean |
+| `npx jest` (whole API suite) | **195 passed, 14 suites** (179 at the end of Phase 7, +16 for the KPI service) |
+| `test/kpi-probe/run.py` against PostgreSQL 16.2 | every figure matches the fixture |
+
+**Known limitations, stated rather than implied.**
+
+- **No PDF export.** The brief says "PDF/Excel"; Excel is delivered as CSV and as
+  SpreadsheetML `.xls`, matching the existing dashboard export (D-20). A PDF
+  library cannot be fetched in this build environment — the same limit that
+  shaped D-16 — so PDF is not delivered and is recorded as A-29 rather than
+  described as done.
+- **The 24-hour figure is approximate** because decisions are stored as a date
+  with no time (A-27, D-31). The rule used is documented, and the stricter rule
+  was measured against it (15% versus 38% on the fixture) rather than chosen by
+  assertion.
+- **Totals are read from the `unit_stats` cache**, so the report and the dashboard
+  agree by construction but share the cache's staleness, bounded to one hour
+  (D-30).
+- **No screen yet.** The endpoint and the exports exist; the Admin/Directorate UI
+  that calls them is 8.1's remaining work, and until it exists this task is not
+  complete. No screenshot of a KPI screen is claimed in this repository, because
+  there is no such screen to photograph.
