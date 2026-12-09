@@ -1647,6 +1647,53 @@
         ]
       }
     },
+    "/kpis/report": {
+      "get": {
+        "operationId": "KpisController_report",
+        "summary": "Quarterly or annual KPI report: totals, per country, and per region, with the 60% follow-up target stated and judged",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/KpiReportModel"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "kpis"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/kpis/report/export": {
+      "get": {
+        "operationId": "KpisController_export",
+        "summary": "The same report as CSV or an Excel-compatible spreadsheet",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "kpis"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
     "/admin/countries": {
       "get": {
         "operationId": "AdminController_countries",
@@ -4415,6 +4462,421 @@
         },
         "required": [
           "live"
+        ]
+      },
+      "KpiPeriodModel": {
+        "type": "object",
+        "properties": {
+          "from": {
+            "type": "string",
+            "example": "2026-01-01",
+            "description": "Inclusive start, ISO date."
+          },
+          "to": {
+            "type": "string",
+            "example": "2026-03-31",
+            "description": "Inclusive end, ISO date."
+          },
+          "label": {
+            "type": "string",
+            "example": "2026 Q1",
+            "description": "How the period is written."
+          }
+        },
+        "required": [
+          "from",
+          "to",
+          "label"
+        ]
+      },
+      "KpiTotalsModel": {
+        "type": "object",
+        "properties": {
+          "tractsShared": {
+            "type": "number",
+            "example": 84,
+            "description": "Tracts shared in the period."
+          },
+          "tractsOpened": {
+            "type": "number",
+            "example": 31,
+            "description": "Opens of those shares."
+          },
+          "decisions": {
+            "type": "number",
+            "example": 52,
+            "description": "Converts decided in the period."
+          },
+          "contactedWithin24hPct": {
+            "type": "number",
+            "example": 68,
+            "description": "Share contacted within 24h — see KPI_DEFINITIONS.md."
+          },
+          "followupCompletionPct": {
+            "type": "number",
+            "example": 71,
+            "description": "Follow-ups due in the period, done."
+          },
+          "baptisedWithin6MonthsPct": {
+            "type": "number",
+            "example": 22,
+            "description": "Baptised within 6 months of deciding."
+          },
+          "plantedWithin6MonthsPct": {
+            "type": "number",
+            "example": 9,
+            "description": "Planted within 6 months of deciding."
+          },
+          "neglectedConverts": {
+            "type": "number",
+            "example": 4,
+            "description": "Active, uncontacted for over a week."
+          },
+          "activeSoulWinners": {
+            "type": "number",
+            "example": 12,
+            "description": "Users who shared or completed work."
+          },
+          "parishesOnboarded": {
+            "type": "number",
+            "example": 7,
+            "description": "Parishes that registered somebody."
+          },
+          "parishesTotal": {
+            "type": "number",
+            "example": 64,
+            "description": "Active parishes, the denominator."
+          },
+          "totalConverts": {
+            "type": "number",
+            "example": 252,
+            "description": "Rolled up from unit_stats."
+          },
+          "totalMembers": {
+            "type": "number",
+            "example": 252,
+            "description": "Rolled up from unit_stats."
+          }
+        },
+        "required": [
+          "tractsShared",
+          "tractsOpened",
+          "decisions",
+          "contactedWithin24hPct",
+          "followupCompletionPct",
+          "baptisedWithin6MonthsPct",
+          "plantedWithin6MonthsPct",
+          "neglectedConverts",
+          "activeSoulWinners",
+          "parishesOnboarded",
+          "parishesTotal",
+          "totalConverts",
+          "totalMembers"
+        ]
+      },
+      "RegionKpiModel": {
+        "type": "object",
+        "properties": {
+          "tractsShared": {
+            "type": "number",
+            "example": 84,
+            "description": "Tracts shared in the period."
+          },
+          "tractsOpened": {
+            "type": "number",
+            "example": 31,
+            "description": "Opens of those shares."
+          },
+          "decisions": {
+            "type": "number",
+            "example": 52,
+            "description": "Converts decided in the period."
+          },
+          "contactedWithin24hPct": {
+            "type": "number",
+            "example": 68,
+            "description": "Share contacted within 24h — see KPI_DEFINITIONS.md."
+          },
+          "followupCompletionPct": {
+            "type": "number",
+            "example": 71,
+            "description": "Follow-ups due in the period, done."
+          },
+          "baptisedWithin6MonthsPct": {
+            "type": "number",
+            "example": 22,
+            "description": "Baptised within 6 months of deciding."
+          },
+          "plantedWithin6MonthsPct": {
+            "type": "number",
+            "example": 9,
+            "description": "Planted within 6 months of deciding."
+          },
+          "neglectedConverts": {
+            "type": "number",
+            "example": 4,
+            "description": "Active, uncontacted for over a week."
+          },
+          "activeSoulWinners": {
+            "type": "number",
+            "example": 12,
+            "description": "Users who shared or completed work."
+          },
+          "parishesOnboarded": {
+            "type": "number",
+            "example": 7,
+            "description": "Parishes that registered somebody."
+          },
+          "parishesTotal": {
+            "type": "number",
+            "example": 64,
+            "description": "Active parishes, the denominator."
+          },
+          "totalConverts": {
+            "type": "number",
+            "example": 252,
+            "description": "Rolled up from unit_stats."
+          },
+          "totalMembers": {
+            "type": "number",
+            "example": 252,
+            "description": "Rolled up from unit_stats."
+          },
+          "regionId": {
+            "type": "string",
+            "example": "…"
+          },
+          "regionName": {
+            "type": "string",
+            "example": "Lagos Region"
+          },
+          "provinces": {
+            "type": "number",
+            "example": 2,
+            "description": "Provinces beneath the region."
+          }
+        },
+        "required": [
+          "tractsShared",
+          "tractsOpened",
+          "decisions",
+          "contactedWithin24hPct",
+          "followupCompletionPct",
+          "baptisedWithin6MonthsPct",
+          "plantedWithin6MonthsPct",
+          "neglectedConverts",
+          "activeSoulWinners",
+          "parishesOnboarded",
+          "parishesTotal",
+          "totalConverts",
+          "totalMembers",
+          "regionId",
+          "regionName",
+          "provinces"
+        ]
+      },
+      "CountryKpiModel": {
+        "type": "object",
+        "properties": {
+          "tractsShared": {
+            "type": "number",
+            "example": 84,
+            "description": "Tracts shared in the period."
+          },
+          "tractsOpened": {
+            "type": "number",
+            "example": 31,
+            "description": "Opens of those shares."
+          },
+          "decisions": {
+            "type": "number",
+            "example": 52,
+            "description": "Converts decided in the period."
+          },
+          "contactedWithin24hPct": {
+            "type": "number",
+            "example": 68,
+            "description": "Share contacted within 24h — see KPI_DEFINITIONS.md."
+          },
+          "followupCompletionPct": {
+            "type": "number",
+            "example": 71,
+            "description": "Follow-ups due in the period, done."
+          },
+          "baptisedWithin6MonthsPct": {
+            "type": "number",
+            "example": 22,
+            "description": "Baptised within 6 months of deciding."
+          },
+          "plantedWithin6MonthsPct": {
+            "type": "number",
+            "example": 9,
+            "description": "Planted within 6 months of deciding."
+          },
+          "neglectedConverts": {
+            "type": "number",
+            "example": 4,
+            "description": "Active, uncontacted for over a week."
+          },
+          "activeSoulWinners": {
+            "type": "number",
+            "example": 12,
+            "description": "Users who shared or completed work."
+          },
+          "parishesOnboarded": {
+            "type": "number",
+            "example": 7,
+            "description": "Parishes that registered somebody."
+          },
+          "parishesTotal": {
+            "type": "number",
+            "example": 64,
+            "description": "Active parishes, the denominator."
+          },
+          "totalConverts": {
+            "type": "number",
+            "example": 252,
+            "description": "Rolled up from unit_stats."
+          },
+          "totalMembers": {
+            "type": "number",
+            "example": 252,
+            "description": "Rolled up from unit_stats."
+          },
+          "countryId": {
+            "type": "string",
+            "example": "…"
+          },
+          "countryName": {
+            "type": "string",
+            "example": "Nigeria"
+          },
+          "regions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RegionKpiModel"
+            }
+          }
+        },
+        "required": [
+          "tractsShared",
+          "tractsOpened",
+          "decisions",
+          "contactedWithin24hPct",
+          "followupCompletionPct",
+          "baptisedWithin6MonthsPct",
+          "plantedWithin6MonthsPct",
+          "neglectedConverts",
+          "activeSoulWinners",
+          "parishesOnboarded",
+          "parishesTotal",
+          "totalConverts",
+          "totalMembers",
+          "countryId",
+          "countryName",
+          "regions"
+        ]
+      },
+      "KpiTargetModel": {
+        "type": "object",
+        "properties": {
+          "target": {
+            "type": "number",
+            "example": 60,
+            "nullable": true,
+            "description": "The target, or null when the brief sets none."
+          },
+          "met": {
+            "type": "boolean",
+            "example": true,
+            "nullable": true,
+            "description": "Whether it was met, or null with no target."
+          },
+          "basis": {
+            "type": "string",
+            "example": "Master spec, Module C: 60% or more of follow-ups due are done.",
+            "description": "Why this target, or what the figure means without one."
+          }
+        },
+        "required": [
+          "target",
+          "met",
+          "basis"
+        ]
+      },
+      "KpiTargetsModel": {
+        "type": "object",
+        "properties": {
+          "followupCompletionPct": {
+            "$ref": "#/components/schemas/KpiTargetModel"
+          },
+          "contactedWithin24hPct": {
+            "$ref": "#/components/schemas/KpiTargetModel"
+          },
+          "baptisedWithin6MonthsPct": {
+            "$ref": "#/components/schemas/KpiTargetModel"
+          },
+          "plantedWithin6MonthsPct": {
+            "$ref": "#/components/schemas/KpiTargetModel"
+          }
+        },
+        "required": [
+          "followupCompletionPct",
+          "contactedWithin24hPct",
+          "baptisedWithin6MonthsPct",
+          "plantedWithin6MonthsPct"
+        ]
+      },
+      "KpiReportModel": {
+        "type": "object",
+        "properties": {
+          "period": {
+            "$ref": "#/components/schemas/KpiPeriodModel"
+          },
+          "scope": {
+            "type": "string",
+            "example": "global",
+            "enum": [
+              "global",
+              "country"
+            ]
+          },
+          "countryId": {
+            "type": "string",
+            "example": null,
+            "nullable": true
+          },
+          "countryName": {
+            "type": "string",
+            "example": null,
+            "nullable": true
+          },
+          "totals": {
+            "$ref": "#/components/schemas/KpiTotalsModel"
+          },
+          "countries": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CountryKpiModel"
+            }
+          },
+          "targets": {
+            "$ref": "#/components/schemas/KpiTargetsModel"
+          },
+          "generatedAt": {
+            "type": "string",
+            "example": "2026-12-09T10:00:00.000Z"
+          }
+        },
+        "required": [
+          "period",
+          "scope",
+          "countryId",
+          "countryName",
+          "totals",
+          "countries",
+          "targets",
+          "generatedAt"
         ]
       },
       "CountrySummaryModel": {
