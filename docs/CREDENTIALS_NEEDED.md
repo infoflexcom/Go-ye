@@ -96,6 +96,13 @@ via OIDC. Create it once by hand; everything after that is terraform.
 | Item | Kind | Where |
 |---|---|---|
 | `AWS_DEPLOY_ROLE_ARN` | repo secret | GitHub → Actions secrets |
+| `AWS_ACCOUNT_READY` | repo **variable** (not a secret) | GitHub → Actions variables |
+
+`AWS_ACCOUNT_READY=true` is what switches on the `Plan` job in `infra.yml`. Until
+it is set, that job is skipped with a `::notice::` rather than failing on
+"credentials could not be loaded" — there is nothing to plan against, and a red X
+that means "no account" trains people to ignore the workflow. Set it in the same
+breath as the role ARN.
 | `AWS_REGION` | repo secret (e.g. `eu-west-1`) | GitHub → Actions secrets |
 | `DATABASE_ADMIN_URL` | repo **environment** secret (`staging`, `production`) | GitHub → Environments |
 | `SLACK_WEBHOOK_URL` | repo secret (optional) | GitHub → Actions secrets |
