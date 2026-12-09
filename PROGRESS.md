@@ -1144,3 +1144,38 @@ than buried in a phase that "completed".
 from `GET /kpis/report`; "cost per soul followed" is **partial** because the spend and
 the convert count both exist but are not divided. That is recorded as a missing
 division, not missing data.
+
+### 8.7 — Final verification
+
+**Status: complete as a record of what was actually run; the brief's full list cannot be
+executed in this sandbox, and that is stated rather than glossed.** New document:
+`docs/PHASE_8_VERIFICATION.md`.
+
+**Executed here, this session:** 255 API tests in 17 suites; `tsc` clean; `eslint`
+clean; OpenAPI 72 paths / 84 operations / 97 schemas; Dart client regenerated and all
+three structural checkers green; 487 i18n keys × 6 languages; migration `021` against a
+real PostgreSQL 16 with its constraints made to fail on purpose; and a live API serving
+`/metrics` (parsed by a real Prometheus client) and refusing `/operations` with 401.
+
+**Not executable here, and why:** the hierarchy suite and the load test need a fully
+migrated schema, and this PostgreSQL has no `ltree`/`btree_gist` (recorded in 8.2 after
+an attempt); Flutter analysis and the Android/Windows smoke tests need a Dart SDK, an
+emulator and a Windows runner. All of those run in CI and are green — the hierarchy
+suite against a real `postgres:16` service container, covering eleven assertions, the
+last of which is that **dashboards equal SQL ground truth**.
+
+**The cross-client question, answered precisely.** CI builds Android and Windows with
+the shared gate account against a real seeded database, and both assert
+`GOYE_GATE login ok=true status=signedIn unit=<uuid>`; the gate line is printed from
+`lib/main.dart`, which is the same code on both platforms. That proves both clients
+authenticate and resolve the same unit against the same database. It does **not** prove
+every screen renders the same figures — it is a smoke gate, not a visual diff — and the
+verification document says so rather than claiming more.
+
+**iPhone is not verified in any form.** `ios.yml` contains **zero** `GOYE_GATE`
+defines; it compiles and runs unit tests and has never signed in against a backend on a
+device. `docs/PHASE_8_VERIFICATION.md` §5 lists the four steps needed to close it and
+who owns each.
+
+**The load test's only figure remains Phase 5.2's**: 2 s p95 at 100 concurrent users on
+a 2-core sandbox, not 10,000 users (A-25). Re-running it needs a deployed instance.
