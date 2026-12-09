@@ -969,3 +969,9 @@ which already exists and is already public.
 Tests: 254 passing in 17 suites (24 new for feedback). `tsc` and
 `eslint --max-warnings=0` clean; `openapi.json` is 72 paths and 93 schemas;
 `check_dart_client`, `check_i18n` and `check_dart_symbols` all OK.
+
+**CI: all seven push-triggered workflows green on `94c4200`** — API, OpenAPI + Dart
+client, Flutter, Docker, Infra, Windows, Android. The other five
+(`android-emulator`, `android-lowend`, `android-release`, `ios`, `deploy`) do not
+run on a branch push and **did not report for this commit**, so nothing here claims
+they passed; `docs/RELEASES.md` requires them for a release, and no release was cut.
