@@ -118,6 +118,17 @@ class AppShell extends ConsumerWidget {
                   context.go(d.path);
                 },
               ),
+            // Available on every role and every platform, including the ones
+            // whose overflow is empty: help is not a module.
+            ListTile(
+              key: const Key('shell-help'),
+              leading: const Icon(Icons.help_outline, color: GoYeColors.navy),
+              title: Text(strings.get('helpAndSupport')),
+              onTap: () {
+                Navigator.of(sheetContext).pop();
+                context.go(GoYeRoutes.helpPath);
+              },
+            ),
             const SizedBox(height: 8),
           ],
         ),
@@ -246,7 +257,48 @@ class _Sidebar extends ConsumerWidget {
                 },
               ),
             ),
+            // Phase 7.1: always the last thing before the account block, on
+            // both layouts, because "where do I get help" is looked for at the
+            // bottom of a navigation list.
+            _HelpButton(strings: strings),
             _AccountBlock(session: session, strings: strings),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// "Help & Support" in the Windows/tablet sidebar.
+class _HelpButton extends StatelessWidget {
+  const _HelpButton({required this.strings});
+
+  final Strings strings;
+
+  @override
+  Widget build(BuildContext context) {
+    return InkWell(
+      key: const Key('shell-help-sidebar'),
+      onTap: () => context.go(GoYeRoutes.helpPath),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
+        child: Row(
+          children: <Widget>[
+            Icon(
+              Icons.help_outline,
+              size: 20,
+              color: GoYeColors.white.withValues(alpha: 0.78),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Text(
+                strings.get('helpAndSupport'),
+                style: TextStyle(
+                  color: GoYeColors.white.withValues(alpha: 0.82),
+                  fontSize: 14.5,
+                ),
+              ),
+            ),
           ],
         ),
       ),

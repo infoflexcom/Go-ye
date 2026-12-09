@@ -14,6 +14,7 @@ import 'data/local_store.dart';
 import 'data/session.dart';
 import 'data/sync_providers.dart';
 import 'data/updater.dart';
+import 'features/help/tour_seen.dart';
 
 /// Entry point for Android, iOS and Windows — one `main`, one app.
 Future<void> main() async {
@@ -66,6 +67,17 @@ Future<void> main() async {
     // A store that will not open must not cost the user their language choice
     // for the session; English is a working fallback.
     debugPrint('GoYe: language preference unavailable: $e');
+  }
+
+  // Phase 7.1: which tours this device has already shown. Loaded before the
+  // router is built, because the router reads it in `redirect` — a late load
+  // would show the dashboard for one frame and then jump to the tour.
+  try {
+    await container.read(tourSeenProvider.notifier).load();
+  } catch (e) {
+    // Same reasoning as the language preference: a store that will not open
+    // must not stop the app, and showing the tour again is a small cost.
+    debugPrint('GoYe: tour state unavailable: $e');
   }
 
   // A build-time sign-in for the release-gate automation. Empty unless the

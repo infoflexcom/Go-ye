@@ -578,6 +578,14 @@ class Strings {
           GoYeLanguage.fr: 'Annuler',
           GoYeLanguage.pcm: 'Cancel',
         },
+        'back': <GoYeLanguage, String>{
+          GoYeLanguage.en: 'Back',
+          GoYeLanguage.yo: 'Padà',
+          GoYeLanguage.ha: 'Koma',
+          GoYeLanguage.ig: 'Laghachi',
+          GoYeLanguage.fr: 'Retour',
+          GoYeLanguage.pcm: 'Go back',
+        },
         'close': <GoYeLanguage, String>{
           GoYeLanguage.en: 'Close',
           GoYeLanguage.yo: 'Pa',
@@ -3290,6 +3298,732 @@ class Strings {
           GoYeLanguage.fr: 'Saisissez votre numéro de téléphone.',
           GoYeLanguage.pcm: 'Put your phone number.',
         },
+
+        // ------------------------------------------------- Phase 7: training
+        'helpAndSupport': <GoYeLanguage, String>{
+          GoYeLanguage.en: 'Help & Support',
+          GoYeLanguage.yo: 'Ìrànwọ́ àti Àtìlẹ́yìn',
+          GoYeLanguage.ha: 'Taimako da Goyon Baya',
+          GoYeLanguage.ig: 'Enyemaka na Nkwado',
+          GoYeLanguage.fr: 'Aide et assistance',
+          GoYeLanguage.pcm: 'Help and Support',
+        },
+        'helpIntro': <GoYeLanguage, String>{
+          GoYeLanguage.en:
+              'Most problems are answered below. If yours is not, message the '
+              'helpdesk on WhatsApp — a person reads it during working hours.',
+          GoYeLanguage.yo:
+              'Ọ̀pọ̀ ìṣòro ni a ti dáhùn nísàlẹ̀. Bí tìrẹ kò bá sí, fi ẹ̀rọ '
+              'ìránnilétí ránṣẹ́ sí WhatsApp — ènìyàn ń kà á ní àkókò iṣẹ́.',
+          GoYeLanguage.ha:
+              'Yawancin matsaloli an amsa su a ƙasa. Idan naka ba ya nan, aika '
+              'saƙo zuwa WhatsApp — mutum yana karanta shi a lokacin aiki.',
+          GoYeLanguage.ig:
+              'A zara ọtụtụ nsogbu n\'okpuru. Ọ bụrụ na nke gị adịghị, zipu '
+              'ozi na WhatsApp — mmadụ na-agụ ya n\'oge ọrụ.',
+          GoYeLanguage.fr:
+              'La plupart des problèmes sont traités ci-dessous. Sinon, '
+              'écrivez au support sur WhatsApp : une personne le lit pendant '
+              'les heures de travail.',
+          GoYeLanguage.pcm:
+              'Most problem dey answered under here. If your own no dey, send '
+              'message on WhatsApp — person dey read am for work hours.',
+        },
+        'helpWhatsAppButton': <GoYeLanguage, String>{
+          GoYeLanguage.en: 'Message the helpdesk on WhatsApp',
+          GoYeLanguage.yo: 'Fi ẹ̀rọ ìránnilétí ránṣẹ́ sí WhatsApp',
+          GoYeLanguage.ha: 'Aika saƙo ga masu taimako a WhatsApp',
+          GoYeLanguage.ig: 'Zipu ozi na WhatsApp',
+          GoYeLanguage.fr: 'Écrire au support sur WhatsApp',
+          GoYeLanguage.pcm: 'Message the helpdesk on WhatsApp',
+        },
+        'helpWhatsAppWhy': <GoYeLanguage, String>{
+          GoYeLanguage.en:
+              'Answers Monday to Friday, 9am to 5pm. Outside those hours you '
+              'will get a reply the next working day.',
+          GoYeLanguage.yo:
+              'Ìdáhùn lọ́jọ́ Ajé sí Ẹtì, 9am sí 5pm. Ní àkókò mìíràn, ìdáhùn '
+              'yóò dé lọ́jọ́ iṣẹ́ tó kàn.',
+          GoYeLanguage.ha:
+              'Amsa Litinin zuwa Juma\'a, 9am zuwa 5pm. Wajen haka, za ka samu '
+              'amsa ranar aiki ta gaba.',
+          GoYeLanguage.ig:
+              'A na-aza Mọnde ruo Fraịde, 9am ruo 5pm. N\'èzighị otú ahụ, ị '
+              'ga-enweta azịza n\'ụbọchị ọrụ na-esote.',
+          GoYeLanguage.fr:
+              'Réponse du lundi au vendredi, de 9h à 17h. En dehors de ces '
+              'heures, vous aurez une réponse le jour ouvré suivant.',
+          GoYeLanguage.pcm:
+              'Answer Monday to Friday, 9am to 5pm. Outside that time, reply '
+              'go come next working day.',
+        },
+        'helpNoHelpdesk': <GoYeLanguage, String>{
+          GoYeLanguage.en:
+              'This build has no helpdesk number. Ask your parish office who '
+              'to contact.',
+          GoYeLanguage.yo:
+              'Ẹ̀dá yìí kò ní nọ́mbà ìrànwọ́. Béèrè lọ́wọ́ ọ́fíìsì ìjọ rẹ.',
+          GoYeLanguage.ha:
+              'Wannan sigar ba ta da lambar taimako. Tambayi ofishin Ikilisiya.',
+          GoYeLanguage.ig:
+              'Mbipụta a enweghị nọmba enyemaka. Jụọ ụlọ ọrụ ụka gị.',
+          GoYeLanguage.fr:
+              'Cette version n\'a pas de numéro de support. Demandez au bureau '
+              'de votre paroisse.',
+          GoYeLanguage.pcm:
+              'This build no get helpdesk number. Ask your parish office who '
+              'you go call.',
+        },
+        'helpCallButton': <GoYeLanguage, String>{
+          GoYeLanguage.en: 'Call {number}',
+          GoYeLanguage.yo: 'Pe {number}',
+          GoYeLanguage.ha: 'Kira {number}',
+          GoYeLanguage.ig: 'Kpọọ {number}',
+          GoYeLanguage.fr: 'Appeler le {number}',
+          GoYeLanguage.pcm: 'Call {number}',
+        },
+        'helpCopiedNumber': <GoYeLanguage, String>{
+          GoYeLanguage.en: 'Could not open the app. The number was copied:',
+          GoYeLanguage.yo: 'Kò lè ṣí app náà. A ti dà nọ́mbà náà:',
+          GoYeLanguage.ha: 'An kasa buɗe manhajar. An kwafi lambar:',
+          GoYeLanguage.ig: 'Enweghị ike imepe ngwa. E depụtaghachiri nọmba:',
+          GoYeLanguage.fr:
+              'Impossible d'ouvrir l'application. Le numéro a été copié :',
+          GoYeLanguage.pcm: 'App no open. Dem copy the number:',
+        },
+        'helpCommonProblems': <GoYeLanguage, String>{
+          GoYeLanguage.en: 'Common problems',
+          GoYeLanguage.yo: 'Àwọn ìṣòro tí ó wọ́pọ̀',
+          GoYeLanguage.ha: 'Matsalolin da suka zama ruwan dare',
+          GoYeLanguage.ig: 'Nsogbu ndị a na-ahụkarị',
+          GoYeLanguage.fr: 'Problèmes courants',
+          GoYeLanguage.pcm: 'Common problems',
+        },
+        'helpRetakeTour': <GoYeLanguage, String>{
+          GoYeLanguage.en: 'Show me the tour again',
+          GoYeLanguage.yo: 'Fi ìrìnàjò náà hàn mí lẹ́ẹ̀kan sí i',
+          GoYeLanguage.ha: 'Nuna mini ziyarar koyarwar kuma',
+          GoYeLanguage.ig: 'Gosi m njegharị mmụta ahụ ọzọ',
+          GoYeLanguage.fr: 'Revoir la visite guidée',
+          GoYeLanguage.pcm: 'Show me the tour again',
+        },
+        'helpCannotSignInTitle': <GoYeLanguage, String>{
+          GoYeLanguage.en: 'I cannot sign in',
+          GoYeLanguage.yo: 'N kò lè wọlé',
+          GoYeLanguage.ha: 'Ba na iya shiga',
+          GoYeLanguage.ig: 'Enweghị m ike ịbanye',
+          GoYeLanguage.fr: 'Je ne peux pas me connecter',
+          GoYeLanguage.pcm: 'I no fit sign in',
+        },
+        'helpCannotSignInBody': <GoYeLanguage, String>{
+          GoYeLanguage.en:
+              'Check the number is the one your parish office registered, with '
+              'the +234 or 0 at the front. If the code never arrives, wait a '
+              'minute and tap Send code again — asking five times in a row '
+              'makes the system slow you down. Still nothing? Your parish '
+              'office can see whether your number is registered.',
+          GoYeLanguage.yo:
+              'Ṣàyẹ̀wò pé nọ́mbà náà ni ọ́fíìsì ìjọ rẹ forúkọ sílẹ̀, pẹ̀lú +234 '
+              'tàbí 0 ní ìbẹ̀rẹ̀. Tí kóòdù kò bá dé, dúró ìṣẹ́jú kan kí o sì '
+              'tẹ Send code. Béèrè lẹ́ẹ̀kan púpọ̀ á mú kí ètò náà lọ jẹ́jẹ́.',
+          GoYeLanguage.ha:
+              'Tabbatar lambar ita ce da ofishin Ikilisiya ya yi rajista, da '
+              '+234 ko 0 a farko. Idan lambar ba ta zuwa, jira minti ɗaya ka '
+              'sake danna Send code. Neman sau da yawa yana jinkirta ka.',
+          GoYeLanguage.ig:
+              'Lelee na nọmba ahụ bụ nke ụlọ ọrụ ụka gị debanyere aha, ya na '
+              '+234 ma ọ bụ 0 na mbido. Ọ bụrụ na koodu abịaghị, chere otu '
+              'nkeji ma pịa Send code ọzọ.',
+          GoYeLanguage.fr:
+              'Vérifiez que le numéro est celui enregistré par votre paroisse, '
+              'avec +234 ou 0 devant. Si le code n\'arrive pas, attendez une '
+              'minute et appuyez de nouveau sur Envoyer le code.',
+          GoYeLanguage.pcm:
+              'Check say na the number your parish office register, with +234 '
+              'or 0 for front. If code no come, wait one minute then tap Send '
+              'code again. Ask plenty times go make system slow you down.',
+        },
+        'helpNoNetworkTitle': <GoYeLanguage, String>{
+          GoYeLanguage.en: 'My phone has no network',
+          GoYeLanguage.yo: 'Fọ́nù mi kò ní nẹ́tíwọ́kì',
+          GoYeLanguage.ha: 'Wayata ba ta da cibiyar sadarwa',
+          GoYeLanguage.ig: 'Ekwentị m enweghị netwọkụ',
+          GoYeLanguage.fr: 'Mon téléphone n\'a pas de réseau',
+          GoYeLanguage.pcm: 'My phone no get network',
+        },
+        'helpNoNetworkBody': <GoYeLanguage, String>{
+          GoYeLanguage.en:
+              'Keep working. A convert you add is saved on the phone and sent '
+              'by itself when the network comes back — you do not have to add '
+              'it again. The badge at the top tells you how many are waiting.',
+          GoYeLanguage.yo:
+              'Tẹ̀síwájú ṣiṣẹ́. Ẹni tí o yí padà ni a fi pamọ́ sínú fọ́nù, yóò '
+              'sì ránṣẹ́ fúnra rẹ̀ nígbà tí nẹ́tíwọ́kì bá padà. Àmì ní '
+              'òkè náà sọ iye tí ń dúró.',
+          GoYeLanguage.ha:
+              'Ci gaba da aiki. Wanda ka ƙara ana ajiye shi a waya kuma zai '
+              'aika da kansa idan cibiyar sadarwa ta dawo. Alamar a sama tana '
+              'nuna nawa ne ke jira.',
+          GoYeLanguage.ig:
+              'Nọgidenụ na-arụ ọrụ. Onye ọhụrụ ị gbakwụnyere na-echekwa na '
+              'ekwentị ma ga-eziga onwe ya mgbe netwọkụ lọtara.',
+          GoYeLanguage.fr:
+              'Continuez à travailler. Un converti ajouté est enregistré sur le '
+              'téléphone et envoyé tout seul au retour du réseau. Le badge en '
+              'haut indique combien attendent.',
+          GoYeLanguage.pcm:
+              'Keep working. Convert you add dey save for phone, e go send '
+              'itself when network come back. The badge on top tell you how '
+              'many dey wait.',
+        },
+        'helpDuplicateTitle': <GoYeLanguage, String>{
+          GoYeLanguage.en: 'I added the same convert twice',
+          GoYeLanguage.yo: 'Mo ṣàfikún ẹni kan lẹ́ẹ̀mejì',
+          GoYeLanguage.ha: 'Na ƙara mutum ɗaya sau biyu',
+          GoYeLanguage.ig: 'Agbakwunyere otu onye ugboro abụọ',
+          GoYeLanguage.fr: 'J\'ai ajouté le même converti deux fois',
+          GoYeLanguage.pcm: 'I add the same convert two times',
+        },
+        'helpDuplicateBody': <GoYeLanguage, String>{
+          GoYeLanguage.en:
+              'A warning about a duplicate phone number does not stop you '
+              'saving — sometimes a family really does share one number. If you '
+              'made a second record by mistake, open it and delete it: only the '
+              'person who entered it, or their parish pastor, can.',
+          GoYeLanguage.yo:
+              'Ìkìlọ̀ nípa nọ́mbà tí ó ti wà kò dá ẹ́ dúró. Bí o bá ṣe àṣìṣe '
+              'ṣàfikún, ṣí i kí o sì pa á rẹ́: ẹni tó kọ ọ́ tàbí pásítọ̀ '
+              'ìjọ rẹ̀ nìkan lè ṣe bẹ́ẹ̀.',
+          GoYeLanguage.ha:
+              'Gargadin lambar da ta riga ta wanzu ba ya hana ka adanawa. Idan '
+              'ka yi kuskure ka ƙara na biyu, buɗe shi ka goge: wanda ya rubuta '
+              'shi ko fasto ne kawai zai iya.',
+          GoYeLanguage.ig:
+              'Ịdọ aka ná ntị banyere nọmba ekwentị enwere adịghị egbochi gị '
+              'ichekwa. Ọ bụrụ na i mehiere tinye nke abụọ, mepee ya ma hichapụ: '
+              'naanị onye dere ya ma ọ bụ pastọ parish gị nwere ike.',
+          GoYeLanguage.fr:
+              'Un avertissement de doublon ne vous empêche pas d\'enregistrer : '
+              'une famille partage parfois un seul numéro. En cas d\'erreur, '
+              'ouvrez la fiche et supprimez-la : seul son auteur ou le pasteur '
+              'de la paroisse peut le faire.',
+          GoYeLanguage.pcm:
+              'Warning about duplicate number no stop you from saving — '
+              'sometimes one family dey share one number. If na mistake, open '
+              'am and delete am. Na only the person wey enter am or their '
+              'parish pastor fit delete am.',
+        },
+        'helpWrongUnitTitle': <GoYeLanguage, String>{
+          GoYeLanguage.en: 'My converts went to the wrong parish',
+          GoYeLanguage.yo: 'Àwọn ẹni mi lọ sí ìjọ tí kò tọ́',
+          GoYeLanguage.ha: 'Wanda na ƙara sun shiga Ikilisiya marar kyau',
+          GoYeLanguage.ig: 'Ndị m gbakwụnyere gara parish na-ezighi ezi',
+          GoYeLanguage.fr: 'Mes convertis sont allés à la mauvaise paroisse',
+          GoYeLanguage.pcm: 'My converts go wrong parish',
+        },
+        'helpWrongUnitBody': <GoYeLanguage, String>{
+          GoYeLanguage.en:
+              'Tell the helpdesk the name of the convert and the parish they '
+              'should be under. Only your area leader or above can move a '
+              'record between parishes, and they do it, not you — that is why '
+              'nobody can quietly move another parish\'s data.',
+          GoYeLanguage.yo:
+              'Sọ orúkọ ẹni náà àti ìjọ tí ó yẹ kó wà fún ìrànwọ́. Olórí '
+              'àgbègbè rẹ tàbí ẹni tó ga jù lè gbé ẹ́ lọ sí ìjọ mìíràn.',
+          GoYeLanguage.ha:
+              'Faɗa wa sunan mutumin da Ikilisiyar da ya kamata ya kasance. '
+              'Shugaban yanki ne ko wanda ya fi shi zai iya canza matsaya.',
+          GoYeLanguage.ig:
+              'Gwa helpdesk aha onye ahụ na parish kwesịrị ịnọ. Naanị onye '
+              'ndu mpaghara gị ma ọ bụ onye dị elu nwere ike ịkwaga ya.',
+          GoYeLanguage.fr:
+              'Indiquez au support le nom du converti et la paroisse '
+              'correcte. Seul votre responsable de zone ou un niveau supérieur '
+              'peut déplacer une fiche.',
+          GoYeLanguage.pcm:
+              'Tell helpdesk the convert name and the parish wey e suppose '
+              'dey. Na only your area leader or person wey high pass am fit '
+              'move record.',
+        },
+        'helpDeleteDataTitle': <GoYeLanguage, String>{
+          GoYeLanguage.en: 'Someone asked me to delete their data',
+          GoYeLanguage.yo: 'Ẹnìkan ní kí n pa dátà wọn rẹ́',
+          GoYeLanguage.ha: 'Wani ya ce in goge bayanansa',
+          GoYeLanguage.ig: 'Onye gwara m ka m hichapụ data ya',
+          GoYeLanguage.fr: 'Quelqu'un m'a demandé de supprimer ses données',
+          GoYeLanguage.pcm: 'Person ask me to delete their data',
+        },
+        'helpDeleteDataBody': <GoYeLanguage, String>{
+          GoYeLanguage.en:
+              'Open the convert and use "Remove my data". It erases the name, '
+              'phone and address immediately and records on the audit trail '
+              'that it was done — it asks why, so the church can show it acted '
+              'on the request. Do it the day they ask, not later.',
+          GoYeLanguage.yo:
+              'Ṣí ẹni náà kí o sì lo "Yọ dátà mi kúrò". Yóò pa orúkọ, nọ́mbà '
+              'àti àdírẹ́sì rẹ́ lẹ́sẹ̀kẹsẹ̀, yóò sì kọ ọ́ sínú àkọsílẹ̀. Ṣe é '
+              'ní ọjọ́ tí wọ́n béèrè.',
+          GoYeLanguage.ha:
+              'Buɗe mutumin ka yi amfani da "Cire bayanana". Zai goge suna, '
+              'lambar waya da adireshi nan take, kuma ya rubuta a tarihin '
+              'dubawa. Yi shi ranar da aka nemi.',
+          GoYeLanguage.ig:
+              'Mepee onye ahụ ma jiri "Wepụ data m". Ọ na-ehichapụ aha, nọmba '
+              'na adreesị ozugbo ma dekọọ ya na ndekọ nyocha.',
+          GoYeLanguage.fr:
+              'Ouvrez la fiche et utilisez « Supprimer mes données ». Le nom, '
+              'le téléphone et l\'adresse sont effacés immédiatement et '
+              'l\'opération est consignée. Faites-le le jour même.',
+          GoYeLanguage.pcm:
+              'Open the convert use "Remove my data". E go delete name, phone '
+              'and address sharp sharp, and record am for audit. Do am the '
+              'same day dem ask.',
+        },
+        'tourSkip': <GoYeLanguage, String>{
+          GoYeLanguage.en: 'Skip',
+          GoYeLanguage.yo: 'Fò ó',
+          GoYeLanguage.ha: 'Tsallake',
+          GoYeLanguage.ig: 'Wụpụ',
+          GoYeLanguage.fr: 'Passer',
+          GoYeLanguage.pcm: 'Skip',
+        },
+        'tourNext': <GoYeLanguage, String>{
+          GoYeLanguage.en: 'Next',
+          GoYeLanguage.yo: 'Tókàn',
+          GoYeLanguage.ha: 'Na gaba',
+          GoYeLanguage.ig: 'Ọzọ',
+          GoYeLanguage.fr: 'Suivant',
+          GoYeLanguage.pcm: 'Next',
+        },
+        'tourDone': <GoYeLanguage, String>{
+          GoYeLanguage.en: 'Done',
+          GoYeLanguage.yo: 'Ó ti tán',
+          GoYeLanguage.ha: 'An gama',
+          GoYeLanguage.ig: 'Emechara',
+          GoYeLanguage.fr: 'Terminé',
+          GoYeLanguage.pcm: 'Done',
+        },
+        'tourShowMe': <GoYeLanguage, String>{
+          GoYeLanguage.en: 'Show me',
+          GoYeLanguage.yo: 'Fi mí hàn',
+          GoYeLanguage.ha: 'Nuna mini',
+          GoYeLanguage.ig: 'Gosi m',
+          GoYeLanguage.fr: 'Montrez-moi',
+          GoYeLanguage.pcm: 'Show me',
+        },
+        'tourAdminTotalsTitle': <GoYeLanguage, String>{
+          GoYeLanguage.en: 'Everything, by country',
+          GoYeLanguage.yo: 'Ohun gbogbo, ní orílẹ̀-èdè kọ̀ọ̀kan',
+          GoYeLanguage.ha: 'Komai, bisa ga ƙasa',
+          GoYeLanguage.ig: 'Ihe niile, site na mba',
+          GoYeLanguage.fr: 'Tout, par pays',
+          GoYeLanguage.pcm: 'Everything, by country',
+        },
+        'tourAdminTotalsBody': <GoYeLanguage, String>{
+          GoYeLanguage.en:
+              'Your dashboard starts with the grand total and then one card '
+              'per country. Open a country to see its regions, and each region '
+              'to see its provinces — down to the parish and the individual '
+              'convert.',
+          GoYeLanguage.yo:
+              'Pátákó rẹ bẹ̀rẹ̀ pẹ̀lú àpapọ̀ gbogbo, lẹ́yìn náà káàdì kan fún '
+              'orílẹ̀-èdè kọ̀ọ̀kan. Ṣí orílẹ̀-èdè láti rí àwọn ẹkùn rẹ̀.',
+          GoYeLanguage.ha:
+              'Allonka naka yana farawa da jimillar duka sannan kati ɗaya ga '
+              'kowace ƙasa. Buɗe ƙasa don ganin yankunanta.',
+          GoYeLanguage.ig:
+              'Dashboard gị na-amalite na mkpokọta niile, tinye kaadị maka '
+              'mba ọ bụla. Mepee mba ịhụ mpaghara ya.',
+          GoYeLanguage.fr:
+              'Votre tableau de bord commence par le total général puis une '
+              'carte par pays. Ouvrez un pays pour ses régions.',
+          GoYeLanguage.pcm:
+              'Your dashboard start with the grand total, then one card for '
+              'each country. Open country see the regions.',
+        },
+        'tourAdminCountryTitle': <GoYeLanguage, String>{
+          GoYeLanguage.en: 'Converts per region',
+          GoYeLanguage.yo: 'Iye àwọn ẹni ní ẹkùn kọ̀ọ̀kan',
+          GoYeLanguage.ha: 'Masu tuba a kowane yanki',
+          GoYeLanguage.ig: 'Ndị a tọghatara na mpaghara ọ bụla',
+          GoYeLanguage.fr: 'Convertis par région',
+          GoYeLanguage.pcm: 'Converts per region',
+        },
+        'tourAdminCountryBody': <GoYeLanguage, String>{
+          GoYeLanguage.en:
+              'Inside a country, regions are listed with their own totals side '
+              'by side, so a region that is falling behind is visible without '
+              'opening anything. Tap a number to see who those converts are.',
+          GoYeLanguage.yo:
+              'Nínú orílẹ̀-èdè, àwọn ẹkùn wà pẹ̀lú àpapọ̀ wọn lẹ́gbẹ̀ẹ́ ara '
+              'wọn, kí ẹkùn tí ń dín kù lè hàn láìsí ṣíṣí ohunkóhun.',
+          GoYeLanguage.ha:
+              'A cikin ƙasa, ana lissafa yankuna da jimillarsu gefe da gefe, '
+              'don a ga wanda ya koma baya ba tare da buɗe komai ba.',
+          GoYeLanguage.ig:
+              'N'ime mba, a na-edepụta mpaghara na mkpokọta ha n'akụkụ, ka '
+              'ịhụ nke na-adalata na-enweghị imepe ihe ọ bụla.',
+          GoYeLanguage.fr:
+              'Dans un pays, les régions sont listées avec leurs totaux côte à '
+              'côte : une région en retard se voit sans rien ouvrir.',
+          GoYeLanguage.pcm:
+              'Inside country, regions dey listed with their totals side by '
+              'side, so you go see the one wey dey fall behind.',
+        },
+        'tourAdminUnitsTitle': <GoYeLanguage, String>{
+          GoYeLanguage.en: 'Adding a unit',
+          GoYeLanguage.yo: 'Fífi ẹ̀ka kún un',
+          GoYeLanguage.ha: 'Ƙara rukuni',
+          GoYeLanguage.ig: 'Itinye ngalaba',
+          GoYeLanguage.fr: 'Ajouter une unité',
+          GoYeLanguage.pcm: 'Add one unit',
+        },
+        'tourAdminUnitsBody': <GoYeLanguage, String>{
+          GoYeLanguage.en:
+              'A new parish is added under its area, a new area under its zone. '
+              'The app only offers the level below the one you opened, because '
+              'a unit whose parent is two levels up has no valid path.',
+          GoYeLanguage.yo:
+              'A ó fi ìjọ tuntun kún àgbègbè rẹ̀, àgbègbè kún ẹkùn rẹ̀. '
+              'App náà kì í fi ìpele tí kò tọ́ hàn.',
+          GoYeLanguage.ha:
+              'Ana ƙara sabon Ikilisiya a ƙarƙashin yankinsa, sabon yanki a '
+              'ƙarƙashin shiyyarsa. Manhajar tana ba da matakin da ya dace kawai.',
+          GoYeLanguage.ig:
+              'A na-agbakwunye parish ọhụrụ n\'okpuru mpaghara ya, mpaghara '
+              'n\'okpuru mpaghara ya. Ngwa na-enye naanị ọkwa kwesịrị ekwesị.',
+          GoYeLanguage.fr:
+              'Une nouvelle paroisse s\'ajoute sous son district, un district '
+              'sous sa zone. L\'application ne propose que le niveau inférieur.',
+          GoYeLanguage.pcm:
+              'New parish dey go under the area, new area under the zone. App '
+              'only show you the level wey correct.',
+        },
+        'tourAdminMessagesTitle': <GoYeLanguage, String>{
+          GoYeLanguage.en: 'What the SMS budget is being spent on',
+          GoYeLanguage.yo: 'Ohun tí a ń ná owó SMS fún',
+          GoYeLanguage.ha: 'Abin da ake kashe kuɗin SMS a kai',
+          GoYeLanguage.ig: 'Ihe a na-eji ego SMS eme',
+          GoYeLanguage.fr: 'À quoi sert le budget SMS',
+          GoYeLanguage.pcm: 'Wetin the SMS money dey do',
+        },
+        'tourAdminMessagesBody': <GoYeLanguage, String>{
+          GoYeLanguage.en:
+              'Every code, reminder and share link the system sends is counted '
+              'here against the monthly cap. If the cap is reached, codes stop '
+              'being sent — so a number climbing fast is worth reading before '
+              'it becomes a login failure.',
+          GoYeLanguage.yo:
+              'Gbogbo kóòdù àti ìránnilétí tí ètò náà ń rán ni a kà síbí. Bí '
+              'iye bá tán, kóòdù kò ní lọ mọ́.',
+          GoYeLanguage.ha:
+              'Duk lamba da tunatarwa da hanyar rabo da tsarin ke aikawa ana '
+              'lissafa su a nan. Idan adadin ya ƙare, lambobi ba za su ƙara '
+              'aikawa ba.',
+          GoYeLanguage.ig:
+              'A na-agụ koodu, ihe ncheta na njikọ nkesa niile a na-eziga ebe '
+              'a. Ọ bụrụ na ego ahụ agwụ, koodu agaghị eziga ọzọ.',
+          GoYeLanguage.fr:
+              'Chaque code, rappel et lien de partage envoyé est compté ici. '
+              'Une fois le plafond atteint, les codes ne partent plus.',
+          GoYeLanguage.pcm:
+              'Every code, reminder and share link the system send dey count '
+              'here. If the cap reach, codes no go send again.',
+        },
+        'tourLeaderScopeTitle': <GoYeLanguage, String>{
+          GoYeLanguage.en: 'What you can see',
+          GoYeLanguage.yo: 'Ohun tí o lè rí',
+          GoYeLanguage.ha: 'Abin da za ka iya gani',
+          GoYeLanguage.ig: 'Ihe ị nwere ike ịhụ',
+          GoYeLanguage.fr: 'Ce que vous pouvez voir',
+          GoYeLanguage.pcm: 'Wetin you fit see',
+        },
+        'tourLeaderScopeBody': <GoYeLanguage, String>{
+          GoYeLanguage.en:
+              'You see your own unit and everything under it — never another '
+              'leader\'s area and never the level above you. Each figure on the '
+              'dashboard shows your own converts and the total including '
+              'everything below you.',
+          GoYeLanguage.yo:
+              'O rí ẹ̀ka rẹ àti gbogbo ohun tó wà nísàlẹ̀ rẹ̀. Nọ́mbà kọ̀ọ̀kan '
+              'fi tìrẹ hàn àti àpapọ̀ gbogbo.',
+          GoYeLanguage.ha:
+              'Kana ganin rukuninka da duk abin da ke ƙasa. Kowace lamba tana '
+              'nuna naka da jimillar komai a ƙasa.',
+          GoYeLanguage.ig:
+              'Ị na-ahụ ngalaba gị na ihe niile dị n\'okpuru. Ọnụọgụ ọ bụla '
+              'na-egosi nke gị na mkpokọta niile.',
+          GoYeLanguage.fr:
+              'Vous voyez votre unité et tout ce qui est en dessous. Chaque '
+              'chiffre montre les vôtres et le total incluant le dessous.',
+          GoYeLanguage.pcm:
+              'You dey see your own unit and everything under am. Each number '
+              'show your own and the total wey include everything under you.',
+        },
+        'tourLeaderAddConvertTitle': <GoYeLanguage, String>{
+          GoYeLanguage.en: 'Adding a convert',
+          GoYeLanguage.yo: 'Fífi ẹni kún un',
+          GoYeLanguage.ha: 'Ƙara mai tuba',
+          GoYeLanguage.ig: 'Itinye onye a tọghatara',
+          GoYeLanguage.fr: 'Ajouter un converti',
+          GoYeLanguage.pcm: 'Add one convert',
+        },
+        'tourLeaderAddConvertBody': <GoYeLanguage, String>{
+          GoYeLanguage.en:
+              'The form takes under a minute: name, phone, where they are, and '
+              'their agreement to be followed up. That last one is required — '
+              'the church may not keep a record of someone who did not agree. '
+              'It works with no network.',
+          GoYeLanguage.yo:
+              'Fọ́ọ̀mù náà kò ju ìṣẹ́jú kan: orúkọ, nọ́mbà, ibi tí wọ́n wà, '
+              'àti ìfọwọ́sí wọn. Ìfọwọ́sí náà ṣe pàtàkì. Ó ń ṣiṣẹ́ láìsí '
+              'nẹ́tíwọ́kì.',
+          GoYeLanguage.ha:
+              'Fom ɗin bai wuce minti ɗaya ba: suna, lamba, inda suke, da '
+              'yardarsu. Yardar wajibi ce. Yana aiki ba tare da cibiyar '
+              'sadarwa ba.',
+          GoYeLanguage.ig:
+              'Fọm ahụ anaghị agafe otu nkeji: aha, nọmba, ebe ha nọ, na '
+              'nkweta ha. Nkweta ahụ dị mkpa. Ọ na-arụ ọrụ na-enweghị netwọkụ.',
+          GoYeLanguage.fr:
+              'Le formulaire prend moins d\'une minute : nom, téléphone, lieu '
+              'et accord de suivi. Cet accord est obligatoire. Il fonctionne '
+              'hors ligne.',
+          GoYeLanguage.pcm:
+              'The form no go pass one minute: name, phone, where dem dey, and '
+              'say dem agree make we follow up. That agreement must be there. '
+              'E dey work without network.',
+        },
+        'tourLeaderDrillDownTitle': <GoYeLanguage, String>{
+          GoYeLanguage.en: 'Opening a number',
+          GoYeLanguage.yo: 'Ṣíṣí nọ́mbà kan',
+          GoYeLanguage.ha: 'Buɗe lamba',
+          GoYeLanguage.ig: 'Imeghe ọnụọgụ',
+          GoYeLanguage.fr: 'Ouvrir un chiffre',
+          GoYeLanguage.pcm: 'Open one number',
+        },
+        'tourLeaderDrillDownBody': <GoYeLanguage, String>{
+          GoYeLanguage.en:
+              'Tap any figure to see the units behind it. A number you cannot '
+              'open is a number you cannot act on, so every count on the '
+              'dashboard leads to the list it came from.',
+          GoYeLanguage.yo:
+              'Tẹ nọ́mbà kankan láti rí àwọn ẹ̀ka tó wà lẹ́yìn rẹ̀.',
+          GoYeLanguage.ha:
+              'Danna kowace lamba don ganin rukunonin da ke bayanta.',
+          GoYeLanguage.ig:
+              'Pịa ọnụọgụ ọ bụla ịhụ ngalaba ndị dị n\'azụ ya.',
+          GoYeLanguage.fr:
+              'Touchez un chiffre pour voir les unités derrière lui.',
+          GoYeLanguage.pcm:
+              'Tap any number see the units wey dey behind am.',
+        },
+        'tourLeaderFollowupTitle': <GoYeLanguage, String>{
+          GoYeLanguage.en: 'Follow-up that does not depend on memory',
+          GoYeLanguage.yo: 'Ìtẹ̀lé tí kò gbára lé ìrántí',
+          GoYeLanguage.ha: 'Bin diddige da bai dogara da tunawa ba',
+          GoYeLanguage.ig: 'Nsochi nke na-adabereghị na ncheta',
+          GoYeLanguage.fr: 'Un suivi qui ne dépend pas de la mémoire',
+          GoYeLanguage.pcm: 'Follow-up wey no depend on memory',
+        },
+        'tourLeaderFollowupBody': <GoYeLanguage, String>{
+          GoYeLanguage.en:
+              'Day 1 call, Day 3 pray, Day 7 visit: the tasks appear on their '
+              'day for whoever is assigned. When one is overdue the app says so '
+              'before it escalates to you, so a soul quietly dropped is visible.',
+          GoYeLanguage.yo:
+              'Ìpè ọjọ́ 1, àdúrà ọjọ́ 3, ìbẹ̀wò ọjọ́ 7: àwọn iṣẹ́ náà farahàn '
+              'ní ọjọ́ wọn. Bí ó bá kọjá àkókò, app máa ń sọ fún ọ.',
+          GoYeLanguage.ha:
+              'Kira ranar 1, addu\'a ranar 3, ziyara ranar 7: ayyukan suna '
+              'bayyana ranarsu. Idan ya wuce lokaci, manhajar tana gaya maka.',
+          GoYeLanguage.ig:
+              'Oku ụbọchị 1, ekpere ụbọchị 3, nleta ụbọchị 7: ọrụ ndị ahụ '
+              'na-apụta n\'ụbọchị ha. Ọ bụrụ na oge agafe, ngwa na-agwa gị.',
+          GoYeLanguage.fr:
+              'Appel J1, prière J3, visite J7 : les tâches apparaissent le '
+              'jour prévu. En retard, l\'application vous le signale.',
+          GoYeLanguage.pcm:
+              'Day 1 call, Day 3 pray, Day 7 visit: the work show up on the '
+              'day. If e pass time, app go tell you.',
+        },
+        'tourParishAddConvertTitle': <GoYeLanguage, String>{
+          GoYeLanguage.en: 'The 60-second form',
+          GoYeLanguage.yo: 'Fọ́ọ̀mù ìṣẹ́jú 60',
+          GoYeLanguage.ha: 'Fom na minti 60',
+          GoYeLanguage.ig: 'Fọm nkeji 60',
+          GoYeLanguage.fr: 'Le formulaire de 60 secondes',
+          GoYeLanguage.pcm: 'The 60-second form',
+        },
+        'tourParishAddConvertBody': <GoYeLanguage, String>{
+          GoYeLanguage.en:
+              'Add a convert from the Converts screen with the big button. Only '
+              'the name is strictly needed; everything else can be filled in '
+              'later, and the record is never lost because the phone had no '
+              'network.',
+          GoYeLanguage.yo:
+              'Fi ẹni kún un láti ojú-ìwé Converts pẹ̀lú bọ́tìnnì ńlá. Orúkọ '
+              'nìkan ni ó ṣe pàtàkì jù.',
+          GoYeLanguage.ha:
+              'Ƙara mai tuba daga allon Converts da babban maɓalli. Suna ne kawai '
+              'ake bukata sosai.',
+          GoYeLanguage.ig:
+              'Tinye onye ọhụrụ site na ihuenyo Converts na nnukwu bọtịnụ. Naanị '
+              'aha ka a chọrọ nke ukwuu.',
+          GoYeLanguage.fr:
+              'Ajoutez un converti depuis l\'écran Convertis avec le grand '
+              'bouton. Seul le nom est indispensable.',
+          GoYeLanguage.pcm:
+              'Add convert from the Converts screen with the big button. Na '
+              'only the name you must put.',
+        },
+        'tourParishFollowupTitle': <GoYeLanguage, String>{
+          GoYeLanguage.en: 'Today\'s list',
+          GoYeLanguage.yo: 'Àkójọ ọjọ́ òní',
+          GoYeLanguage.ha: 'Jerin yau',
+          GoYeLanguage.ig: 'Ndepụta taa',
+          GoYeLanguage.fr: 'La liste du jour',
+          GoYeLanguage.pcm: 'Today list',
+        },
+        'tourParishFollowupBody': <GoYeLanguage, String>{
+          GoYeLanguage.en:
+              'Open "Today" each morning. Each row is one person and one action '
+              'with their phone number: call, pray, visit. Mark it done and the '
+              'next one appears on its day.',
+          GoYeLanguage.yo:
+              'Ṣí "Today" ní àárọ̀ ọjọ́ kọ̀ọ̀kan. Ìlà kọ̀ọ̀kan ni ẹnìkan àti '
+              'iṣẹ́ kan pẹ̀lú nọ́mbà wọn.',
+          GoYeLanguage.ha:
+              'Buɗe "Today" kowace safiya. Kowane layi mutum ɗaya ne da aiki '
+              'ɗaya tare da lambarsa.',
+          GoYeLanguage.ig:
+              'Mepee "Today" kwa ụtụtụ. Ahịrị ọ bụla bụ otu onye na otu ọrụ na '
+              'nọmba ya.',
+          GoYeLanguage.fr:
+              'Ouvrez « Aujourd\'hui » chaque matin. Chaque ligne est une '
+              'personne, une action et son numéro.',
+          GoYeLanguage.pcm:
+              'Open "Today" every morning. Each line na one person and one work '
+              'with their number.',
+        },
+        'tourParishMembersTitle': <GoYeLanguage, String>{
+          GoYeLanguage.en: 'Planted converts become members',
+          GoYeLanguage.yo: 'Àwọn ẹni tí a gbìn di ọmọ ìjọ',
+          GoYeLanguage.ha: 'Waɗanda aka dasa sun zama membobi',
+          GoYeLanguage.ig: 'Ndị a kụrụ aghọọ ndị otu',
+          GoYeLanguage.fr: 'Les convertis plantés deviennent membres',
+          GoYeLanguage.pcm: 'Planted converts become members',
+        },
+        'tourParishMembersBody': <GoYeLanguage, String>{
+          GoYeLanguage.en:
+              'When a convert reaches Planted, one tap promotes them to the '
+              'member register — the same person, not a second record. The '
+              'member list is what you report to the area.',
+          GoYeLanguage.yo:
+              'Nígbà tí ẹni kan dé Planted, tẹ̀ẹ́ kan ún gbé wọn lọ sí '
+              'àkójọ ọmọ ìjọ. Ẹni kan náà ni, kì í ṣe ẹlòmíràn.',
+          GoYeLanguage.ha:
+              'Idan mai tuba ya kai Planted, danna ɗaya ka mayar da shi cikin '
+              'jerin membobi. Mutum ɗaya ne, ba na biyu ba.',
+          GoYeLanguage.ig:
+              'Mgbe onye rutere Planted, otu ọpịpị na-ebugharị ha na ndekọ ndị '
+              'otu. Otu onye ahụ, ọ bụghị nke abụọ.',
+          GoYeLanguage.fr:
+              'Quand un converti atteint « Planté », un geste le passe au '
+              'registre des membres : la même personne, pas une seconde fiche.',
+          GoYeLanguage.pcm:
+              'When convert reach Planted, one tap move am to member register. '
+              'Na the same person, not second record.',
+        },
+        'tourParishOfflineTitle': <GoYeLanguage, String>{
+          GoYeLanguage.en: 'Working without network',
+          GoYeLanguage.yo: 'Ṣiṣẹ́ láìsí nẹ́tíwọ́kì',
+          GoYeLanguage.ha: 'Aiki ba tare da cibiyar sadarwa ba',
+          GoYeLanguage.ig: 'Ịrụ ọrụ na-enweghị netwọkụ',
+          GoYeLanguage.fr: 'Travailler sans réseau',
+          GoYeLanguage.pcm: 'Work without network',
+        },
+        'tourParishOfflineBody': <GoYeLanguage, String>{
+          GoYeLanguage.en:
+              'Everything you add is saved on the phone first. The badge shows '
+              'what is waiting; it sends by itself when signal returns. Do not '
+              'add the same person again because you cannot see them on the '
+              'server yet.',
+          GoYeLanguage.yo:
+              'Gbogbo ohun tí o fi kún un ni a fi pamọ́ sínú fọ́nù. Àmì náà '
+              'sọ ohun tí ń dúró. Má ṣàfikún ẹni kan lẹ́ẹ̀mejì.',
+          GoYeLanguage.ha:
+              'Duk abin da ka ƙara ana ajiye shi a waya. Alamar tana nuna abin '
+              'da ke jira. Kada ka sake ƙara mutum ɗaya.',
+          GoYeLanguage.ig:
+              'A na-echekwa ihe niile ị gbakwụnyere na ekwentị. Akara ahụ '
+              'na-egosi ihe na-eche. Emeghachila tinye otu onye ọzọ.',
+          GoYeLanguage.fr:
+              'Tout est enregistré sur le téléphone d\'abord. Le badge montre '
+              'ce qui attend. N\'ajoutez pas la même personne deux fois.',
+          GoYeLanguage.pcm:
+              'Everything you add dey save for phone first. The badge show wetin '
+              'dey wait. No add the same person again.',
+        },
+        'tourWorkerAddTitle': <GoYeLanguage, String>{
+          GoYeLanguage.en: 'Add the person you just spoke to',
+          GoYeLanguage.yo: 'Fi ẹni tí o ṣẹ̀ṣẹ̀ bá sọ̀rọ̀ kún un',
+          GoYeLanguage.ha: 'Ƙara wanda ka yi magana da shi yanzu',
+          GoYeLanguage.ig: 'Tinye onye ị gwara okwu ugbu a',
+          GoYeLanguage.fr: 'Ajoutez la personne que vous venez de voir',
+          GoYeLanguage.pcm: 'Add the person you just talk to',
+        },
+        'tourWorkerAddBody': <GoYeLanguage, String>{
+          GoYeLanguage.en:
+              'Tap the big button on the Converts screen. Name, phone, and '
+              'their agreement to be contacted: that is enough. You do not need '
+              'signal, and you do not need to ask them twice.',
+          GoYeLanguage.yo:
+              'Tẹ bọ́tìnnì ńlá lórí ojú-ìwé Converts. Orúkọ, nọ́mbà àti '
+              'ìfọwọ́sí wọn: ìyẹn tó.',
+          GoYeLanguage.ha:
+              'Danna babban maɓalli a allon Converts. Suna, lamba da yardarsu: '
+              'ya isa.',
+          GoYeLanguage.ig:
+              'Pịa nnukwu bọtịnụ na ihuenyo Converts. Aha, nọmba na nkweta ha: '
+              'nke ahụ ezuola.',
+          GoYeLanguage.fr:
+              'Touchez le grand bouton de l\'écran Convertis. Nom, téléphone et '
+              'accord : cela suffit.',
+          GoYeLanguage.pcm:
+              'Tap the big button on Converts screen. Name, phone and their '
+              'agreement: that one dey enough.',
+        },
+        'tourWorkerTodayTitle': <GoYeLanguage, String>{
+          GoYeLanguage.en: 'Your follow-up for today',
+          GoYeLanguage.yo: 'Ìtẹ̀lé rẹ fún òní',
+          GoYeLanguage.ha: 'Bin diddigenka na yau',
+          GoYeLanguage.ig: 'Nsochi gị maka taa',
+          GoYeLanguage.fr: 'Votre suivi du jour',
+          GoYeLanguage.pcm: 'Your follow-up for today',
+        },
+        'tourWorkerTodayBody': <GoYeLanguage, String>{
+          GoYeLanguage.en:
+              'The Today tab is your list: who to call, who to pray for, who to '
+              'visit. Mark each one done so the pastor can see the person was '
+              'not forgotten.',
+          GoYeLanguage.yo:
+              'Ẹ̀ka Today ni àkójọ rẹ: ẹni tí o máa pè, ẹni tí o máa gbàdúrà '
+              'fún, ẹni tí o máa bẹ̀wò. Sàmì sí kọ̀ọ̀kan bí ó ti tán.',
+          GoYeLanguage.ha:
+              'Sashin Today shine jerinka: wanda za ka kira, wanda za ka yi '
+              'addu\'a, wanda za ka ziyarta. Yi wa kowanne alama.',
+          GoYeLanguage.ig:
+              'Taabụ Today bụ ndepụta gị: onye ị ga-akpọ, onye ị ga-ekpele, '
+              'onye ị ga-eleta. Kaa akara na nke ọ bụla.',
+          GoYeLanguage.fr:
+              'L'onglet Aujourd'hui est votre liste : qui appeler, pour qui '
+              'prier, qui visiter. Cochez chaque tâche faite.',
+          GoYeLanguage.pcm:
+              'Today tab na your list: who to call, who to pray for, who to '
+              'visit. Mark each one when you done.',
+        },
+
       };
 
   /// Strings for [key] as `{placeholder}` — e.g. `get('escalatedCount',

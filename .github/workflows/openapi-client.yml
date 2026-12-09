@@ -105,6 +105,13 @@ jobs:
       - name: Store listing copy within the stores' limits
         run: python3 tools/check_store_copy.py
 
+      # Phase 7.1: cross-file consistency in the Flutter sources — imports that
+      # resolve, widget keys unique per file, every localisation key present.
+      # `flutter analyze` is the authority and runs in flutter.yml; this is the
+      # cheap version that fails in seconds instead of minutes.
+      - name: Dart source consistency (imports, keys, localisation)
+        run: python3 tools/check_dart_symbols.py
+
       - name: Regenerate the Dart client and fail on drift
         run: |
           set -o pipefail

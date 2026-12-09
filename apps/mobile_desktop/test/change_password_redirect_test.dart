@@ -6,6 +6,7 @@ import 'package:goye/data/local_store.dart';
 import 'package:goye/data/session.dart';
 import 'package:goye/features/auth/change_password_screen.dart';
 import 'package:goye/features/dashboard/dashboard_screen.dart';
+import 'package:goye/features/help/tour_seen.dart';
 import 'package:goye/features/shell/app_shell.dart';
 import 'package:goye/router/app_router.dart';
 import 'package:goye_api/goye_api.dart';
@@ -18,6 +19,18 @@ import 'support/fake_api.dart';
 /// stops a data screen from mounting and then failing every call with 403. That
 /// makes it exactly the sort of code that stops firing the day a route is added,
 /// and the sort of code that produces no error when it does.
+///
+/// Phase 7.1: marks the tour seen for one user id, so the router does not offer
+/// it and these assertions reach the shell they are about.
+class _TourSeen extends TourSeenController {
+  _TourSeen(this.userId);
+
+  final String? userId;
+
+  @override
+  Set<String> build() => userId == null ? <String>{} : <String>{userId!};
+}
+
 class _FixedSession extends AuthController {
   _FixedSession(this.fixed);
 
@@ -88,12 +101,19 @@ Future<void> _pump(
   WidgetTester tester,
   SessionState session, {
   bool withDashboard = false,
+  /// Phase 7.1: the tour is offered once per user. These tests are about the
+  /// password gate, so the tour is marked seen — otherwise a signed-in session
+  /// is redirected to /tour and the assertions below never see the shell.
+  /// `tour_redirect_test.dart` covers the tour itself.
+  bool tourSeen = true,
 }) async {
   await tester.pumpWidget(
     ProviderScope(
       overrides: [
         sessionProvider.overrideWith(() => _FixedSession(session)),
         localStoreProvider.overrideWithValue(MemoryLocalStore()),
+        if (tourSeen)
+          tourSeenProvider.overrideWith(() => _TourSeen(session.user?.id)),
         apiClientProvider.overrideWith(
           (Ref ref) =>
               ApiClient(baseUrl: 'http://fake', transport: FakeTransport.empty()),

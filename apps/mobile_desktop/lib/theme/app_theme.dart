@@ -12,6 +12,9 @@ abstract final class GoYeColors {
   static const Color white = Color(0xFFFFFFFF);
   static const Color surface = Color(0xFFF6F7F9);
   static const Color textMuted = Color(0xFF5B6472);
+
+  /// A filled dot or a chip that must read as "off" without being invisible.
+  static const Color surfaceAlt = Color(0xFFE3E7ED);
 }
 
 /// High-contrast, large-touch-target theme ("as easy as WhatsApp").

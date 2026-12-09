@@ -10,6 +10,10 @@ import '../features/auth/login_screen.dart';
 import '../features/converts/converts_screen.dart';
 import '../features/dashboard/dashboard_screen.dart';
 import '../features/followup/followup_screen.dart';
+import '../features/help/help_content.dart';
+import '../features/help/help_screen.dart';
+import '../features/help/tour_screen.dart';
+import '../features/help/tour_seen.dart';
 import '../features/members/members_screen.dart';
 import '../features/tracts/tracts_screen.dart';
 import '../features/units/units_screen.dart';
@@ -50,6 +54,13 @@ abstract final class GoYeRoutes {
 
   static const String messages = 'messages';
   static const String messagesPath = '/admin/messages';
+
+  /// Phase 7.1 — the first-launch tour and the Help & Support screen.
+  static const String tour = 'tour';
+  static const String tourPath = '/tour';
+
+  static const String help = 'help';
+  static const String helpPath = '/help';
 }
 
 /// One bottom-bar / sidebar entry.
@@ -168,6 +179,18 @@ final Provider<GoRouter> appRouterProvider = Provider<GoRouter>((Ref ref) {
           if (atSplash || atLogin || location == GoYeRoutes.changePasswordPath) {
             return GoYeRoutes.dashboardPath;
           }
+          // Phase 7.1: a role that has a tour sees it once, before the dashboard.
+          // Both help routes stay reachable — the tour's own "skip" and the help
+          // screen's "retake" depend on it, and redirecting away from /tour on
+          // the second frame would make the tour impossible to finish.
+          final bool onHelpArea = location == GoYeRoutes.tourPath ||
+              location == GoYeRoutes.helpPath;
+          if (onHelpArea) return null;
+          final TourSeenController tour = ref.read(tourSeenProvider.notifier);
+          if (tour.shouldOfferTour &&
+              Tours.forRole(session.user?.role) != null) {
+            return GoYeRoutes.tourPath;
+          }
           return null;
       }
     },
@@ -235,6 +258,18 @@ final Provider<GoRouter> appRouterProvider = Provider<GoRouter>((Ref ref) {
             path: GoYeRoutes.messagesPath,
             builder: (BuildContext context, GoRouterState state) =>
                 const MessagesScreen(),
+          ),
+          GoRoute(
+            name: GoYeRoutes.tour,
+            path: GoYeRoutes.tourPath,
+            builder: (BuildContext context, GoRouterState state) =>
+                const TourScreen(),
+          ),
+          GoRoute(
+            name: GoYeRoutes.help,
+            path: GoYeRoutes.helpPath,
+            builder: (BuildContext context, GoRouterState state) =>
+                const HelpScreen(),
           ),
         ],
       ),

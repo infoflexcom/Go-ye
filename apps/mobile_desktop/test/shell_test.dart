@@ -94,6 +94,9 @@ Future<void> pumpShell(
   await tester.pumpAndSettle();
 }
 
+/// A catalogue for an assertion that needs the exact word the UI drew.
+Strings stringsFor(String tag) => Strings(GoYeLanguage.fromApiCode(tag));
+
 /// A language the switcher starts on, without touching the store.
 class _LanguageFixed extends LanguageController {
   _LanguageFixed(this.value);
@@ -120,6 +123,34 @@ void main() {
 
     expect(find.byKey(AppShell.bottomBarKey), findsOneWidget);
     expect(find.byKey(AppShell.sideBarKey), findsNothing);
+  });
+
+  testWidgets('help is reachable on the desktop sidebar for every role', (
+    tester,
+  ) async {
+    for (final String role in <String>['ADMIN', 'PARISH_PASTOR_ADMIN']) {
+      await pumpShell(tester, session: _session(role: role));
+      expect(
+        find.byKey(const Key('shell-help-sidebar')),
+        findsOneWidget,
+        reason: '$role could not reach Help & Support',
+      );
+    }
+  });
+
+  testWidgets('help is in the phone overflow sheet, even with an empty overflow', (
+    tester,
+  ) async {
+    // Parish has no units destination, so its overflow can be short; help must
+    // still be there. Tapping "More" is how a phone user finds it.
+    await pumpShell(
+      tester,
+      session: _session(role: 'PARISH_PASTOR_ADMIN'),
+      width: 420,
+    );
+    await tester.tap(find.text(stringsFor('en').get('more')).first);
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('shell-help')), findsOneWidget);
   });
 
   testWidgets('the dashboard shows the signed-in identity and scope', (
