@@ -1247,3 +1247,39 @@ retroactively (D-65): a tag added months later claims the build was released the
 it was not. And there is still **no release** — `0.8.0` is the version of a build
 nobody has installed, which every document now says rather than implying the number's
 correctness means it shipped.
+
+## Phase 8 — post-close: the fix that the fix broke
+
+Bumping the version to `0.8.0` made three update-banner tests fail in CI on `62ba41f`.
+The banner they assert on did not render, correctly: their fixtures said the latest
+release was `0.6.0` and that "a current build" was `0.5.0`. The app was now `0.8.0`, so
+there was no update to offer and nothing to draw. **The test was right and the fixture
+was stale** — the same shape of defect as A-31, one layer down: a version number copied
+into a place nobody bumps.
+
+The fix (`342c510`) makes the client half of the fixture read `goyeVersion`/`goyeBuild`,
+the constants the binary actually reports, and moves the versions that must be *ahead*
+of the app to `0.9.0`. So a future bump cannot leave a fixture describing a build the
+app no longer is, and the "a current build shows nothing at all" case still fails loudly
+if the constant and `pubspec.yaml` ever part company.
+
+**Not run here.** There is no Dart SDK in this sandbox, so neither the failure nor the
+fix could be reproduced locally. CI found the defect and CI is the only evidence the
+fix works — which is why the run list below is the record, not a local claim.
+
+**All nine workflows green on `342c510`:** API, Android debug, Android emulator smoke,
+Android low-end (2 GB), Docker, Flutter, Infra, OpenAPI + Dart client, Windows.
+
+**The other failure on `62ba41f` was infrastructure, not code.** `Android — debug build`
+ran twice; one passed. The failing run's annotation is
+`Downloading android-ndk-r28c… Error reading Zip content from a SeekableByteChannel` —
+a corrupt NDK download in `sdkmanager`, upstream of any project file. It succeeded
+unmodified on the next SHA. Recorded rather than retried away: a red run and a green run
+on the same commit is a fact about the runner, and saying "flake" without the annotation
+would be a guess.
+
+**Still outstanding.** The `v0.8` tag points at `3ba62ae`, which predates both the A-31
+correction and this fix. It was **not** moved: a published tag is a claim about a
+specific commit that others may have fetched, and silently repointing it rewrites
+history under them. The decision on a `v0.8.1` tag versus leaving `v0.8` as the
+milestone mark is still owed.
