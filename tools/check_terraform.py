@@ -143,12 +143,15 @@ def fmt_problems(name: str, text: str) -> list:
         # A nested block opens: everything after it starts a new run at a deeper
         # indent, and the attribute that opened it is a multi-line value.
         opens = stripped.endswith("{") or stripped.endswith("[")
-        m = re.match(r"^(\s+)([A-Za-z_][A-Za-z0-9_-]*)\s*=\s*(.*)$", line)
+        # `\s*` rather than `\s+`: a `.tfvars` file sets its attributes at
+        # column 1, and a leading-space requirement made every one of them
+        # invisible — the check passed on the very file CI was rejecting.
+        m = re.match(r"^(\s*)([A-Za-z_][A-Za-z0-9_-]*)\s*=\s*(.*)$", line)
         if m and not opens:
             indent = len(m.group(1))
             if run and run[-1][1] != indent:
                 flush()
-            run.append((number, indent, line.index("=", m.end(2))))
+            run.append((number, indent, line.index("=", max(m.end(2) - len(m.group(3)), 0))))
         else:
             flush()
     flush()
@@ -167,7 +170,12 @@ def main() -> int:
         print(f"no {ROOT}")
         return 1
 
-    files = sorted(ROOT.glob("*.tf"))
+    # `.tfvars` and `.tfvars.json` are formatted by `terraform fmt -recursive`
+    # too. Missing them is exactly how staging.tfvars stayed misaligned while this
+    # check reported OK and CI kept failing.
+    files = sorted(
+        [*ROOT.glob("*.tf"), *(ROOT / "env").glob("*.tfvars")]
+    )
     if not files:
         print("no .tf files")
         return 1
@@ -177,7 +185,7 @@ def main() -> int:
     for path in files:
         raw = path.read_text(encoding="utf-8")
         problems += check_balance(path.name, raw)
-        problems += fmt_problems(path.name, raw)
+        problems += fmt_problems(path.name, raw)  # works for .tfvars as well
         all_text += "\n" + strip_comments(raw)
 
     # resource uniqueness
