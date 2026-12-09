@@ -767,7 +767,6 @@ of defaulting to a number that looks like a target.
 - **Totals are read from the `unit_stats` cache**, so the report and the dashboard
   agree by construction but share the cache's staleness, bounded to one hour
   (D-30).
-*Superseded — the screen now exists; see below.*
 
 ### 8.1 — the report screen
 
@@ -778,9 +777,10 @@ year, narrows to one country and widens back, and exports the same period it is
 showing. Every figure is a tile with a plain-language note; the 60% follow-up
 target is drawn on its tile and coloured by whether it was met.
 
-**Five defects were found by running it, not by reading it.** The first four came
-from CI's analyzer, the last three from CI's tests — a sandbox with no Dart SDK
-cannot compile or run this, which is why CI is the compiler of record here:
+**Seven defects were found by running it, not by reading it.** The first four came
+from CI's analyzer, the last three from CI's widget tests — this sandbox has no
+Dart SDK, so neither could be run here, which is why CI is the compiler of record
+for this screen:
 
 1. The named constructors on `KpiPeriod` left `countryId`, `from` and `to`
    uninitialised — a hard compile error, reported independently by both the
