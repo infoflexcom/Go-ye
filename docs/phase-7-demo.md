@@ -147,11 +147,20 @@ Run in this sandbox, on the final tree:
 | `test_training_guides.py` | OK — 9 PDFs, 5 scripts |
 | `gen_training_guides.py --check` | OK — PDFs current at `83052d8bb7f5c583` |
 
-From CI, on `518ac29` and after: **API — lint, test, build**, **OpenAPI + Dart client**
-(which now runs the i18n lexer test and the training-guides gate), **Flutter — analyze
-and test**, **Android — debug build**, **Docker — compose smoke test**, **Infra —
-validate, plan, restore drill** — all green. Windows — release build is still running
-at the time of writing and is recorded in `PROGRESS.md`, not claimed here.
+From CI, on `e6e11ac`, every workflow that was dispatched — all seven:
+
+| Workflow | Result |
+|---|---|
+| API — lint, test, build | ✅ |
+| OpenAPI + Dart client (now also runs the i18n lexer test and the training-guides gate) | ✅ |
+| Flutter — analyze and test | ✅ |
+| Android — debug build | ✅ |
+| Windows — release build | ✅ |
+| Docker — compose smoke test | ✅ |
+| Infra — validate, plan, restore drill | ✅ |
+
+These are CI's results, read from the run list, not this sandbox's. This is the first
+point in Phase 7 at which all seven have been green on one commit.
 
 ---
 
@@ -185,9 +194,9 @@ at the time of writing and is recorded in `PROGRESS.md`, not claimed here.
 | 7.4 trainer pack | ✅ |
 | 7.5 helpdesk runbook | ✅ |
 | 7.6 demo environment | ✅ |
-| All builds green | ✅ except Windows, still running |
+| All seven CI workflows green on the tagged commit | ✅ (`e6e11ac`) |
 | `docs/phase-7-demo.md` | this document |
-| Tag `v0.7` | on this commit |
+| Tag `v0.7` | on the commit that carries this document |
 
 The phase's own question — "will parishes actually adopt this?" — is not answered by a
 repository. What the repository owes is that a trainer can walk into a parish with a
