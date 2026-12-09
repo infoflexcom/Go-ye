@@ -1083,3 +1083,65 @@ every figure, and a fixed counter is harder to notice than a missing series.
 The alternative — an Express `notFoundHandler` appended after the Nest routes —
 would also work but couples `main.ts` to a monitoring service, and the middleware
 keeps the concern inside its own module.
+
+## D-62 — Feedback and feature requests are separate tables, not one table with a type column
+
+Both are "a user typed something we should read", so one table with a `kind` column
+looks economical. It is the wrong shape here, because the two lists are read and
+reasoned about differently:
+
+- A feedback message has a **status and a reply** and somebody is waiting on it. The
+  inbox sorts unhandled-first, and "12 answered, 3 waiting" is a number that matters.
+- A feature request has **votes and a decision**, and nobody is waiting on a reply.
+  The log sorts most-wanted-first and is read in batches.
+
+In one table every query needs a filter to avoid mixing them, the status vocabulary
+has to mean both things at once (`new` for a message and `proposed` for an idea are
+not the same state), and a `COUNT(*) GROUP BY status` silently adds the two
+populations together. Two tables make each query say what it means and let each have
+its own constraints.
+
+## D-63 — "One vote per user per idea" is a table, because a unique index cannot say it
+
+The obvious constraint is a unique index on `feature_request (user_id, id)`. It is
+**vacuous**: `id` is the primary key, so no two rows in that table can collide
+whatever `user_id` is. The index would be created, would never reject anything, and
+would look like a safeguard in review.
+
+A unique constraint can only forbid duplicates of a key that a row actually has. The
+(idea, voter) pair has to be a row in its own right for that to be possible, so votes
+live in `feature_request_vote (feature_request_id, user_id)` with that pair as its
+primary key. `feature_request.vote_count` is a denormalised cache of
+`COUNT(*)`, recomputed rather than incremented, because an increment drifts on a
+retry and a count cannot.
+
+The bug was caught by running the migration and trying to vote twice, not by reading
+it — the index was syntactically perfect.
+
+## D-64 — A feature request marked shipped must name its release
+
+`feature_request.shipped_in` is required when the status becomes `shipped`, checked
+in the service and refused as a `400` with the field named.
+
+The log exists to answer one question a user actually has: *when does my idea reach
+me?* A row that says "shipped" and nothing else answers it with silence, and invites
+a later argument about which release it meant. A version string is the cheapest
+possible answer and the only one that can be looked up in `CHANGELOG.md`.
+
+The alternative — a foreign key to a releases table — was rejected because the
+release catalogue is environment configuration, not a database table (the Phase 6
+decision on `/releases/latest`), and a free-text version that must match the tag is
+checked by the person cutting the release, who is the person who knows it.
+
+## D-65 — The phase tag and the release tag are kept separate, and neither is back-filled
+
+`v0.8` marks the end of a phase of work; `vX.Y.Z` marks a build handed to users.
+They will often carry the same number and mean different things, which is confusing,
+and the alternative is worse: conflating them means a phase tag silently promises a
+release that never happened.
+
+Phase 6's milestone was completed without a `v0.5` tag. The recommendation recorded in
+`docs/RELEASES.md` is **not** to add it now. A tag is a claim that this build existed
+and was released at that moment; back-filling one months later makes the tag list
+look complete by making it false. The gap is recorded instead, and the check that
+would have caught it is specified.

@@ -891,3 +891,81 @@ counting; errored requests; the worst-of status; every threshold's edges; spend
 projection including both `null` cases; cap lookup per channel; window bounds; the
 Admin-only guard.
 
+### 8.3 — Feedback, feature requests, and the release process
+
+**Status: API and documentation complete; the app's button and the Admin inbox
+screen are the next slice, by agreement before this task started.** The brief asks
+for both; this records which half is delivered rather than implying the whole.
+
+**API.** Nine routes:
+
+| Route | Who | What |
+|---|---|---|
+| `POST /feedback` | any signed-in user | send a message, categorised |
+| `GET /feedback/mine` | any signed-in user | your own messages, with Admin's reply |
+| `GET /feedback/inbox` | Admin | everything, unhandled first, with counts |
+| `PATCH /feedback/:id` | Admin | record the status and the reply |
+| `GET /feature-requests` | any signed-in user | the log, most-wanted first, your vote marked |
+| `POST /feature-requests` | any signed-in user | propose an idea |
+| `POST`/`DELETE /feature-requests/:id/vote` | any signed-in user | vote, or take it back |
+| `PATCH /feature-requests/:id` | Admin | decide, and name the release when it ships |
+
+The access rule lives in the database (migration `021_feedback.sql`), not only in
+the controller: a user reads their own messages and Admin reads the inbox, so a
+route added later cannot accidentally widen it.
+
+**The migration was executed, not merely reviewed.** It ran against a real
+PostgreSQL 16 in this sandbox, and four deliberate failures were induced to prove
+the constraints actually fire: an over-length body and an empty body each violate
+the length CHECK, an unknown category violates its CHECK, a second vote by the same
+user is rejected by the vote table's primary key, and the `updated_at` trigger fires
+on update while a *different* user's vote is accepted. This migration needs no
+`ltree` GiST opclass, so unlike the full schema it could be tested here.
+
+**That test caught a real bug in my own first draft.** I had tried to enforce "one
+vote per user per idea" with a unique index on `feature_request (user_id, id)`. It
+can never fire — `id` is the primary key, so no two rows could collide whatever the
+user. The constraint needs a table where the (idea, voter) pair can repeat, so votes
+became rows in `feature_request_vote` and the count is recomputed from it rather
+than incremented. A double tap cannot drift the number, which an increment would.
+
+A second defect was caught by the repository's own checker:
+`check_dart_client.py` refused `/feature-requests/{id}/vote` because the spec
+declared **both** 200 and 201 — Nest defaults a `POST` to 201 and I had also
+declared `@ApiOkResponse`. Voting is idempotent and creates nothing at a new
+location, so it is now explicitly `@HttpCode(200)`.
+
+**Documentation: `docs/RELEASES.md` and `CHANGELOG.md`.** Cadence (monthly minor,
+patch from the release tag for hotfixes), what "green" means before a release (all
+twelve workflows reported, with each one named), the step-by-step cut, the hotfix
+path, the changelog rules, and what each version component means. Every path and
+workflow name it cites was checked against the repository; the workflow table names
+the twelve real display names, and the trigger behaviour of `android-release` and
+`deploy` was read from the files rather than assumed.
+
+**Writing those docs found a real defect, which is recorded rather than fixed here.**
+
+- `apps/mobile_desktop/pubspec.yaml` still reads **`version: 0.5.0+5`**, last bumped
+  at Phase 6.5 (`e57d6f0`). Phases 7 and 8 changed the product and never changed
+  that line, so the app reports itself as 0.5.0 — including the version stamped into
+  any feedback message — while the code is at Phase 8. The `/releases/latest`
+  catalogue defaults still name `0.5.0`/build `5`.
+- **There is no `v0.5` tag.** Tags run `v0.4` → `v0.6`; the `v0.5` milestone
+  (Phase 6 pilot readiness) was completed and recorded in this file but never
+  tagged, so a hotfix for that milestone has nothing to branch from.
+
+Nothing compared those three sources, which is why they drifted. `docs/RELEASES.md`
+states the fix (bump the line, decide about a retroactive `v0.5`, add a CI check)
+and recommends **against** the retroactive tag — a tag added months later claims the
+build was released then, and it was not. Until the bump lands, **no artefact built
+from this repository should be trusted to report its own version**.
+
+**Not delivered, and named so it is not discovered later:** the in-app feedback
+button and the Admin inbox screen (next slice); no PDF export (A-29); the API has no
+version endpoint, so `docs/RELEASES.md` records that a support conversation cannot
+start with "which server version" — the cheap fix is a `version` field on `/health`,
+which already exists and is already public.
+
+Tests: 254 passing in 17 suites (24 new for feedback). `tsc` and
+`eslint --max-warnings=0` clean; `openapi.json` is 72 paths and 93 schemas;
+`check_dart_client`, `check_i18n` and `check_dart_symbols` all OK.
