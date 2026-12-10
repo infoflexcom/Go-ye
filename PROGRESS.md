@@ -1497,6 +1497,11 @@ both directions.
 
 **Verified here:** 264/264 jest (was 261), `tsc` clean, `eslint` clean, OpenAPI 72/84/98,
 Dart client 98 models, i18n and dart-symbol checks OK. **The hierarchy suite could not run
-here** — no `ltree` (the standing sandbox limit), so the new e2e assertion is proven in CI
-or not at all, and it is written into the exit record that way.
+here** — no `ltree` (the standing sandbox limit). It needed CI, and CI supplied it: on
+`d44ab58` the `API — lint, test, build` job's **"Hierarchy + routes on real Postgres"**
+step is **success** (run 48473997758), so the new assertion — absent from the default
+list, present under `?status=removed` — executed against a real `postgres:16` service
+container, not a mock.
+
+**All seven workflows green on `d44ab58`.**
 
