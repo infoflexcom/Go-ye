@@ -184,8 +184,76 @@ Never automate step 3 until Phase 6 has a tested job and an alert on failure.
 
 ## 9. Sign-off
 
-| Role | Name | Date |
-|---|---|---|
-| Director, RCCG Evangelism Directorate | | |
-| Data protection contact | | |
-| Infoflex lead | | |
+### 9.1 What this sign-off covers
+
+Signing below attests to **three different things**, and they do not all rest on the
+same evidence. Naming which is which is the point of this section:
+
+1. **The technical controls are as described.** Evidence: 42 requirement rows in §1–§7,
+   each naming the file, endpoint or test that proves it. **28 rows are ✅** and were
+   re-read against the code at the Phase 8 close — and two of those 28 (4.3, 4.4) are
+   ✅ *conditionally*: the configuration exists and is reviewed, but `terraform apply`
+   has never run, so neither is live yet.
+2. **The open items are accepted for the pilot.** There are **14 ⚠️ rows**, and they are
+   listed in §9.2 below with the person who must close each. A signature accepts them
+   as known and bounded; it does not make them go away.
+3. **The legal wording is approved.** This is the part no engineer can do — the privacy
+   notice at `docs/PRIVACY_POLICY.md`, the consent text at
+   `GET /privacy/consent-text`, the breach procedure in §7. Approving it is a legal act.
+
+### 9.2 The 14 open items, and who closes each
+
+A signature that does not say what it is signing over is decoration. These are the
+exceptions.
+
+| # | Item | Owner | Blocks pilot? |
+|---|---|---|---|
+| 1.5 | Paper member form needs a consent line | Director | Yes |
+| 1.6 | No `guardian_consent` field for under-18s | Infoflex lead (code) | Yes, if under-18s are enrolled |
+| 2.8 | Named data-protection contact per country | Director | Yes |
+| 3.4 | Retention job not built — nothing deletes candidates | Infoflex lead | No, but data accumulates |
+| 4.5 | Local cache/queue not encrypted (A-20) | Infoflex lead | No — cache only, wiped at sign-out |
+| 4.10 | No audit log of *reads* (deliberate) | Infoflex lead | No — proposal in `docs/SECURITY.md` §5 |
+| 5.1 | Privacy policy is not readable inside the app | Director decides | Yes — decide screen or shipped document |
+| 5.4 | Policy is English only | Director / translation review | No |
+| 6.2 | Real postal address for the policy | Director | Yes |
+| 6.3 | DPA wording with SMS/WhatsApp providers | Director + legal | Yes |
+| 6.4 | Providers still mocked | Owner (accounts + keys) | No — app works mocked; real SMS needs it |
+| 6.5 | Incident contact tree | Director | Yes |
+| 6.6 | Data-protection training module missing from the pack | Director | No |
+| 6.7 | This sign-off | All three | Yes — it is this table |
+
+**8 of the 14 block a pilot.** Separately, the two conditional ✅ rows (4.3 TLS, 4.4
+encryption at rest) become real the moment `terraform apply` runs — until then traffic
+is plain HTTP in dev and CI, which is item 1 of `docs/OWNER_ACTIONS.md`.
+
+### 9.3 Signature
+
+Signing attests to the three things in §9.1, having read §9.2 and accepting the open
+items listed against your role as known and bounded.
+
+| Role | Name (print) | Signature | Date |
+|---|---|---|---|
+| Director, RCCG Evangelism Directorate | ______________________________ | ______________________ | __________ |
+| Data protection contact | ______________________________ | ______________________ | __________ |
+| Infoflex lead | ______________________________ | ______________________ | __________ |
+
+**Status: UNSIGNED as of 2026-12-10.** No row above has been reviewed by a human. The
+✅ symbols in §1–§7 are the code's claims, re-checked against the code by the build
+team — they are not a signatory's assertion, and §9.1 point 3 is not something a build
+team can sign at all.
+
+The checklist item that tracks this is item 4 in `docs/OWNER_ACTIONS.md`.
+
+### 9.4 What must happen before this table is signed
+
+1. Read §1–§8. Each row names its evidence; spot-check three.
+2. Settle §9.2 rows 5.1 (privacy policy in-app or shipped), 6.2 (address) and 1.5
+   (member form) — these are decisions, not work.
+3. Legal review of `docs/PRIVACY_POLICY.md` and the consent wording.
+4. Sign, scan, and attach to the Directorate's records. Update the date in this file
+   and change the status line above.
+
+If any of §9.2's blocking items is **not** accepted for the pilot, the pilot does not
+start. That is the correct outcome: a compliance document whose exceptions are
+implicit is worse than none, because it looks like assurance.

@@ -53,10 +53,64 @@ const flag = (name: string, fallback: number): number => {
   return value;
 };
 
+const flagText = (name: string, fallback: string): string => {
+  const found = args.find((a) => a.startsWith(`--${name}=`));
+  return found ? found.split('=')[1] : fallback;
+};
+
+/**
+ * The three profiles the brief names, plus the measured-only one.
+ *
+ * `--profile=` selects one so that a run can never be ambiguous about what it
+ * claimed. A bare `--users=5000` produces a number nobody can place: 5,000 is not
+ * 10,000, and a report that says "load tested at 5,000" proves less than one that
+ * says "1,000 profile, 10,000 not attempted". Every run prints the profile and
+ * whether it is the spec's figure.
+ *
+ * The spec's 10,000 users arrive with 1M converts and 500k members behind them —
+ * the row counts *are* the workload. Running 10,000 users against a fixture holds
+ * two thousand rows measures the harness and the empty table, not the app, so a
+ * profile can be listed as a shape without being a valid claim at that size.
+ */
+interface Profile {
+  name: string;
+  users: number;
+  durationSeconds: number;
+  /** True only for the spec's own figure: 10,000 users, 2 s p95. */
+  isSpecFigure: boolean;
+}
+
+const PROFILES: Record<string, Profile> = {
+  '100': { name: '100', users: 100, durationSeconds: 60, isSpecFigure: false },
+  '1000': {
+    name: '1,000',
+    users: 1000,
+    durationSeconds: 120,
+    isSpecFigure: false,
+  },
+  '10000': {
+    name: '10,000',
+    users: 10000,
+    durationSeconds: 180,
+    isSpecFigure: true,
+  },
+};
+
+const profileArg = flagText('profile', '100');
+if (!PROFILES[profileArg]) {
+  throw new Error(
+    `--profile must be one of ${Object.keys(PROFILES).join(', ')}; got "${profileArg}"`,
+  );
+}
+const profile = PROFILES[profileArg];
+
 const opts: Opts = {
   baseUrl: process.env.Goye_BASE_URL ?? 'http://127.0.0.1:3000',
-  users: flag('users', 200),
-  durationSeconds: flag('duration', 60),
+  // An explicit --users overrides the profile's count, so a machine that cannot
+  // reach 10,000 can still measure the same mix at a smaller size — and the
+  // report says both numbers rather than pretending they are the same.
+  users: flag('users', profile.users),
+  durationSeconds: flag('duration', profile.durationSeconds),
   budgetMs: flag('budget', 2000),
 };
 
@@ -378,8 +432,40 @@ async function main(): Promise<void> {
   process.stdout.write('\n');
 
   const { ok, lines } = report();
+  // The profile goes *above* the numbers, always. A table of p95 values with no
+  // statement of what was run is the single easiest way to overstate a load test,
+  // and it is the thing a reader checks first.
+  console.log(
+    [
+      '',
+      'profile   : ' + profile.name + ' named users',
+      'run at    : ' +
+        opts.users.toLocaleString() +
+        ' virtual users, ' +
+        opts.durationSeconds +
+        's',
+      'spec figure: ' +
+        (profile.isSpecFigure
+          ? 'YES — this is the 10,000-user profile the brief specifies'
+          : 'no — the brief specifies 10,000 users; this run is below it'),
+      'budget    : p95 ≤ ' + opts.budgetMs + ' ms per scenario',
+      'target    : ' + opts.baseUrl,
+      '',
+    ].join('\n'),
+  );
   console.log(lines.join('\n'));
   await db.end();
+
+  // A profile that is below the spec's figure cannot report PASS as if it settled
+  // the question. It says what it measured and names what is still open.
+  if (!profile.isSpecFigure) {
+    console.log(
+      '\nnote: the ' +
+        profile.name +
+        '-user profile passed. The 10,000-user figure in the brief remains ' +
+        'unproven and needs a deployed instance — see docs/LOAD_TEST_RESULTS.md.',
+    );
+  }
 
   if (!ok) {
     console.error(

@@ -1453,3 +1453,32 @@ nothing ever noticed the list showed erased people.
 count fell by one after an erasure. It never asked whether the record left the *list*. It
 does now, in both directions: absent by default, present under `?status=removed`.
 
+
+## D-74 — PDF is rendered server-side with `pdfkit`, and the client gets a byte channel
+
+**At the Phase 8 close**, asked to finish the PDF export that A-29 had deferred.
+
+**Options.** (a) Render on the client with a Dart PDF package — the client would
+need the numbers *and* the layout logic, and Android, iOS and Windows would each have
+to be right. (b) Render in a headless browser — a browser in the API image for one
+document. (c) `pdfkit` in the API, streaming straight to the response.
+
+**Chosen: (c).** The report object already exists on the server for CSV and
+SpreadsheetML; PDF becomes a third rendering of the same object, so the three outputs
+cannot disagree about a figure. `pdfkit` is pure JavaScript, ~1 MB, no native binary —
+it installs where a headless Chromium would not.
+
+**The consequence that is easy to miss** is on the client. Every other export is a
+string, so `sendText`/`downloadText`/`saveExport` all end in `utf8.decode` and
+`writeAsString`. A PDF is *bytes*, and running it through a UTF-8 decoder does not
+throw — it produces a file that opens to a blank page, the worst possible failure
+because it looks like success. So a second path was added rather than reusing the
+first: `ApiTransport.sendBytes` → `ApiClient.downloadBytes` → `KpiRepository.exportPdf`
+→ `saveExportBytes`, and the screen's export button now asks which format.
+
+**Considered and rejected:** returning the PDF as base64 inside a JSON response. It
+reuses the text path — which is exactly the trap — at ~33% size cost, and one
+mis-typed decode yields the same blank page.
+
+**What this does not decide:** fonts. Standard Helvetica only, so non-Latin names
+drop glyphs (A-33).

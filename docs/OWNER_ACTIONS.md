@@ -1,0 +1,226 @@
+# Owner actions — what only a human can do
+
+**Everything in the build that can be done without you, is done. This is the list of
+what cannot be.**
+
+Every item below needs something that is not software: an account, a payment, a
+credit card, a signature, or a legal decision. None of them is a failure of the build
+— they are the boundary of it. Each has: what to provide, where it goes, the command
+or workflow that proves it, and **what a success looks like**.
+
+Status: **all four are ready, waiting on owner.** Nothing is blocked on code.
+
+---
+
+## 1. A cloud account, so the staging and production APIs exist
+
+**Why it blocks other things:** items 2 and 3b need a deployed instance, and the
+compliance rows 4.3 (TLS) and 4.4 (encryption at rest) are ✅ *in configuration* and
+never `apply`-ed. Until this runs, real traffic is plain HTTP.
+
+### What to provide
+
+An AWS account (the terraform targets AWS; a different cloud means rewriting
+`infra/`, which is a change of plan, not a config tweak) with:
+
+- An IAM user or role for Terraform: `AmazonRDSFullAccess`,
+  `AmazonECS_FullAccess`, `AmazonS3FullAccess`, `CloudFrontFullAccess`,
+  `ElasticLoadBalancingFullAccess`, `IAMFullAccess`.
+- A budget alert at whatever ceiling you can live with. The default sizing in
+  `infra/` is not free; read `infra/README.md` before applying.
+- Two names, e.g. `api.staging.goye.ng` and `api.goye.ng`, with DNS you control.
+
+### Where it goes
+
+In **GitHub**, in the repository's Settings → Secrets and variables → Actions. (This is
+GitHub's settings page, not a screen in the Go-Ye app — the app has no Settings screen
+and never has.)
+
+| Kind | Name | Value |
+|---|---|---|
+| Secret | `AWS_ACCESS_KEY_ID` | the access key |
+| Secret | `AWS_SECRET_ACCESS_KEY` | the secret |
+| Secret | `AWS_REGION` | e.g. `eu-west-1` |
+| Variable | `GOYE_STAGING_HOST` | the hostname once it exists |
+
+And a real `JWT_SECRET` and `TOKEN_PEPPER` — **generate them, do not reuse the
+development values.** The API now refuses to start in production with the dev pepper
+(D-69), which is the guard working.
+
+```bash
+openssl rand -base64 48    # JWT_SECRET
+openssl rand -base64 48    # TOKEN_PEPPER
+```
+
+### The command
+
+```bash
+gh workflow run deploy.yml -f environment=staging
+```
+
+### What proves it worked
+
+1. **Deploy.yml is green** in the Actions tab.
+2. This returns HTTP 200 with `{"status":"ok"}`:
+   ```bash
+   curl -fsS https://api.staging.goye.ng/health
+   ```
+3. TLS is real — this exits 0 and prints `TLSv1.3`:
+   ```bash
+   curl -fsS -o /dev/null -w '%{ssl_verify_result}' https://api.staging.goye.ng/health
+   openssl s_client -connect api.staging.goye.ng:443 -tls1_3 </dev/null | grep Protocol
+   ```
+4. `GET /openapi.json` on the deployed host returns 72 paths.
+5. Back in `docs/COMPLIANCE.md` §9.2, rows 4.3 and 4.4 move from "configured, never
+   applied" to simply green. **Update those two rows when this item completes.**
+
+---
+
+## 2. A load test on the deployed instance — the 10,000-user figure
+
+**Why it is here:** `docs/LOAD_TEST_RESULTS.md` records 100 users at p95 173 ms and
+1,000 users at p95 1.9 s on a 2-vCPU box with the full 1M-row fixture. The 10,000-user
+run was **attempted and failed** — pool exhaustion at `DbService.asUser`, 500s on
+`/dashboards/me`. That is a sizing decision with a price, so it is yours.
+
+### What to provide
+
+A deployed instance sized for it. From the measured failure, the minimum is:
+
+- **≥ 8 vCPU** for the API, **more than one API process** behind the load balancer,
+  each with its own connection pool (a single process caps total concurrency).
+- RDS `db.r6g.xlarge` or larger, with `max_connections` ≥ 400, or **PgBouncer** in
+  front. PostgreSQL's default 100 connections is not enough for 10,000 users and is
+  the second thing that will fail.
+- If the cost is unacceptable, that is a legitimate answer: record the number you
+  *are* willing to promise, and the figures in `LOAD_TEST_RESULTS.md` stand as "this
+  is what a small box does".
+
+### Where it goes
+
+Nothing to install. The runner is `tools/load-test.sh` and it takes the target as an
+environment variable.
+
+### The command
+
+```bash
+GOYE_TARGET=https://api.staging.goye.ng \
+DATABASE_URL="$STAGING_DATABASE_URL" \
+./tools/load-test.sh 10000
+```
+
+Run `100` and `1000` against the same target first — if those are slower than the
+local figures, the network or the instance is the problem, not the scale.
+
+### What proves it worked
+
+1. The output's header line reads `profile : 10,000 named users` **and**
+   `spec figure: YES — this is the 10,000-user profile the brief specifies`.
+2. Every scenario says `PASS`, and no `non-2xx responses` block appears.
+3. The context block printed the real CPU count and row counts — paste it too.
+4. Copy the table into `docs/LOAD_TEST_RESULTS.md` under a new heading with the date,
+   and change the "not been met" sentence at the top of that file.
+
+**If it fails, that is a real result.** Record it with its cause, exactly as the
+2026-12-10 failure was recorded. A failed run with a diagnosis is worth more than an
+unrun plan.
+
+---
+
+## 3. Apple Developer account + a macOS runner — the iOS leg
+
+**Why it is here:** iOS cannot be compiled on Linux. `ios.yml` is written, complete,
+and gated on a repository variable; it has never produced a signed `.ipa`.
+
+### What to provide
+
+1. An **Apple Developer Program** membership, **US$99/year**, enrolled as an
+   organisation (a personal account cannot publish under the Directorate's name and
+   cannot be converted later). Organisation enrolment needs a D-U-N-S number and takes
+   24–48 hours.
+2. The **Team ID** (10 characters) from the developer portal.
+3. A distribution certificate + a provisioning profile, base64-encoded.
+4. An App Store Connect API key (Key ID, Issuer ID, `.p8` file).
+
+### Where it goes
+
+Full click-by-click detail in **`docs/IOS_RELEASE_STEPS.md`** — steps 1 to 4 build the
+credentials, step 5 puts them in GitHub.
+
+Summary of what goes into GitHub's Settings → Secrets and variables → Actions (again,
+GitHub's page, not the app):
+
+| Kind | Name |
+|---|---|
+| Secret | `IOS_CERTIFICATE_P12`, `IOS_CERTIFICATE_PASSWORD`, `IOS_PROVISIONING_PROFILE` |
+| Secret | `APPSTORE_KEY_ID`, `APPSTORE_ISSUER_ID`, `APPSTORE_PRIVATE_KEY` |
+| Secret | `GOYE_GATE_EMAIL`, `GOYE_GATE_PASSWORD` (same gate account Android uses) |
+| Variable | `IOS_TEAM_ID` |
+| Variable | **`IOS_SIGNING_READY` = `true`** ← this is the switch |
+
+### The command
+
+Actions → **iOS — build, sign and upload** → *Run workflow*, with `upload_testflight`
+ticked. Or `gh workflow run ios.yml -f upload_testflight=true`.
+
+### What proves it worked
+
+1. Job `iOS compile (no signing)` is green — this already runs today and proves the
+   code compiles for Apple's platform.
+2. Job `iOS sign, export .ipa, TestFlight` is green, and its log shows
+   `ipa: … (<n> bytes)` with n > 1,000,000.
+3. The `goye-ios-ipa` artefact downloads from the run page.
+4. **TestFlight shows the build as "Ready to Test"** — not merely "Processing". A
+   binary can pass CI and still be rejected here.
+5. **Install it on a real iPhone, sign in, and see the same figures as Android.**
+   Only this step makes 8.7's iOS leg true. Update `PROGRESS.md` and
+   `docs/PHASE_8_VERIFICATION.md` §5 when it happens.
+
+---
+
+## 4. Sign `COMPLIANCE.md` §9
+
+**Why it is here:** it is a legal attestation. No engineer can sign it, and §9.1 point
+3 — that the legal wording is approved — is specifically not something the build team
+can assert.
+
+### What to provide
+
+Three people, having read the document:
+
+| Role | Closes which open rows |
+|---|---|
+| Director, RCCG Evangelism Directorate | 1.5 (member form consent), 2.8 (country contacts), 5.1 (privacy policy placement), 6.2 (postal address), 6.5 (incident tree), 6.6 (training module) |
+| Data protection contact | 6.3 (provider DPA wording), and the breach procedure in §7 |
+| Infoflex lead | 1.6 (`guardian_consent` field), 3.4 (retention job), 4.5, 4.10, 5.4 |
+
+### Where it goes
+
+`docs/COMPLIANCE.md` §9.3 — the three rows. Print, sign, scan; also replace the status
+line "UNSIGNED as of 2026-12-10" with the date.
+
+### What proves it worked
+
+1. All nine cells in the §9.3 table are filled — name, signature and date per row.
+2. The status line below the table says signed, with the date.
+3. The signed scan is filed with the Directorate's records (not only in Git — Git is
+   not a legal archive).
+4. **8 of the 14 open rows block the pilot.** If a signatory declines to accept one of
+   them, the pilot does not start until it is fixed. That is §9.4's rule, and it is
+   deliberate.
+
+---
+
+## What "done" means for this file
+
+The four items above are all that stands between the build and a working pilot. None
+of them is code. When an item completes, edit this file: move it from "waiting" to a
+date and a one-line pointer to the evidence. A checklist that is never updated is the
+same as no checklist.
+
+| # | Item | Status | Evidence when done |
+|---|---|---|---|
+| 1 | Cloud account + deploy | **Ready, waiting on owner** | `deploy.yml` green, `/health` 200 over TLS 1.3 |
+| 2 | 10,000-user load test on staging | **Ready, waiting on owner** | `profile : 10,000` + all PASS in `LOAD_TEST_RESULTS.md` |
+| 3 | iOS signed build + TestFlight | **Ready, waiting on owner** | Build installed on a phone, signing in |
+| 4 | COMPLIANCE §9 signature | **Ready, waiting on owner** | Three signed rows, status line dated |

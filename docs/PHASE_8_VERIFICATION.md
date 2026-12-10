@@ -12,14 +12,14 @@ which is which rather than presenting a green summary of the parts that were eas
 
 | Check | Command | Result |
 |---|---|---|
-| Full API test suite | `jest` in `apps/api` | **255 passed, 17 suites** |
+| Full API test suite | `jest` in `apps/api` | **274 passed, 19 suites** |
 | Type check | `tsc --noEmit` | clean |
 | Lint | `eslint src --max-warnings=0` | clean |
 | OpenAPI spec | `npm run openapi` | 72 paths, 84 operations, 98 schemas |
 | Dart client generation | `tools/gen_dart_client.py` | 98 models, 84 operations |
 | Client structural check | `tools/check_dart_client.py` | OK |
 | Dart symbol consistency | `tools/check_dart_symbols.py` | OK (59 lib + 27 test files) |
-| Translations | `tools/check_i18n.py` | 487 keys × 6 languages, all present |
+| Translations | `tools/check_i18n.py` | 491 keys × 6 languages, all present |
 | Feedback migration | executed against PostgreSQL 16 | constraints and the vote key made to fail on purpose; all fired |
 | `/metrics` and `/operations` | live `node dist/main.js` | 200 with correct content type; exposition accepted by a real Prometheus parser; `/operations` 401 unauthenticated |
 | Version sources agree | `tools/check_version.py --tag v0.8` | OK — pubspec `0.8.0+8`, compiled default, display constant and three API fallbacks all agree, and the tag matches |
@@ -28,6 +28,18 @@ which is which rather than presenting a green summary of the parts that were eas
 Nine of those ten were run in this session and their output is in the transcript. The
 feedback migration check was the one that needed a database, and it ran because
 `021` needs no `ltree` GiST opclass.
+
+**Updated at the Phase 8 close** (2026-12-10), where the numbers above moved and the
+two "cannot run here" claims were retired:
+
+| Check | Before | At the close |
+|---|---|---|
+| API suite | 255 / 17 suites | **274 / 19 suites** (PDF renderer + controller format switch) |
+| Translations | 487 keys | **491** (four format-choice strings × 6 languages) |
+| OpenAPI | 72 paths / 84 ops / 98 schemas | unchanged |
+| Hierarchy suite | "cannot run here — no `ltree`" | **ran here**: PostgreSQL 18 with `ltree` and `btree_gist`, all 21 migrations applied |
+| Load test | "cannot run here" | **ran here**, three profiles — §6 |
+| iOS | stub | `ios.yml` complete and credential-gated; **still never signed** (`docs/IOS_RELEASE_STEPS.md`) |
 
 ---
 
@@ -131,19 +143,30 @@ because it is the single largest "supported platform" claim that is not backed.
 
 ## 6. The load test
 
-Not run here (§2). The recorded figure is from Phase 5.2 and remains the only one:
+**Run for real at the Phase 8 close**, against the full fixture. The earlier blocker
+("no migrated schema") was true only of the *previous* sandbox: PostgreSQL 18 with
+`ltree` and `btree_gist` is installable here (`embedded-postgres`), so the schema, the
+1,000,252-convert / 500,252-member seed and the harness all ran on one machine.
 
-> **2 s p95 at 100 concurrent virtual users on a 2-core sandbox** — not the proposal's
-> 10,000 users.
+Full tables and the failure analysis are in **`docs/LOAD_TEST_RESULTS.md`**. The
+summary:
 
-A-25 states precisely what that does and does not prove: the harness is one Node
-process, so its own event loop bounds concurrency long before the database does; the
-per-request cost is index lookups rather than scans, so 10,000 users is an
-extrapolation, not a measurement. **It must be re-run against the deployed pilot
-instance and the number recorded there before anyone quotes it to the Board.**
+| Profile | Result | p95 (worst scenario) |
+|---|---|---|
+| 100 users | **PASS** | 173 ms — 11× inside the budget |
+| 1,000 users | **PASS**, 60 ms of headroom | 1,881 ms |
+| 10,000 users | **FAILED** | 19,456 ms, plus ~20,000 HTTP 500s |
 
-Running it here would fail at the first query, because there is no migrated schema to
-query.
+The 10,000-user failure is **connection-pool exhaustion** at `DbService.asUser`
+(`timeout exceeded when trying to connect`), not slow SQL — the same queries answer in
+104 ms on the same rows when the queue is empty. So the brief's 10,000-user target is
+**not met**, and the fix is sizing (several API processes, a larger
+`max_connections` or PgBouncer), which is a cost decision recorded as item 2 of
+`docs/OWNER_ACTIONS.md`. A-25 stays open.
+
+**Quoting rule:** the sentence to use is "p95 173 ms at 100 users and 1.9 s at 1,000
+users, on 1M real rows on a 2-vCPU box; 10,000 is unproven". Anything shorter than
+that omits the number that matters.
 
 ---
 

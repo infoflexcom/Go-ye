@@ -1177,14 +1177,20 @@ defines; it compiles and runs unit tests and has never signed in against a backe
 device. `docs/PHASE_8_VERIFICATION.md` §5 lists the four steps needed to close it and
 who owns each.
 
-**The load test's only figure remains Phase 5.2's**: 2 s p95 at 100 concurrent users on
-a 2-core sandbox, not 10,000 users (A-25). Re-running it needs a deployed instance.
+**The load test now has real figures, and they are not the brief's.** Measured
+2026-12-10 against the full 1M-convert / 500k-member fixture on a 2-vCPU box
+(`docs/LOAD_TEST_RESULTS.md`): **100 users p95 173 ms**, **1,000 users p95 1.9 s**
+(both pass, the second with almost no headroom), and **10,000 users failed** — pool
+exhaustion at `DbService.asUser`, p95 19 s, ~20,000 500s. The 10,000-user target is
+therefore **not met**; it needs several API processes and a larger `max_connections`,
+which is a deployment sizing decision (item 2 of `docs/OWNER_ACTIONS.md`). A-25 stays
+open and is now sharper than when it was written.
 
 ## Phase 8 — exit gate record
 
 | Gate | Evidence | State |
 |---|---|---|
-| **8.1** KPI dashboard; quarterly/annual export | `GET /kpis/report` + `/export` (CSV, SpreadsheetML); the `/admin/kpi` screen with the 60% target judged on its tile; `docs/KPI_DEFINITIONS.md`; KPI SQL verified by `test/kpi-probe/` in CI against a real PostgreSQL (Q1 2026 fixture: 38% within 24h, 75% completion, 15 baptised, 8 planted). **PDF not delivered** (A-29) | ✅ 16 tests |
+| **8.1** KPI dashboard; quarterly/annual export | `GET /kpis/report` + `/export` (**CSV, SpreadsheetML, PDF**); the `/admin/kpi` screen with the 60% target judged on its tile and a format sheet naming what each format is for; `docs/KPI_DEFINITIONS.md`; KPI SQL verified by `test/kpi-probe/` in CI against a real PostgreSQL (Q1 2026 fixture: 38% within 24h, 75% completion, 15 baptised, 8 planted). **PDF delivered at the Phase 8 close, withdrawing A-29** (D-74) — `pdfkit`, rendered server-side, judged target in green/red, no personal data | ✅ 22 tests |
 | **8.2** Operational monitoring, cost/usage caps | `GET /metrics` (Prometheus 0.0.4) and `GET /operations` (database / sync queue / spend, worst-of status). Verified live: exposition parsed by a real Prometheus client, `/operations` 401 unauthenticated. **A 404 counted by nothing** was found and fixed by measurement. No Grafana, no pager (D-59) | ✅ 35 tests |
 | **8.3** Feedback, feature log, release cadence | 9 API routes + 3 screens; migration `021` executed against PostgreSQL 16 with four induced failures all rejected; `docs/RELEASES.md`, `CHANGELOG.md`. 9 new API routes were each given a response model (D-70: a later audit found the
 pre-existing "8 operations return `dynamic`" list named seven that had no JSON body to
@@ -1192,10 +1198,10 @@ type, and one — consent — that was genuinely untyped). Layout overflow found
 | **8.4** `MAINTENANCE.md` | Backups (30/7-day PITR, multi-AZ), restore, both keys and what each ends, dependencies (no Dependabot — stated), new country, new parish, data removal, audit brief | ✅ |
 | **8.5** `SYSTEM_BIBLE.md` | 13 sections; 25 tables, 19 modules, 19 controllers — each counted, not recalled; credential *locations* only | ✅ |
 | **8.6** `FINAL_REPORT.md` | Every proposal §7 metric mapped (8 of 9 producible, cost-per-soul partial); Modules A/B/C against the flowchart; roadmap ordered by risk removed | ✅ |
-| **8.7** Final verification | `docs/PHASE_8_VERIFICATION.md`: 255 tests, tsc, eslint, OpenAPI 72/84/97, three Dart checkers, i18n 487×6, live `/metrics`. Hierarchy suite and load test **cannot run here** (no `ltree`) and are green in CI / outstanding respectively. **iOS never verified** | 🟨 as recorded |
-| API suite | **255/255, 17 suites** | ✅ |
+| **8.7** Final verification | `docs/PHASE_8_VERIFICATION.md`: 274 tests, tsc, eslint, OpenAPI 72/84/98, three Dart checkers, i18n 491×6, live `/metrics`. **The hierarchy suite now runs locally** (Phase 8 close: PostgreSQL 18 with `ltree`/`btree_gist` from `embedded-postgres`), and **the load test ran for real** — see `docs/LOAD_TEST_RESULTS.md`. iOS: `ios.yml` is complete and credential-gated but **has never produced a signed build** | 🟨 one leg outstanding, documented in `docs/OWNER_ACTIONS.md` |
+| API suite | **274/274, 19 suites** | ✅ |
 | `tsc --noEmit`, `eslint --max-warnings=0`, `npm run build` | clean | ✅ |
-| `check_dart_client` / `check_i18n` / `check_dart_symbols` | OK — 98 models / 84 operations; 487 keys × 6; 59 lib + 27 test files | ✅ |
+| `check_dart_client` / `check_i18n` / `check_dart_symbols` | OK — 98 models / 84 operations; 491 keys × 6; 59 lib + 27 test files | ✅ |
 | CI on `76cd0e7` | API, OpenAPI + Dart client, Flutter, Docker, Infra, Windows, Android — **seven green** | ✅ |
 | CI on the tag `v0.8` (`3ba62ae`) | The same seven green, plus `Android — pilot release`, which **failed by design**: it refuses to build a pilot artefact without `GOYE_SENTRY_DSN`, naming the missing secret. That is the D-44 guard working, not a regression — and it is the one workflow a tag triggers that a branch push does not | 🟨 guard correct, secret unsupplied |
 | `docs/phase-8-demo.md` | written; every figure from a command run here | ✅ |
@@ -1370,6 +1376,13 @@ row rather than left for the exit gate further down.
 **The 8.3 gate row made a claim D-70 disproved** — "8 operations that returned `dynamic`
 were typed". Corrected in place to say what the nine new routes did and what the audit
 later found.
+
+**Phase 3 has a tag, finally.** `phase-3-complete` → **`b4b2179`**, the commit the
+Phase 3 exit gate cites. It follows the existing `phase-0/1/2-complete` naming rather
+than inventing a `v`-number: `v0.3` is Phase 4's, and renumbering a published list to
+repair one gap would break every other reference to it. The hash is recorded here
+because that is what `MASTER_SPEC.md` asks of a phase close, and a tag alone is not a
+record.
 
 **`docs/phase-3-demo.md` did not exist.** Not deleted — never created (`git log --all`
 finds no commit touching it). Phase 3 shipped, was never tagged, and had no demo document,
