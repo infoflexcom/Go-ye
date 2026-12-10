@@ -1422,3 +1422,7 @@ sentences: **3 caught, 6 legitimate passes**.
 eight demo docs (3 mutations caught); `check_version` OK; i18n OK; dart client and symbols
 OK.
 
+**CI green on `688904c`, all seven.** `Flutter — analyze and test` runs both doc checkers,
+so this green is a fresh container agreeing that no document names a screen the app does
+not have — not this sandbox agreeing with itself.
+
