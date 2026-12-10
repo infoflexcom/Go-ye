@@ -1465,3 +1465,38 @@ reads the row back with real SQL (holds); the usage report exposes no phone numb
 
 **CI green on `961d18c`, all seven.**
 
+## Post-close: the erased record that stayed in the list
+
+The compliance audit recorded — and I said I would not fix during an audit — that
+`GET /converts` had **no `status` filter**, so a record erased to `status = 'removed'`
+still appeared in the list and could be opened. On reflection the "don't change behaviour
+during an audit" reasoning was wrong for this one. It is a privacy control, a worker
+reaches it from the very list that then misreports it, and the fix is narrow enough to
+prove in one place (D-73).
+
+**The rule:** visible = `active` + `inactive`; `removed` only when asked for.
+
+`inactive` stays visible deliberately — that is what withdrawn consent looks like, and a
+pastor who cannot see a withdrawal cannot honour it. Hiding it would trade a small
+compliance failure for a worse one. `removed` is a marker row kept for counts and audit;
+`?status=removed` is how an auditor finds it, and nothing is deleted.
+
+**Both queries share one expression.** The page and the count pass the same array, because
+a total that contradicts the rows under it is the defect already fixed twice in the
+dashboard roll-ups (D-33, D-42).
+
+**A test caught the change.** `services.spec.ts` asserted `LIMIT $4` / `params[3]`; the
+new array shifted them. The fixture was updated *and* three assertions added where there
+were none — the default omits `removed`, the count's filter equals the page's, and
+`?status=removed` still works. The old test proved only that the clamp worked, which is
+why nothing noticed the list showed erased people.
+
+**The e2e gap was the real one.** `phase4.e2e-spec.ts` proved the dashboard count fell by
+one after an erasure and never asked whether the record left the *list*. It does now, in
+both directions.
+
+**Verified here:** 264/264 jest (was 261), `tsc` clean, `eslint` clean, OpenAPI 72/84/98,
+Dart client 98 models, i18n and dart-symbol checks OK. **The hierarchy suite could not run
+here** — no `ltree` (the standing sandbox limit), so the new e2e assertion is proven in CI
+or not at all, and it is written into the exit record that way.
+

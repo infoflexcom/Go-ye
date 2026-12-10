@@ -23,6 +23,12 @@ export const CONVERT_STAGES = [
   'Planted in Parish',
 ] as const;
 
+/** Matches the `convert_status` enum in `001_init.sql`. */
+export const CONVERT_STATUSES = ['active', 'inactive', 'removed'] as const;
+
+/** The default visibility for a list: everything a worker works with. */
+export const DEFAULT_VISIBLE_STATUSES = ['active', 'inactive'];
+
 export const LANGUAGES = [
   'EN',
   'Yoruba',
@@ -188,6 +194,24 @@ export class ListConvertsQuery {
   @IsOptional()
   @IsString()
   search?: string;
+
+  /**
+   * Which `status` values to include. Omitted means **everything except
+   * `'removed'`** — see the note in `converts.service.ts`. `inactive` stays visible
+   * because a withdrawn consent record is something a pastor must be able to see and
+   * act on; a `removed` record is not.
+   */
+  @ApiPropertyOptional({
+    enum: CONVERT_STATUSES,
+    isArray: true,
+    description:
+      "Defaults to every status except 'removed'. Pass 'removed' explicitly to " +
+      'audit an erasure, or ' +
+      'list inactive (consent-withdrawn) records only.',
+  })
+  @IsOptional()
+  @IsIn(CONVERT_STATUSES as unknown as string[], { each: true })
+  status?: string | string[];
 
   @ApiPropertyOptional({ type: 'integer', default: 1, minimum: 1 })
   @IsOptional()

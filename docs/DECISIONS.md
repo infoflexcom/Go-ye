@@ -1409,3 +1409,47 @@ asserts each is caught, plus six legitimate cases that must pass: Windows
 Settings and a miss on a correction sentence that wrapped across a line — were found by
 these tests, not by reading the code.
 
+---
+
+## D-73 — An erased record leaves the list, because the list is what a worker sees
+
+The compliance audit found that `GET /converts` filtered by scope, stage and search and
+**never by `status`**. A convert erased to `status = 'removed'` therefore still appeared in
+the list, still opened, and showed "Removed at owner's request" where the name had been.
+
+Nothing leaked: name, phone and address were already gone. Every dashboard was already
+right, because `stats.service.ts` and `004_stats.sql` filter `status = 'active'`. So this
+was **containment, not disclosure** — and saying so is the point, because calling it a
+leak would have been the easier sentence and an untrue one.
+
+What made it worth fixing is who was misled. Erasure is reached from the record the worker
+is looking at (§2.4). They confirm a dialog that names the person. Then they go back and
+the record is still in their list. The reasonable conclusion is that it did not work — so
+they try again (refused as `already_removed`), or they call the helpdesk, or they stop
+trusting the button. A privacy control people believe is broken is a privacy control they
+stop using.
+
+**The rule chosen: visible = `active` + `inactive`; `removed` is opt-in.**
+
+- `inactive` **must** stay visible. That is what a withdrawn consent looks like, and a
+  pastor who cannot see a withdrawal cannot honour it. Hiding it to make erasure tidy
+  would trade one compliance failure for a worse one.
+- `removed` is a marker row kept for counts and audit. A worker has no reason to open one;
+  an auditor does, so `?status=removed` names it explicitly. Defaults hide it; nothing is
+  deleted.
+- **Both queries use one expression.** The page and the count pass the same array, because
+  a total that disagrees with the rows under it is the defect this codebase has fixed
+  twice already in the dashboard roll-ups (D-33, D-42). A `statusFilter()` helper resolves
+  the parameter once, and refuses to widen to nothing if it is handed something invalid.
+
+**A test caught the change, which is the system working.** `services.spec.ts` asserted
+`LIMIT $4` and read `params[3]`; the new array shifted both to `$5` and `params[4]`. The
+fixture was updated *and* three assertions were added where there had been none: that the
+default omits `removed`, that the count's filter equals the page's, and that a caller can
+still ask for `removed` by name. The old test only proved the clamp worked — which is why
+nothing ever noticed the list showed erased people.
+
+**The e2e assertion was the real gap.** `phase4.e2e-spec.ts` already proved the dashboard
+count fell by one after an erasure. It never asked whether the record left the *list*. It
+does now, in both directions: absent by default, present under `?status=removed`.
+

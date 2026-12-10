@@ -10,7 +10,9 @@ import { PoolClient } from 'pg';
 import { DbService, RequestUser } from '../db/db.service';
 import { FollowupService } from '../followup/followup.service';
 import {
+  CONVERT_STATUSES,
   CreateConvertDto,
+  DEFAULT_VISIBLE_STATUSES,
   ListConvertsQuery,
   PromoteConvertDto,
   UpdateConvertDto,
@@ -128,6 +130,15 @@ export class ConvertsService {
     const offset = (page - 1) * pageSize;
 
     return this.db.asUser(user.id, async (c) => {
+      // Which statuses are visible. A record erased to `'removed'` is a marker row
+      // kept for counts and audit -- its name, phone and address are gone, but so is
+      // any reason for a worker to open it. Leaving it in the list made an erasure
+      // look like it had failed (COMPLIANCE.md §2, found at the Phase 8 close).
+      //
+      // `'inactive'` stays visible on purpose: that is what a withdrawn consent looks
+      // like, and a pastor who cannot see a withdrawal cannot honour it. Only the
+      // caller may ask for `'removed'`, and only by name.
+      const statuses = statusFilter(query.status);
       const res = await c.query(
         `SELECT ${selectColumns('c')}
            FROM converts c
@@ -135,23 +146,34 @@ export class ConvertsService {
           WHERE ($1::uuid IS NULL OR c.owner_org_unit_id = $1::uuid)
             AND ($2::convert_stage IS NULL OR c.stage = $2::convert_stage)
             AND ($3::text IS NULL OR c.full_name ILIKE '%' || $3 || '%' OR c.phone ILIKE '%' || $3 || '%')
+            AND c.status = ANY($4::convert_status[])
           ORDER BY c.created_at DESC
-          LIMIT $4 OFFSET $5`,
+          LIMIT $5 OFFSET $6`,
         [
           query.unitId ?? null,
           query.stage ?? null,
           query.search ?? null,
+          statuses,
           pageSize,
           offset,
         ],
       );
+      // The same filter as the page above. Two queries that disagree about what is
+      // visible produce a total that contradicts the rows under it -- the defect
+      // D-33/D-42 records for dashboards, in miniature.
       const total = await c.query<{ count: string }>(
         `SELECT count(*)::text AS count
            FROM converts c
           WHERE ($1::uuid IS NULL OR c.owner_org_unit_id = $1::uuid)
             AND ($2::convert_stage IS NULL OR c.stage = $2::convert_stage)
-            AND ($3::text IS NULL OR c.full_name ILIKE '%' || $3 || '%' OR c.phone ILIKE '%' || $3 || '%')`,
-        [query.unitId ?? null, query.stage ?? null, query.search ?? null],
+            AND ($3::text IS NULL OR c.full_name ILIKE '%' || $3 || '%' OR c.phone ILIKE '%' || $3 || '%')
+            AND c.status = ANY($4::convert_status[])`,
+        [
+          query.unitId ?? null,
+          query.stage ?? null,
+          query.search ?? null,
+          statuses,
+        ],
       );
       return {
         data: res.rows as ConvertRow[],
@@ -530,4 +552,27 @@ export class ConvertsService {
       return res.rows;
     });
   }
+}
+
+/**
+ * Resolve the `status` filter into the array the SQL compares against.
+ *
+ * Default is `DEFAULT_VISIBLE_STATUSES` — everything except `'removed'`. An anonymous
+ * array parameter is used rather than string interpolation so no caller value can
+ * reach the SQL text.
+ */
+function statusFilter(
+  requested: string | string[] | undefined,
+): Array<(typeof CONVERT_STATUSES)[number]> {
+  const fallback = [...DEFAULT_VISIBLE_STATUSES] as Array<
+    (typeof CONVERT_STATUSES)[number]
+  >;
+  if (requested === undefined) return fallback;
+  const list = Array.isArray(requested) ? requested : [requested];
+  const allowed = list.filter((v): v is (typeof CONVERT_STATUSES)[number] =>
+    (CONVERT_STATUSES as readonly string[]).includes(v),
+  );
+  // The DTO already rejects anything else; this keeps an unexpected value from
+  // silently widening the filter to nothing.
+  return allowed.length ? allowed : fallback;
 }

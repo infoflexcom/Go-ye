@@ -206,6 +206,7 @@ extension GoYeApi on ApiClient {
     String? unitId, // query
     String? stage, // query
     String? search, // query
+    List<String>? status, // query
     int? page, // query
     int? pageSize, // query
     String? bearerToken,
@@ -222,6 +223,7 @@ extension GoYeApi on ApiClient {
         'unitId': unitId?.toString(),
         'stage': stage?.toString(),
         'search': search?.toString(),
+        'status': status?.toString(),
         'page': page?.toString(),
         'pageSize': pageSize?.toString(),
       }),

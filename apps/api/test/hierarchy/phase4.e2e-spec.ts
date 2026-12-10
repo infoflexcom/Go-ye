@@ -732,6 +732,24 @@ describe('Privacy: consent, export and erasure (real Postgres)', () => {
       .expect(200);
     expect(after.body.totalConverts).toBe(before.body.totalConverts - 1);
 
+    // And it leaves the *list* too. The dashboard was always right; the list was
+    // not, so a worker who removed a record still saw it sitting there and
+    // reasonably concluded the removal had failed (COMPLIANCE.md §2, D-73).
+    const listed = await http()
+      .get('/converts?pageSize=200')
+      .set(auth(parish))
+      .expect(200);
+    const ids = (listed.body.data as Array<{ id: string }>).map((r) => r.id);
+    expect(ids).not.toContain(convert.id);
+
+    // Unless the caller asks for it by name — an audit needs to find the marker row.
+    const audited = await http()
+      .get('/converts?status=removed&pageSize=200')
+      .set(auth(parish))
+      .expect(200);
+    const auditedIds = (audited.body.data as Array<{ id: string }>).map((r) => r.id);
+    expect(auditedIds).toContain(convert.id);
+
     // A second request is refused rather than rewriting the audit trail.
     await http()
       .post(`/privacy/converts/${convert.id}/erase`)

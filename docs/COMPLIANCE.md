@@ -66,16 +66,20 @@ Two limits a reader should know, neither of which is a defect in the erasure its
 1. **The row still exists, on purpose.** Counts, stage history and the audit trail must
    survive a removal or the Directorate's reports become false the moment someone
    exercises a right. That is the design, and the marker makes it legible.
-2. **A removed record is still listed.** `converts.service.ts` lists by scope, stage and
-   search — **there is no `status` filter**, so a `status = 'removed'` row still appears
-   in `/converts` and can be opened, showing the marker instead of a name. Dashboards are
-   unaffected: every stat filters `status = 'active'`
-   (`stats.service.ts`, `004_stats.sql`), so the numbers stay right. This is a
-   *containment* gap rather than a disclosure one — no name, phone or address is shown —
-   but a worker who removes a record and then still sees it in their list will reasonably
-   think the removal failed. Recorded rather than fixed here, because changing a list
-   filter changes what every screen and test sees, which is Phase 3 behaviour and not a
-   compliance edit.
+2. **A removed record is no longer listed** (fixed — D-73). It used to be: the list
+   filtered by scope, stage and search only, so a `status = 'removed'` row still appeared
+   in `/converts` and could be opened, showing the marker instead of a name. Dashboards
+   were always right, because every stat filters `status = 'active'`
+   (`stats.service.ts`, `004_stats.sql`), so only the list was wrong. That made it a
+   *containment* gap, not a disclosure one — no name, phone or address was shown — but a
+   worker who removed a record and still saw it in their list would reasonably think the
+   removal had failed, and might remove it again or escalate.
+
+   `GET /converts` now defaults to `active` and `inactive`, and takes `?status=removed`
+   for an audit that needs to find the marker row. `inactive` stays visible on purpose:
+   that is what a withdrawn consent looks like, and a pastor who cannot see a withdrawal
+   cannot honour it. The total is filtered by the same expression as the page, so the
+   count cannot contradict the rows beneath it.
 
 ## 3. Storage limitation and retention
 

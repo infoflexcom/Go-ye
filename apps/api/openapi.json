@@ -801,6 +801,23 @@
             }
           },
           {
+            "name": "status",
+            "required": false,
+            "in": "query",
+            "description": "Defaults to every status except 'removed'. Pass 'removed' explicitly to audit an erasure, or list inactive (consent-withdrawn) records only.",
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "enum": [
+                  "active",
+                  "inactive",
+                  "removed"
+                ]
+              }
+            }
+          },
+          {
             "name": "page",
             "required": false,
             "in": "query",

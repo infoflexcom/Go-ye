@@ -82,8 +82,50 @@ describe('ConvertsService', () => {
 
     await service.list(USER, { pageSize: 10_000, page: 1 } as any);
 
-    const select = db.calls.find((c: any) => /LIMIT \$4/.test(c.sql))!;
-    expect(select.params[3]).toBe(200);
+    // $4 is the status array and $5 the limit, since the erasure fix (D-73).
+    const select = db.calls.find((c: any) => /LIMIT \$5/.test(c.sql))!;
+    expect(select.params[4]).toBe(200);
+  });
+
+  it('a list omits erased records but keeps consent-withdrawn ones', async () => {
+    // The defect this pins down: converts erased to status 'removed' still appeared
+    // in the list, so a worker who removed a record saw it again and concluded the
+    // removal had failed (COMPLIANCE.md §2, found at the Phase 8 close).
+    const db = dbFor((sql) =>
+      /count\(\*\)/.test(sql) ? [{ count: '0' }] : [],
+    );
+    const service = new ConvertsService(db);
+
+    await service.list(USER, {} as any);
+
+    const select = db.calls.find((c: any) => /LIMIT \$5/.test(c.sql))!;
+    expect(select.params[3]).toEqual(['active', 'inactive']);
+    expect(select.params[3]).not.toContain('removed');
+  });
+
+  it('the total is filtered exactly like the page, or it contradicts it', async () => {
+    const db = dbFor((sql) =>
+      /count\(\*\)/.test(sql) ? [{ count: '0' }] : [],
+    );
+    const service = new ConvertsService(db);
+
+    await service.list(USER, {} as any);
+
+    const select = db.calls.find((c: any) => /LIMIT \$5/.test(c.sql))!;
+    const count = db.calls.find((c: any) => /count\(\*\)/.test(c.sql))!;
+    expect(count.params[3]).toEqual(select.params[3]);
+  });
+
+  it('a caller may ask for removed records by name', async () => {
+    const db = dbFor((sql) =>
+      /count\(\*\)/.test(sql) ? [{ count: '0' }] : [],
+    );
+    const service = new ConvertsService(db);
+
+    await service.list(USER, { status: 'removed' } as any);
+
+    const select = db.calls.find((c: any) => /LIMIT \$5/.test(c.sql))!;
+    expect(select.params[3]).toEqual(['removed']);
   });
 
   it('treats a negative or zero page as page 1', async () => {
