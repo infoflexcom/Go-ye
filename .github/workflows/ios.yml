@@ -46,7 +46,7 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  # Always runs. Compiles for the simulator with no signing, so a code change that
+  # Always runs. Compiles a release build without signing, so a code change that
   # breaks the iOS build is caught even while there is no certificate. This is the
   # only verification iOS has ever had, and it is worth keeping honest: it proves
   # the code compiles for Apple's platform, not that anything can be installed.
@@ -82,10 +82,15 @@ jobs:
       - name: Unit and widget tests
         run: flutter test
 
-      - name: Build for the simulator
-        # `--simulator` needs no certificate. A device build without one fails, which
-        # is why the release job is separate.
-        run: flutter build ios --release --simulator
+      - name: Build without signing
+        # `--no-codesign` builds the real release AOT binary for a device and skips
+        # only the signature, which is the strongest thing provable without a
+        # certificate. This was `flutter build ios --release --simulator`, which
+        # Flutter does not support: release mode on the iOS simulator fails, and the
+        # step reported exit 1 with no diagnostic readable through the API. The
+        # `sign-and-upload` job does the signed build; this one proves the code
+        # compiles for Apple's platform, which is all it claims.
+        run: flutter build ios --release --no-codesign
 
   # Runs only when signing credentials exist. Green here means a signed `.ipa`
   # exists and is downloadable; it does not mean anyone installed it.
