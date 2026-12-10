@@ -9,9 +9,19 @@ marked ✅ are implemented and tested; ⚠️ needs a human decision before the 
 blank** — nobody has reviewed this document, and a ✅ below is the code's claim, not a
 signatory's.
 
-Two rows were wrong for a whole phase and are corrected here: §3.4 promised a
-retention job "in Phase 6" that was never built, and §5.1 named a **Settings → Privacy
-screen that does not exist** (the privacy controls are a sheet opened from a record).
+**Rows corrected when this document was checked against the code at the Phase 8 close:**
+
+- §3.4 promised a retention job "in Phase 6" that was never built — now a stated gap.
+- §5.1 named a **Settings → Privacy screen that does not exist** — the privacy controls
+  are a sheet opened from a record; the policy itself is not in the app.
+- §6.6 deferred training to Phase 7, which has closed — now a stated gap.
+- §4.3 and §4.4 said "Phase 6" in a way that read as *not done*. Phase 6 **did** deliver
+  both: TLS 1.3 at the load balancer and `storage_encrypted = true` on RDS. They are
+  configured and never `apply`-ed, which is a different sentence from "not implemented".
+- §2.4 said "one tap"; it is two taps and a confirmation, and that is deliberate.
+
+Every ✅ below was re-read against the file it cites. Where a claim rests on a test, the
+test was opened; where it rests on terraform, the resource was opened.
 
 A compliance checklist that only says ✅ is not trustworthy. Each row names the
 artefact that proves it, and a test or endpoint where that is possible.
@@ -36,11 +46,36 @@ artefact that proves it, and a test or endpoint where that is possible.
 | 2.1 | Right of access / portability: export everything about a person | `GET /privacy/:entity/:id/export` — record + consent history + stage history + follow-up tasks and logs + linked member row. Test: *exports everything held about one person* | ✅ |
 | 2.2 | Right to rectification | `PATCH /converts/:id`, `PATCH /members/:id`, versioned and audited (D-24) | ✅ |
 | 2.3 | Right to erasure | `POST /privacy/:entity/:id/erase` — anonymises in place, clears 9 fields, keeps counts and audit. Test: *erases every identifying field but leaves the counts intact* | ✅ |
-| 2.4 | Erasure is one tap for the data subject | App: record → Privacy → *Remove my data* (confirmation names the person) | ✅ |
+| 2.4 | Erasure is one tap for the data subject | App: open the record → the privacy icon (`convert-detail-privacy`, or the same sheet from the member register) → *Remove my data* → confirm. **Two taps and a confirmation, not one**, and the confirmation is deliberate — see the note below | ✅ present, described accurately |
 | 2.5 | Erasure is immediate, not queued for approval | The endpoint completes it in the request; `erasure_requests.status = 'completed'` | ✅ |
 | 2.6 | You can see what was removed | `erasure_requests.cleared_fields` (JSON array) | ✅ |
 | 2.7 | Withdrawal is distinct from erasure | Two separate endpoints, two separate semantics (§1.3 vs 2.3) | ✅ |
 | 2.8 | Answering a request within 30 days | Operational commitment, logged in the parish office | ⚠️ Needs a named contact per country (Director) |
+
+**What erasure does and does not do (verified against the code, not the summary).**
+
+`POST /privacy/:entity/:id/erase` clears nine identifying columns on a convert
+(`full_name` → the marker, `phone`, `address`, `notes`, `gender`, `age_range`,
+`assigned_parish_id`, `assigned_followup_user_id`, `client_uuid`) and sets
+`status = 'removed'`; it clears the free-text `followup_logs.notes` and cancels open
+tasks with their outcomes. The e2e test reads the row back with real SQL and asserts
+each field — that claim holds.
+
+Two limits a reader should know, neither of which is a defect in the erasure itself:
+
+1. **The row still exists, on purpose.** Counts, stage history and the audit trail must
+   survive a removal or the Directorate's reports become false the moment someone
+   exercises a right. That is the design, and the marker makes it legible.
+2. **A removed record is still listed.** `converts.service.ts` lists by scope, stage and
+   search — **there is no `status` filter**, so a `status = 'removed'` row still appears
+   in `/converts` and can be opened, showing the marker instead of a name. Dashboards are
+   unaffected: every stat filters `status = 'active'`
+   (`stats.service.ts`, `004_stats.sql`), so the numbers stay right. This is a
+   *containment* gap rather than a disclosure one — no name, phone or address is shown —
+   but a worker who removes a record and then still sees it in their list will reasonably
+   think the removal failed. Recorded rather than fixed here, because changing a list
+   filter changes what every screen and test sees, which is Phase 3 behaviour and not a
+   compliance edit.
 
 ## 3. Storage limitation and retention
 
@@ -58,8 +93,8 @@ artefact that proves it, and a test or endpoint where that is possible.
 |---|---|---|---|
 | 4.1 | Access control by hierarchy, enforced in the database | PostgreSQL RLS on every table; `path <@` rule; the hierarchy suite tries cross-unit access as each role | ✅ |
 | 4.2 | Two independent implementations of the access rule | API guard + RLS (never only the UI) | ✅ |
-| 4.3 | Encryption in transit | TLS terminated at the reverse proxy (Phase 6) | ⚠️ Dev/CI run plain HTTP; the deployment doc must not skip this |
-| 4.4 | Encryption at rest | Postgres volume encryption (deployment) | ⚠️ Phase 6 |
+| 4.3 | Encryption in transit | **Delivered in Phase 6.** `infra/terraform/main.tf` terminates TLS 1.3 at the load balancer (`ssl_policy = ELBSecurityPolicy-TLS13-1-2-2021-06` on `aws_lb_listener.https`), with an ACM certificate | ✅ **in the infrastructure, not yet `apply`-ed** — `terraform apply` has never run (no AWS account). Dev and CI run plain HTTP. The claim is that the configuration is correct and reviewed, not that it is live |
+| 4.4 | Encryption at rest | **Delivered in Phase 6.** `storage_encrypted = true` on the RDS instance (`main.tf`, gp3); SSM parameters are `SecureString` under a KMS key | ✅ same caveat as 4.3: configured, never `apply`-ed |
 | 4.5 | Encrypted local store on device | `LocalStore` interface ready; SQLCipher swap is D-18 | ⚠️ **Known gap** — see A-20. The store holds cache and queue data only, wiped at sign-out |
 | 4.6 | No personal data in logs | Only hashes and counts are logged; `message_usage` stores a recipient hash, never the number. Tests assert the usage report contains no phone number | ✅ |
 | 4.7 | Tokens are hashed at rest | `refresh_tokens.token_hash`, `otp_codes.code_hash` (SHA-256 + pepper) | ✅ |

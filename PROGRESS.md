@@ -1426,3 +1426,40 @@ OK.
 so this green is a fresh container agreeing that no document names a screen the app does
 not have — not this sandbox agreeing with itself.
 
+## Post-close: the compliance checklist, row by row against the code
+
+The previous turn found three documents naming a Settings screen that does not exist.
+This pass went the other way — **re-reading every ✅ in `COMPLIANCE.md` against the file it
+cites**, because a checklist that has only ever been written is not a checklist.
+
+**Five rows were wrong, in both directions.**
+
+| Row | Said | Truth |
+|---|---|---|
+| §4.3 | "TLS terminated at the proxy (Phase 6)" ⚠️ | Phase 6 **delivered it** — `ELBSecurityPolicy-TLS13-1-2-2021-06` on `aws_lb_listener.https`, with an ACM cert |
+| §4.4 | "Postgres volume encryption (deployment)" ⚠️ | Phase 6 **delivered it** — `storage_encrypted = true`, gp3; SSM entries are `SecureString` under KMS |
+| §2.4 | "one tap" | two taps and a confirmation — and the confirmation is the point |
+| §3.4 | retention cron "in Phase 6" | no cron, no worker, no scheduled task anywhere in `apps/api` |
+| §6.6 | training "Phase 7" | Phase 7 closed; there is no data-protection module in the pack |
+
+The first two matter as much as the gaps: **marking delivered work as deferred** is also
+untrue, and it hides a credential gap behind a phase number. The honest sentence is
+"configured, never `apply`-ed", which is what both rows now say.
+
+**One new finding, recorded rather than fixed.** `converts.service.ts` lists by scope,
+stage and search with **no `status` filter**, so a record erased to `status = 'removed'`
+is still listed and can still be opened — showing the marker instead of a name. Every
+stat filters `status = 'active'` (`stats.service.ts`, `004_stats.sql`), so the dashboards
+stay right. It is a **containment gap, not a disclosure one**: no name, phone or address
+is shown. It is written into §2 with that distinction stated, because a worker who removes
+a record and then sees it in the list will reasonably conclude the removal failed.
+Fixing it changes what every screen and test sees — Phase 3 behaviour, not a compliance
+edit made during an audit.
+
+**Claims re-verified rather than trusted:** erasure clears nine columns and the e2e test
+reads the row back with real SQL (holds); the usage report exposes no phone number
+(`phase4.e2e-spec.ts`, holds); the four throttles exist on request/verify/login/refresh
+(holds); `CONSENT_TEXT_VERSION` is `2026-12-v1` in the code, matching the policy document.
+
+**Docs:** 41 scanned, zero findings; demo docs still green.
+
