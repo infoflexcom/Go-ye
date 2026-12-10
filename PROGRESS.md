@@ -1463,3 +1463,5 @@ reads the row back with real SQL (holds); the usage report exposes no phone numb
 
 **Docs:** 41 scanned, zero findings; demo docs still green.
 
+**CI green on `961d18c`, all seven.**
+
