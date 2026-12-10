@@ -68,10 +68,13 @@ jobs:
 
       - run: flutter pub get
 
-      - name: CocoaPods
-        run: |
-          cd ios
-          pod install --repo-update
+      # No `pod install` step: this app has no plugin with an iOS podspec (every
+      # dependency is pure Dart — see pubspec.yaml), so there is no Podfile to
+      # install, and `pod install` in a directory without one fails with
+      # "No `Podfile' found". `flutter build ios` creates the CocoaPods wiring
+      # itself when a plugin is added later. The two iOS jobs both used to run it
+      # and neither had ever executed, so the step was never proven — it failed the
+      # first time it ran.
 
       - name: Analyze
         run: flutter analyze --fatal-infos
@@ -111,10 +114,8 @@ jobs:
 
       - run: flutter pub get
 
-      - name: CocoaPods
-        run: |
-          cd ios
-          pod install --repo-update
+      # See the note in the `compile` job: no Podfile exists, and `flutter build
+      # ipa` handles CocoaPods when plugins are present.
 
       - name: Import the signing certificate into a throwaway keychain
         # A keychain created per run, deleted at the end. Leaving it on a hosted

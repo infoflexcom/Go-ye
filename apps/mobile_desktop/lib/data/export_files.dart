@@ -1,7 +1,9 @@
 import 'dart:convert';
 import 'dart:io';
-import 'dart:typed_data';
 
+// No `dart:typed_data` here: `package:flutter/foundation.dart` re-exports
+// `Uint8List`, and importing both is an `unnecessary_import` info — which this
+// project's analyze runs as fatal.
 import 'package:flutter/foundation.dart';
 
 import 'platform_folders.dart';
