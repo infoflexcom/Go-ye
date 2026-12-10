@@ -192,7 +192,11 @@ List<GoYeDestination> goYeDestinations(SessionState session) {
         path: GoYeRoutes.feedbackInboxPath,
         icon: Icons.inbox_outlined,
         selectedIcon: Icons.inbox,
-        key: 'feedbackInbox',
+        // `messageInbox` is the catalogue key for "Feedback inbox". The first
+        // version used `feedbackInbox`, which is not a key: Strings.raw() falls
+        // back to the key itself, so an Admin's sidebar item read literally
+        // "feedbackInbox". Caught by check_i18n once it learned to read these.
+        key: 'messageInbox',
       ),
     // Phase 8.1. Admin-only for the same reason as the messages screen: the
     // endpoint refuses everyone else, so hiding it is courtesy, not security.

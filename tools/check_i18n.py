@@ -245,6 +245,15 @@ def main() -> int:
             used.setdefault(key, set()).add(str(path))
         for key in re.findall(r"strings\.raw\(\s*'([A-Za-z0-9_]+)'", text):
             used.setdefault(key, set()).add(str(path))
+        # Navigation destinations carry their label as a `key:` field and resolve it
+        # through Strings.get at render time, so no `.get('...')` literal appears in
+        # the source. A wrong key there does not blank the label: Strings.raw()
+        # falls back to the key itself, so the Admin sidebar item read literally
+        # "feedbackInbox" until this check learned to read these (D-74).
+        for key in re.findall(
+            r"GoYeDestination\((?:[^;{}]*?)key:\s*'([A-Za-z0-9_]+)'", text, re.S
+        ):
+            used.setdefault(key, set()).add(str(path))
 
     for key, files in sorted(used.items()):
         if key not in catalogue:

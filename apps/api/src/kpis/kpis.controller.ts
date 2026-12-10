@@ -12,6 +12,7 @@ import { Response } from 'express';
 import { AuthedRequest, callerOf } from '../auth/authed-request';
 import { Roles, RolesGuard } from '../auth/guards';
 import { KpiReportModel } from '../common/api-models';
+import { renderKpiReportPdf } from './kpi-pdf';
 import { KpiReport, KpisService } from './kpis.service';
 
 /**
@@ -66,10 +67,16 @@ class PeriodQuery {
 }
 
 class ExportQuery extends PeriodQuery {
-  @ApiPropertyOptional({ enum: ['csv', 'xlsx'], default: 'csv' })
+  @ApiPropertyOptional({
+    enum: ['csv', 'xlsx', 'pdf'],
+    default: 'csv',
+    description:
+      'csv and xlsx are machine-readable; pdf is the one a Directorate meeting reads. ' +
+      'All three carry the same figures from one query.',
+  })
   @IsOptional()
-  @IsIn(['csv', 'xlsx'])
-  format?: 'csv' | 'xlsx';
+  @IsIn(['csv', 'xlsx', 'pdf'])
+  format?: 'csv' | 'xlsx' | 'pdf';
 }
 
 /**
@@ -105,9 +112,9 @@ export class KpisController {
 
   @Get('report/export')
   @ApiOperation({
-    summary: 'The same report as CSV or an Excel-compatible spreadsheet',
+    summary: 'The same report as CSV, an Excel spreadsheet, or a PDF',
   })
-  @ApiProduces('text/csv', 'application/vnd.ms-excel')
+  @ApiProduces('text/csv', 'application/vnd.ms-excel', 'application/pdf')
   async export(
     @Req() req: AuthedRequest,
     @Query() query: ExportQuery,
@@ -120,6 +127,22 @@ export class KpisController {
       query.countryId,
     );
     const slug = period.label.replace(/[^A-Za-z0-9]+/g, '-');
+
+    if ((query.format ?? 'csv') === 'pdf') {
+      // Streamed straight to the response: pdfkit writes chunks as the layout runs,
+      // so nothing buffered grows with the number of countries in the report.
+      res
+        .status(200)
+        .setHeader('content-type', 'application/pdf')
+        .setHeader(
+          'content-disposition',
+          `attachment; filename="goye-kpi-${slug}.pdf"`,
+        );
+      const doc = renderKpiReportPdf(report);
+      doc.pipe(res);
+      return;
+    }
+
     if ((query.format ?? 'csv') === 'xlsx') {
       res
         .status(200)

@@ -165,7 +165,9 @@ def check_app(ops: str, models: str) -> None:
     )
     operations = set(re.findall(r"> (\w+)\(\{", ops))
     # Hand-written client methods (not generated operations) are fine to call.
-    operations |= {"downloadText", "close"}
+    # `downloadBytes` is the binary sibling of `downloadText`, added for the PDF
+    # export: a PDF must never go through a UTF-8 decoder (A-29 withdrawn).
+    operations |= {"downloadText", "downloadBytes", "close"}
     model_names = set(re.findall(r"^class (\w+)", models, re.M))
 
     for name, text in sources.items():

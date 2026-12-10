@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:goye_api/goye_api.dart';
@@ -40,6 +42,13 @@ class KpiReportScreen extends ConsumerStatefulWidget {
   static Future<SavedExport> Function(String name, String content) writer =
       saveExport;
 
+  /// The same seam for the PDF path, which is bytes rather than text. Two writers
+  /// rather than one with a `dynamic` body: a test that hands a PDF to the text
+  /// writer proves nothing about the real path, and this is the path that would
+  /// corrupt a file silently.
+  static Future<SavedExport> Function(String name, Uint8List bytes) byteWriter =
+      saveExportBytes;
+
   @override
   ConsumerState<KpiReportScreen> createState() => _KpiReportScreenState();
 }
@@ -72,7 +81,7 @@ class _KpiReportScreenState extends ConsumerState<KpiReportScreen> {
           IconButton(
             key: KpiReportScreen.exportKey,
             tooltip: strings.get('exportReport'),
-            onPressed: report == null || _exporting ? null : _export,
+            onPressed: report == null || _exporting ? null : _chooseFormatAndExport,
             icon: _exporting
                 ? const SizedBox(
                     width: 18,
@@ -148,24 +157,84 @@ class _KpiReportScreenState extends ConsumerState<KpiReportScreen> {
     });
   }
 
-  Future<void> _export() async {
+  /// Ask which format, then download it.
+  ///
+  /// Three formats, and the sheet says what each is *for* rather than naming it
+  /// twice: a Directorate meeting wants the PDF, a finance officer wants the
+  /// spreadsheet. Naming the purpose is the difference between a menu and a
+  /// puzzle.
+  Future<void> _chooseFormatAndExport() async {
+    final Strings t = context.strings;
+    final String? format = await showModalBottomSheet<String>(
+      context: context,
+      builder: (BuildContext context) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: <Widget>[
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
+              child: Text(
+                t.get('chooseFormat'),
+                style: Theme.of(context).textTheme.titleMedium,
+              ),
+            ),
+            ListTile(
+              key: const Key('kpi-export-pdf'),
+              leading: const Icon(Icons.picture_as_pdf_outlined),
+              title: Text(t.get('formatPdfForMeeting')),
+              onTap: () => Navigator.of(context).pop('pdf'),
+            ),
+            ListTile(
+              key: const Key('kpi-export-csv'),
+              leading: const Icon(Icons.table_chart_outlined),
+              title: Text(t.get('formatCsvForNumbers')),
+              onTap: () => Navigator.of(context).pop('csv'),
+            ),
+            ListTile(
+              key: const Key('kpi-export-xlsx'),
+              leading: const Icon(Icons.grid_on_outlined),
+              title: Text(t.get('formatExcelForNumbers')),
+              onTap: () => Navigator.of(context).pop('xlsx'),
+            ),
+            const SizedBox(height: 8),
+          ],
+        ),
+      ),
+    );
+    if (format == null || !mounted) return;
+    await _export(format);
+  }
+
+  Future<void> _export(String format) async {
     setState(() {
       _exporting = true;
       _exportError = null;
       _exported = null;
     });
     try {
-      final String body = await ref.read(kpiRepositoryProvider).export(_period);
       // Named after the period the *report* covers, not the one the picker is
       // on: a file called 2026-Q4 holding Q1's figures is a mis-filed record.
       final KpiReportModel report = ref.read(kpiReportProvider(_period)).value!;
-      final String name = exportFileName(
-        'goye-kpi-${report.period.label.replaceAll(' ', '-')}',
-        extension: 'csv',
-      );
-      // The same default writer the dashboard export uses, so both exports land
-      // in the same folder and behave identically on Windows, Android and iOS.
-      final SavedExport saved = await KpiReportScreen.writer(name, body);
+      final String base = 'goye-kpi-${report.period.label.replaceAll(' ', '-')}';
+      final SavedExport saved;
+      if (format == 'pdf') {
+        // Bytes, not text: the PDF path must never touch a UTF-8 decoder.
+        final Uint8List bytes =
+            await ref.read(kpiRepositoryProvider).exportPdf(_period);
+        saved = await KpiReportScreen.byteWriter(
+          exportFileName(base, extension: 'pdf'),
+          bytes,
+        );
+      } else {
+        final String body =
+            await ref.read(kpiRepositoryProvider).export(_period, format: format);
+        // The same default writer the dashboard export uses, so both exports land
+        // in the same folder and behave identically on Windows, Android and iOS.
+        saved = await KpiReportScreen.writer(
+          exportFileName(base, extension: format == 'xlsx' ? 'xls' : 'csv'),
+          body,
+        );
+      }
       if (!mounted) return;
       setState(() {
         _exporting = false;

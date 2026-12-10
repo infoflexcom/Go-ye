@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:goye/data/export_files.dart';
@@ -362,6 +364,11 @@ void main() {
 
     await tester.tap(find.byKey(KpiReportScreen.exportKey));
     await tester.pumpAndSettle();
+    // The export button now asks which format. Choosing CSV keeps this test
+    // asserting the text path it was written for.
+    expect(find.byKey(const Key('kpi-export-csv')), findsOneWidget);
+    await tester.tap(find.byKey(const Key('kpi-export-csv')));
+    await tester.pumpAndSettle();
 
     final ApiRequest request = transport.requests.lastWhere(
       (ApiRequest r) => r.url == '/kpis/report/export',
@@ -377,6 +384,63 @@ void main() {
     expect(savedBody, contains('Nigeria,45'));
     expect(find.text('Report saved.'), findsOneWidget);
     expect(find.textContaining('/tmp/'), findsOneWidget);
+  });
+
+  testWidgets('exports a PDF as bytes, and says where it went', (
+    WidgetTester tester,
+  ) async {
+    // The PDF path is separate from every other export because it is the only
+    // one that must not go through a UTF-8 decoder. This asserts the three things
+    // that make the difference real: the request asks for `pdf`, the bytes reach
+    // the *byte* writer, and the file name ends in `.pdf`.
+    String? savedName;
+    Uint8List? savedBytes;
+    String? textBodyWasCalled;
+    KpiReportScreen.byteWriter = (String name, Uint8List bytes) async {
+      savedName = name;
+      savedBytes = bytes;
+      return SavedExport(path: '/tmp/$name', bytes: bytes.length);
+    };
+    KpiReportScreen.writer = (String name, String content) async {
+      textBodyWasCalled = name;
+      return SavedExport(path: '/tmp/$name', bytes: content.length);
+    };
+    addTearDown(() {
+      KpiReportScreen.byteWriter = saveExportBytes;
+      KpiReportScreen.writer = saveExport;
+    });
+
+    // Bytes that begin like a real PDF, so a decoder that mangles them would show.
+    final Uint8List pdfBytes = Uint8List.fromList(
+      <int>[...'%PDF-1.3'.codeUnits, 0x0a, 0xff, 0xfe, 0x00, 0x25],
+    );
+
+    final FakeTransport transport = await pumpReport(
+      tester,
+      extra: <String, Object? Function(ApiRequest)>{
+        'GET /kpis/report': (ApiRequest request) => reportJson(
+          label: request.query?['quarter'] ?? '2026 Q1',
+        ),
+        'GET /kpis/report/export': (ApiRequest _) => pdfBytes,
+      },
+    );
+
+    await tester.tap(find.byKey(KpiReportScreen.exportKey));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('kpi-export-pdf')));
+    await tester.pumpAndSettle();
+
+    final ApiRequest request = transport.requests.lastWhere(
+      (ApiRequest r) => r.url == '/kpis/report/export',
+    );
+    expect(request.query?['format'], 'pdf');
+    expect(savedName, endsWith('.pdf'));
+    // Same bytes out as in — not a re-encoded string.
+    expect(savedBytes, equals(pdfBytes));
+    // And the text writer was never used: a PDF through writeAsString is a blank
+    // page, which is the failure this test exists to prevent.
+    expect(textBodyWasCalled, isNull);
+    expect(find.text('Report saved.'), findsOneWidget);
   });
 
   testWidgets('asks for the current quarter on open', (

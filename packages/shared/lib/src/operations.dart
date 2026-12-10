@@ -838,7 +838,7 @@ extension GoYeApi on ApiClient {
     );
   }
 
-  /// The same report as CSV or an Excel-compatible spreadsheet
+  /// The same report as CSV, an Excel spreadsheet, or a PDF
   Future<ApiResponse<dynamic>> kpisControllerExport({
     String? from, // query
     String? to, // query

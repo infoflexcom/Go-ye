@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:goye_api/goye_api.dart';
 
@@ -119,6 +121,18 @@ class KpiRepository {
     return _api.downloadText(
       '/kpis/report/export',
       query: <String, String?>{...period.query, 'format': format},
+    );
+  }
+
+  /// The same report as a PDF, returned as bytes.
+  ///
+  /// `downloadBytes`, not `downloadText`: the text path decodes UTF-8 and a PDF is
+  /// not text. The two methods differ by one line and by producing a file that
+  /// opens — the failure mode of getting this wrong is a blank page, not an error.
+  Future<Uint8List> exportPdf(KpiPeriod period) {
+    return _api.downloadBytes(
+      '/kpis/report/export',
+      query: <String, String?>{...period.query, 'format': 'pdf'},
     );
   }
 }

@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -62,6 +63,25 @@ class FakeTransport implements ApiTransport {
       throw ApiException(statusCode: 404, message: 'No fake route for $key');
     }
     return handler(request) as String;
+  }
+
+  /// Binary exports (the PDF). A route may return `Uint8List` directly; anything
+  /// else is a test mistake, so it fails loudly rather than encoding a string into
+  /// bytes and pretending.
+  @override
+  Future<Uint8List> sendBytes(ApiRequest request) async {
+    requests.add(request);
+    if (failStatus != null) {
+      throw ApiException(statusCode: failStatus!, message: 'offline');
+    }
+    final String key = '${request.method} ${request.url}';
+    final Object? Function(ApiRequest)? handler = routes[key];
+    if (handler == null) {
+      throw ApiException(statusCode: 404, message: 'No fake route for $key');
+    }
+    final Object? body = handler(request);
+    if (body is Uint8List) return body;
+    throw StateError('Route $key returned ${body.runtimeType}, not Uint8List');
   }
 
   List<ApiRequest> requestsTo(String method, String path) => requests

@@ -9,6 +9,7 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
+import 'dart:typed_data';
 
 /// Thrown for any non-2xx response or transport failure.
 class ApiException implements Exception {
@@ -76,6 +77,16 @@ abstract class ApiTransport {
   /// rather than making every caller guess.
   Future<String> sendText(ApiRequest request) async =>
       throw UnsupportedError('This transport cannot return a raw text body.');
+
+  /// Sends a request whose response is **binary** — a PDF export — and returns the
+  /// raw bytes.
+  ///
+  /// Separate from [sendText] because that one decodes UTF-8, which silently
+  /// corrupts any format whose bytes are not text. A PDF that has been through a
+  /// UTF-8 decoder still opens, usually, and shows a blank page: a failure that
+  /// looks like a layout bug rather than an encoding bug.
+  Future<Uint8List> sendBytes(ApiRequest request) async =>
+      throw UnsupportedError('This transport cannot return a binary body.');
 }
 
 /// Default transport: `dart:io` HttpClient, one connection per request.
@@ -135,6 +146,37 @@ class IoApiTransport implements ApiTransport {
       throw toException(res.statusCode, decoded);
     }
     return text;
+  }
+
+  @override
+  Future<Uint8List> sendBytes(ApiRequest request) async {
+    final uri = buildUri(request);
+    final req = await _client.openUrl(request.method, uri).timeout(timeout);
+    request.headers.forEach(req.headers.set);
+    final res = await req.close().timeout(timeout);
+
+    final builder = BytesBuilder(copy: false);
+    await for (final chunk in res.timeout(timeout)) {
+      builder.add(chunk);
+    }
+    final bytes = builder.takeBytes();
+
+    final ok = request.expectStatus == null
+        ? res.statusCode >= 200 && res.statusCode < 300
+        : res.statusCode == request.expectStatus;
+    if (!ok) {
+      // An error body is JSON, so decode it as text only on the failure path — the
+      // success path must never run the bytes through a decoder.
+      Object? decoded;
+      try {
+        final text = utf8.decode(bytes);
+        decoded = text.isEmpty ? null : jsonDecode(text);
+      } on FormatException {
+        decoded = null;
+      }
+      throw toException(res.statusCode, decoded);
+    }
+    return bytes;
   }
 
   void close() => _client.close(force: true);
@@ -270,6 +312,42 @@ class ApiClient {
     }
     try {
       return await transport.sendText(
+        ApiRequest(
+          method: 'GET',
+          url: path,
+          baseUrl: baseUrl,
+          headers: headers,
+          query: buildQuery(query ?? const <String, String?>{}),
+        ),
+      );
+    } on ApiException catch (e) {
+      if (e.statusCode == 401) onUnauthorized?.call();
+      rethrow;
+    } on SocketException catch (e) {
+      throw ApiException(
+        statusCode: 0,
+        message: 'Network unreachable: ${e.message}',
+      );
+    } on TimeoutException {
+      throw ApiException(statusCode: 0, message: 'The request timed out.');
+    }
+  }
+
+  /// Downloads a binary export (a PDF) as bytes.
+  ///
+  /// Mirrors [downloadText]: same auth, same timeouts, same exception mapping. Kept
+  /// apart so a caller cannot accidentally send a PDF through a UTF-8 decoder.
+  Future<Uint8List> downloadBytes(
+    String path, {
+    Map<String, String?>? query,
+  }) async {
+    final token = await tokenProvider?.call() ?? _bearerToken;
+    final headers = <String, String>{'accept': '*/*'};
+    if (token != null && token.isNotEmpty) {
+      headers['authorization'] = 'Bearer $token';
+    }
+    try {
+      return await transport.sendBytes(
         ApiRequest(
           method: 'GET',
           url: path,

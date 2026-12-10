@@ -78,6 +78,17 @@ def check_imports(path: pathlib.Path) -> None:
 
 
 def check_keys(path: pathlib.Path) -> None:
+    """Duplicate `Key('...')` literals inside one file.
+
+    Two widget keys with the same name in one file is a real defect — `find.byKey`
+    matches both and a tap becomes ambiguous. But it is a defect in **lib/**, where
+    keys are declarations. In a **test**, naming the same key on the `expect` line
+    and the `tap` line is how every test is written, and this rule used to report
+    it: it flagged `kpi_report_test.dart` for referencing `kpi-export-csv` twice.
+    Tests are excluded rather than special-cased per file.
+    """
+    if "test" in path.parts:
+        return
     text = path.read_text(encoding="utf-8")
     seen: dict[str, int] = {}
     for match in re.finditer(r"Key\(\s*'([A-Za-z0-9_/-]+)'\s*\)", text):

@@ -1745,7 +1745,7 @@
     "/kpis/report/export": {
       "get": {
         "operationId": "KpisController_export",
-        "summary": "The same report as CSV or an Excel-compatible spreadsheet",
+        "summary": "The same report as CSV, an Excel spreadsheet, or a PDF",
         "parameters": [
           {
             "name": "from",
@@ -1801,11 +1801,13 @@
             "name": "format",
             "required": false,
             "in": "query",
+            "description": "csv and xlsx are machine-readable; pdf is the one a Directorate meeting reads. All three carry the same figures from one query.",
             "schema": {
               "default": "csv",
               "enum": [
                 "csv",
-                "xlsx"
+                "xlsx",
+                "pdf"
               ],
               "type": "string"
             }

@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:flutter/foundation.dart';
 
@@ -111,6 +112,23 @@ Future<SavedExport> saveExport(String fileName, String content) async {
   final File file = File('${dir.path}${Platform.pathSeparator}$fileName');
   await file.writeAsString(content, flush: true);
   return SavedExport(path: file.path, bytes: bytes);
+}
+
+/// Writes [bytes] as [fileName] — for a binary export (a PDF).
+///
+/// Separate from [saveExport] because that one calls `writeAsString`, which encodes
+/// UTF-8. A PDF is bytes, and `utf8.encode` on a PDF's leading `%PDF-1.3` plus a
+/// compressed stream produces a file that opens to a blank page rather than failing
+/// to open — the worst kind of wrong.
+Future<SavedExport> saveExportBytes(String fileName, Uint8List bytes) async {
+  if (kIsWeb) {
+    return SavedExport(path: fileName, bytes: bytes.length);
+  }
+  final Directory dir = exportDirectory();
+  await dir.create(recursive: true);
+  final File file = File('${dir.path}${Platform.pathSeparator}$fileName');
+  await file.writeAsBytes(bytes, flush: true);
+  return SavedExport(path: file.path, bytes: bytes.length);
 }
 
 /// A dated, collision-free file name for an export.
