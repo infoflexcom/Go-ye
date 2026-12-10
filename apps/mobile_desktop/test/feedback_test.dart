@@ -187,9 +187,13 @@ void main() {
           .map((GoYeDestination d) => d.key)
           .toList();
 
-      expect(keys('ADMIN'), contains('feedbackInbox'));
-      expect(keys('PARISH_PASTOR_ADMIN'), isNot(contains('feedbackInbox')));
-      expect(keys('COUNTRY_LEADER'), isNot(contains('feedbackInbox')));
+      // The key is `messageInbox`, not `feedbackInbox`. This assertion used to
+      // name `feedbackInbox` — which is not in the catalogue — so it passed while
+      // the Admin sidebar rendered the raw key. `check_i18n` now reads destination
+      // keys, and this test names the key that actually exists.
+      expect(keys('ADMIN'), contains('messageInbox'));
+      expect(keys('PARISH_PASTOR_ADMIN'), isNot(contains('messageInbox')));
+      expect(keys('COUNTRY_LEADER'), isNot(contains('messageInbox')));
     });
 
     test('feedback does not take a bottom-bar slot from the daily work', () {
