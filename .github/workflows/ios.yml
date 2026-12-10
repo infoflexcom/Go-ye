@@ -90,7 +90,21 @@ jobs:
         # step reported exit 1 with no diagnostic readable through the API. The
         # `sign-and-upload` job does the signed build; this one proves the code
         # compiles for Apple's platform, which is all it claims.
-        run: flutter build ios --release --no-codesign
+        run: |
+          # Capture the output and republish the tail as an annotation. The macOS
+          # job log is not readable through the API from this environment (the logs
+          # live on storage that is not reachable), so an unreported failure is
+          # invisible — the first three runs of this workflow told us only "exit 1".
+          # A step that cannot say why it failed is not much better than no step.
+          set +e
+          flutter build ios --release --no-codesign > /tmp/ios-build.log 2>&1
+          STATUS=$?
+          tail -c 3000 /tmp/ios-build.log
+          if [ "$STATUS" -ne 0 ]; then
+            MSG=$(tail -c 700 /tmp/ios-build.log | tr '\n' ' ')
+            echo "::error title=flutter build ios::$MSG"
+            exit "$STATUS"
+          fi
 
   # Runs only when signing credentials exist. Green here means a signed `.ipa`
   # exists and is downloadable; it does not mean anyone installed it.
