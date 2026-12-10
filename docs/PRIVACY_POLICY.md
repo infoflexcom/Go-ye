@@ -4,10 +4,20 @@
 **Controller:** RCCG Evangelism Directorate. **Processor / builder:** Infoflex.
 **Last updated:** 2026-12-07 · **Consent text version:** `2026-12-v1`
 
-This page is the wording the app shows in **Settings → Privacy** and the exact
-text a person is asked to agree to before a New Decision is recorded. It is
-served by the API at `GET /privacy/consent-text`, so the app, the portal and this
-document cannot drift apart.
+**Where this text actually appears.** The consent wording a person is asked to agree
+to is served by the API at `GET /privacy/consent-text` and is versioned
+(`2026-12-v1`), so the app, the portal and this document cannot drift apart. That
+endpoint is the authority for consent.
+
+**Two corrections, made during the Phase 8 audit:**
+
+- This page is **not** shown in a "Settings → Privacy" screen. There is no Settings
+  screen in the app, and no screen renders this policy. The privacy *controls* —
+  export, withdraw consent, remove my data — open from a record: a convert's detail
+  (the privacy icon, `convert-detail-privacy`) or the member register.
+- So this document is published **alongside** the app, not **inside** it. Read
+  `COMPLIANCE.md` §5.1, which now says the same thing. Whether that satisfies
+  "published and reachable" is a Director decision, not a code one.
 
 ---
 

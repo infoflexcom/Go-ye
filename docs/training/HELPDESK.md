@@ -150,7 +150,9 @@ Caller
 ```
 
 **Reaching engineering.** Open an issue with: the platform (Android/Windows/iOS),
-the app version from Settings → About, what was tapped, what was expected, what
+the app version — **shown at the bottom of the Help screen** (`/help`, the version
+line under the buttons; there is no Settings → About screen) — what was tapped, what
+was expected, what
 happened, and — if a record did not save — whether the "waiting" badge was
 showing. Never paste a convert's name, phone number or address into an issue.
 A screenshot is fine **only** if it shows no personal data; blur it otherwise.

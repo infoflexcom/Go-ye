@@ -1356,3 +1356,56 @@ purpose before it was trusted.
 Both scripts run in `flutter.yml`, whose path filter now includes the demo documents and
 the two scripts — otherwise a docs-only change would match no workflow and go unchecked.
 
+---
+
+## D-72 — Three documents described a Settings screen that has never existed
+
+Finishing the compliance pass against the code, rather than against the last reading
+of it, found **the app has no Settings screen and never had one.** Three documents said
+it did:
+
+| Document | Claim | What is true |
+|---|---|---|
+| `COMPLIANCE.md` §5.1 | "in-app Settings → Privacy" makes the policy reachable ✅ | There is no such screen. `PrivacySheet` opens from a convert's detail and from the member register, and offers export / withdraw / erase — **not the policy text** |
+| `PRIVACY_POLICY.md` header | "the wording the app shows in Settings → Privacy" | Nothing in the app renders that page. The *consent wording* is served at `GET /privacy/consent-text` and versioned; the *policy document* is published beside the app |
+| `HELPDESK.md` | "the app version from Settings → About" | Checked twice before writing this: the version is on the **Help screen**, in the line under the buttons (`GoYeStrings.version`). The helpdesk document exists to be followed under pressure by someone who is not a developer |
+
+The third is the damaging one. The other two are compliance theatre; that one sends a
+non-technical person hunting for a screen that does not exist while a pilot user waits.
+
+**§3.4 was a promise that expired.** It said a retention cron job "lands in Phase 6".
+Phase 6 closed without one, and there is no `@Cron`, no BullMQ worker, no scheduled task
+anywhere in `apps/api`. The row now says **not built, and no longer promised** — a gap
+rather than a deferral, which is a different thing to plan around.
+
+**§6.6 named Phase 7 as the home for data-protection training.** Phase 7 closed. There is
+no data-protection module in the training pack. Also now stated as a gap.
+
+**Why `check_demo_docs.py` did not catch any of this.** It reads backticks — routes and
+widget keys. Every one of these was ordinary prose, and one of them was in a table cell.
+
+`tools/check_doc_screens.py` closes that hole for the precise case: an instruction that
+sends the reader into the app's Settings screen. It was written three times and the first
+two were thrown away:
+
+1. A probe over data shapes missed `recordConsent`'s real object and reported two
+   array-typed endpoints as untyped. Fixed by reading the raw schema.
+2. A general prose parser (`from X`, `in X`, `to X`) produced **104 findings**, nearly all
+   false — "from the Parish", "in Christ". 
+3. An arrow-chain parser (`A -> B`) produced **34**, because `->` in this repository means
+   data flow (`NestJS -> Postgres`), the convert ladder (`New Convert -> Believers'
+   Class`) and external consoles (`Play Console -> Android vitals`).
+
+A checker with a 0% hit rate is worse than none: it teaches people to skip it. So the
+shipped version checks **one** pattern, and its allowlist requires a corroborating OS or
+product word in the surrounding paragraph — which is how a human reads it. It also
+recognises the corrected lines, which name the missing screen *to say it is missing*.
+
+`tools/test_check_doc_screens.py` replays the three original sentences verbatim and
+asserts each is caught, plus six legitimate cases that must pass: Windows
+`Settings → Apps`, GitHub `Settings → Secrets and variables → Actions`, Windows
+`Settings → About`, the two corrections, and a document with no settings path at all.
+**3 caught, 6 passed.** Two of the checker's own bugs — a false positive on GitHub's
+Settings and a miss on a correction sentence that wrapped across a line — were found by
+these tests, not by reading the code.
+

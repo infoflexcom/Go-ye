@@ -1394,3 +1394,31 @@ router comparison in a fresh container rather than only in this sandbox.
 recorded as a decision — simply missing), `v0.8` certifies nothing after `3ba62ae`
 (D-68), iOS is unverified, PDF export absent (A-29), no deployment.
 
+## Post-close: the compliance document was describing a screen that does not exist
+
+The audit left one open question — whether `COMPLIANCE.md` still tells the truth now that
+Phases 6 and 7 have closed. It did not. Checking each row against the code found **three
+documents naming a Settings screen the app has never had**, and two promises whose phase
+has expired.
+
+| Where | Claim | Truth |
+|---|---|---|
+| `COMPLIANCE.md` §5.1 | in-app Settings → Privacy | no Settings screen; `PrivacySheet` opens from a record and shows controls, not the policy |
+| `PRIVACY_POLICY.md` header | the app shows this page | nothing renders it |
+| `HELPDESK.md` | version from Settings → About | it is on the Help screen |
+
+**§3.4 promised a retention job "in Phase 6".** Phase 6 closed; there is no cron, no
+worker, no scheduled task in `apps/api`. **§6.6 promised data-protection training in
+Phase 7.** Phase 7 closed without it. Both now say gap, not deferral — the distinction
+matters because a deferral has an owner and a date.
+
+**New checker, `tools/check_doc_screens.py`** (D-72). Its first two drafts produced 104
+and 34 findings with almost no true positives — `->` means data flow and the convert
+stage ladder far more often than it means "tap here". They were thrown away. The shipped
+version checks one pattern precisely and is mutation-tested against the three original
+sentences: **3 caught, 6 legitimate passes**.
+
+**Verified:** 41 documents scanned, zero findings; `check_demo_docs` still green on all
+eight demo docs (3 mutations caught); `check_version` OK; i18n OK; dart client and symbols
+OK.
+

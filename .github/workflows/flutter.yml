@@ -8,6 +8,9 @@ on:
       - 'docs/phase-*-demo.md'
       - 'tools/check_demo_docs.py'
       - 'tools/test_check_demo_docs.py'
+      - 'tools/check_doc_screens.py'
+      - 'tools/test_check_doc_screens.py'
+      - 'docs/**.md'
       - 'tools/flutter_test_failures.py'
       - '.github/workflows/flutter.yml'
   pull_request:
@@ -16,6 +19,9 @@ on:
       - 'docs/phase-*-demo.md'
       - 'tools/check_demo_docs.py'
       - 'tools/test_check_demo_docs.py'
+      - 'tools/check_doc_screens.py'
+      - 'tools/test_check_doc_screens.py'
+      - 'docs/**.md'
       - 'tools/flutter_test_failures.py'
       - '.github/workflows/flutter.yml'
   workflow_dispatch:
@@ -62,6 +68,15 @@ jobs:
         run: |
           python3 tools/test_check_demo_docs.py
           python3 tools/check_demo_docs.py
+
+      # Catches the class of defect a route checker cannot see: prose telling a
+      # reader to tap something that is not there. The app has no Settings screen,
+      # and three documents said it did (D-72).
+      - name: No document points at a Settings screen the app does not have
+        working-directory: .
+        run: |
+          python3 tools/test_check_doc_screens.py
+          python3 tools/check_doc_screens.py
 
       - name: Versions
         run: flutter --version

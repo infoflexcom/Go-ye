@@ -3,8 +3,15 @@
 **Scope:** the Go-Ye app (Android, iOS, Windows), the API and the database.
 **Regimes:** Nigeria Data Protection Act 2023 (and the NDPR it replaced), and the
 EU GDPR for any data subject in the EU.
-**Status as of Phase 4:** items marked ✅ are implemented and tested; ⚠️ needs a
-human decision before the pilot; ⬜ is out of scope for Phase 4.
+**Status as of the Phase 8 close**, last reviewed row by row against the code. Items
+marked ✅ are implemented and tested; ⚠️ needs a human decision before the pilot;
+⬜ was out of scope for the phase that owned it. **The sign-off table in §9 is still
+blank** — nobody has reviewed this document, and a ✅ below is the code's claim, not a
+signatory's.
+
+Two rows were wrong for a whole phase and are corrected here: §3.4 promised a
+retention job "in Phase 6" that was never built, and §5.1 named a **Settings → Privacy
+screen that does not exist** (the privacy controls are a sheet opened from a record).
 
 A compliance checklist that only says ✅ is not trustworthy. Each row names the
 artefact that proves it, and a test or endpoint where that is possible.
@@ -42,7 +49,7 @@ artefact that proves it, and a test or endpoint where that is possible.
 | 3.1 | Retention periods defined per table, in writing | `retention_policy` table + `docs/PRIVACY_POLICY.md` §3 | ✅ |
 | 3.2 | Retention periods are reviewable as data | `GET /privacy/retention` | ✅ |
 | 3.3 | A retention run is predictable before it deletes | `GET /privacy/retention/candidates` (counts only) | ✅ |
-| 3.4 | Retention is executed on a schedule | `docs/COMPLIANCE.md` §7 procedure (manual monthly run from a database copy, human-confirmed) | ⚠️ A cron job lands in Phase 6 (Deployment) |
+| 3.4 | Retention is executed on a schedule | **Nothing is scheduled.** The only implementation is the manual monthly run in §7.1, driven by `GET /privacy/retention/candidates`; there is no cron job, no BullMQ worker and no `@Cron` anywhere in `apps/api` | ⚠️ **Not built, and no longer promised.** Phase 6 closed without it, so it is a gap rather than a deferral. Candidates are counted in nine tables (`CANDIDATE_SQL`, `privacy.service.ts`); nothing deletes them |
 | 3.5 | No data kept "just in case" | Each table's `rationale` states its purpose | ✅ |
 
 ## 4. Security of processing (art. 32)
@@ -66,8 +73,8 @@ artefact that proves it, and a test or endpoint where that is possible.
 
 | # | Requirement | Where | Status |
 |---|---|---|---|
-| 5.1 | Privacy policy published and reachable in the app | `docs/PRIVACY_POLICY.md`; in-app Settings → Privacy | ✅ |
-| 5.2 | The policy matches the code | The closing section of the policy lists the endpoints that enforce it | ✅ |
+| 5.1 | Privacy policy published and reachable in the app | `docs/PRIVACY_POLICY.md` is published as a document. **In the app there is no Settings screen and no policy screen** — `PrivacySheet` (`features/privacy/privacy_sheet.dart`) opens from a convert's detail (`convert-detail-privacy`) and from the member register, and it offers export / withdraw / erase, not the policy text | ⚠️ **Corrected.** Controls reachable ✅; the *policy* is not readable in the app. Either a screen is built or the policy is shipped alongside the app — a Director decision, since it affects what "published" means |
+| 5.2 | The policy matches the code | The closing section of the policy lists the endpoints that enforce it, and those endpoints exist (verified against `privacy.controller.ts`) | ✅ for what it claims — it does not claim the app renders it |
 | 5.3 | The wording the person agreed to is the wording stored | `consent_events.text_version`; `GET /privacy/consent-text` returns the same version | ✅ |
 | 5.4 | Native-language policy | EN/Yoruba/Hausa/Igbo/French/Pidgin | ⚠️ English only; translation review tracked in `docs/TRANSLATION_REVIEW.md` |
 
@@ -80,7 +87,7 @@ artefact that proves it, and a test or endpoint where that is possible.
 | 6.3 | Data processing agreement with the builder (Infoflex) | Contractual | ⚠️ Director/legal |
 | 6.4 | Sub-processors listed | SMS (Termii/Twilio), WhatsApp (Meta), push (Google FCM), email (SMTP), hosting | ⚠️ Deploy-time; the app is fully functional with all providers mocked |
 | 6.5 | Breach notification within 72 hours | Procedure below | ⚠️ Needs the Director's contact tree |
-| 6.6 | Staff training on handling personal data | Phase 7 | ⬜ |
+| 6.6 | Staff training on handling personal data | `docs/training/HELPDESK.md` and `TRAIN_THE_TRAINER.md` cover the handling questions workers will actually ask; the guides do not contain a dedicated data-protection module | ⚠️ Partial. Phase 7 has closed, so this is no longer "later" — a data-protection module is missing from the pack |
 | 6.7 | Data protection impact assessment | This checklist plus `docs/SECURITY.md` | ⚠️ Sign-off before pilot |
 
 ## 7. Operating procedures
