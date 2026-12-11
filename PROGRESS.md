@@ -1518,3 +1518,44 @@ container, not a mock.
 
 **All seven workflows green on `d44ab58`.**
 
+
+### Close-out CI record — `4deb6ac`, eight green
+
+The Phase 8 close-out work is verified on **`4deb6ac`**:
+
+| Workflow | Result |
+|---|---|
+| API — lint, test, build | ✅ |
+| OpenAPI + Dart client | ✅ |
+| Flutter — analyze and test | ✅ |
+| **iOS — build, sign and upload** | ✅ **first green ever** — `Analyze`, `Unit and widget tests`, `Build without coding` all pass |
+| Android — debug build | ✅ |
+| Android — emulator smoke run | ✅ |
+| Android — low-end usability (2 GB) | ✅ |
+| Windows — release build | ✅ |
+| Docker — compose smoke test (PR) | ✅ |
+| Infra — validate, plan, restore drill (PR) | ✅ |
+
+`sign-and-upload` is **skipped**, correctly: `IOS_SIGNING_READY` is unset because
+there is no Apple account. See `docs/OWNER_ACTIONS.md` item 3.
+
+### What the iOS job found, and why it matters
+
+The iOS workflow had never run — its job carried `if: false`. Making it run exposed
+**three separate defects**, none of which any amount of reading had found:
+
+1. A `pod install` step in a directory with no `Podfile`, which could never succeed
+   (there is no iOS plugin in this app).
+2. `flutter build ios --release --simulator`, an unsupported combination.
+3. **`Runner.xcodeproj/project.pbxproj` was an unrendered Flutter template** — 12
+   Mustache blocks still in it. `Runner.xcscheme` had 2, and `RunnerTests.swift` a
+   dangling closing tag that is a Swift syntax error. `xcodebuild` had been calling
+   the project "damaged" for eight phases, and there was no build to say so.
+
+The pattern is the point: **a gated workflow does not protect code, it hides it.**
+`if: false` reads as "not needed yet" and is really "not YET known to be broken".
+`tools/check_ios_project.py` now makes the third defect a fast, local failure.
+
+Getting there took a fourth fix — publishing the step's own output as an annotation —
+because the macOS job log is unreachable from the build environment (`gh api` returns
+EOF from the results storage), so three runs in a row reported only `exit 1`.
