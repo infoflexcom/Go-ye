@@ -1,0 +1,359 @@
+// ignore_for_file: use_null_aware_elements
+// (the explicit `if (x != null)` reads clearer for a request body,
+// and the null-aware map-entry syntax varies by analyzer version)
+import 'dart:async';
+import 'dart:convert';
+
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:goye_api/goye_api.dart';
+
+import '../../data/local_store.dart';
+import '../../data/session.dart';
+import '../../data/sync_providers.dart';
+
+/// The five stages of the convert journey, in order (Master Spec Module B).
+const List<String> convertStages = <String>[
+  'New Convert',
+  "Believers' Class",
+  'Baptismal Class',
+  'Baptised',
+  'Planted in Parish',
+];
+
+/// A convert as the lists and forms use it.
+class ConvertRow {
+  const ConvertRow({
+    required this.id,
+    required this.fullName,
+    required this.stage,
+    required this.status,
+    required this.ownerOrgUnitId,
+    required this.decisionDate,
+    required this.createdAt,
+    this.phone,
+    this.address,
+    this.language,
+    this.ownerUnitName,
+    this.assignedParishId,
+    this.pending = false,
+    this.version,
+  });
+
+  final String id;
+  final String fullName;
+  final String stage;
+  final String status;
+  final String ownerOrgUnitId;
+  final DateTime decisionDate;
+  final DateTime createdAt;
+  final String? phone;
+  final String? address;
+  final String? language;
+  final String? ownerUnitName;
+  final String? assignedParishId;
+
+  /// Saved on this device, not yet acknowledged by the server.
+  final bool pending;
+
+  /// Server edit version the row was read at (Phase 4.2). Echoed back on every
+  /// update so the API can tell "I am overwriting a newer row" from a clean edit.
+  final int? version;
+
+  int get stageIndex => convertStages.indexOf(stage).clamp(0, 4);
+
+  factory ConvertRow.fromModel(ConvertModel m) => ConvertRow(
+    id: m.id,
+    fullName: m.fullName,
+    stage: m.stage,
+    status: m.status,
+    ownerOrgUnitId: m.ownerOrgUnitId,
+    decisionDate:
+        DateTime.tryParse(m.decisionDate) ?? DateTime.now(),
+    createdAt: DateTime.tryParse(m.createdAt) ?? DateTime.now(),
+    phone: m.phone,
+    address: m.address,
+    language: m.language,
+    ownerUnitName: m.ownerUnitName,
+    assignedParishId: m.assignedParishId,
+  );
+}
+
+/// Converts: server reads + offline-first writes.
+///
+/// A new convert is written to the sync queue and mirrored into the local cache
+/// immediately, so the list shows it before the network answers (or at all, when
+/// there is no network). The queue replays it with the same client UUID, which
+/// the API treats as an idempotency key.
+class ConvertsRepository {
+  ConvertsRepository(this._ref);
+
+  final Ref _ref;
+  static const String _cacheKey = 'converts_cache';
+
+  ApiClient get _api => _ref.read(apiClientProvider);
+  LocalStore get _store => _ref.read(localStoreProvider);
+
+  Future<List<ConvertRow>> list({String? search, String? stage}) async {
+    await _store.open();
+    List<ConvertRow> cached = await _readCache();
+
+    try {
+      final ApiResponse<ConvertPageModel> res = await _api.convertsControllerList(
+        search: (search == null || search.isEmpty) ? null : search,
+        stage: (stage == null || stage.isEmpty) ? null : stage,
+        pageSize: 200,
+      );
+      final List<ConvertRow> fresh = res.data.data
+          .map(ConvertRow.fromModel)
+          .toList();
+      // Keep not-yet-synced rows visible alongside the server's answer.
+      final Set<String> serverIds = fresh.map((ConvertRow c) => c.id).toSet();
+      final List<ConvertRow> pending = cached
+          .where((ConvertRow c) => c.pending && !serverIds.contains(c.id))
+          .toList();
+      final List<ConvertRow> merged = <ConvertRow>[...pending, ...fresh];
+      await _writeCache(merged.where((ConvertRow c) => !c.pending).toList());
+      return _filter(merged, search, stage);
+    } on ApiException catch (e) {
+      if (e.statusCode == 0) {
+        // Offline is a supported state, not an error: show the cache.
+        return _filter(cached, search, stage);
+      }
+      rethrow;
+    }
+  }
+
+  List<ConvertRow> _filter(
+    List<ConvertRow> rows,
+    String? search,
+    String? stage,
+  ) {
+    Iterable<ConvertRow> out = rows;
+    if (stage != null && stage.isNotEmpty) {
+      out = out.where((ConvertRow c) => c.stage == stage);
+    }
+    if (search != null && search.trim().isNotEmpty) {
+      final String needle = search.trim().toLowerCase();
+      out = out.where(
+        (ConvertRow c) =>
+            c.fullName.toLowerCase().contains(needle) ||
+            (c.phone ?? '').contains(needle),
+      );
+    }
+    return out.toList()
+      ..sort((ConvertRow a, ConvertRow b) => b.createdAt.compareTo(a.createdAt));
+  }
+
+  /// Registers a convert. Always succeeds locally; the server catches up.
+  Future<ConvertRow> create({
+    required String fullName,
+    required String ownerOrgUnitId,
+    required bool consentGiven,
+    String? phone,
+    String? address,
+    String? language,
+    String? gender,
+    String? ageRange,
+    String? notes,
+    DateTime? decisionDate,
+    String? assignedParishId,
+  }) async {
+    final String clientUuid = newClientUuid();
+    final String decision =
+        (decisionDate ?? DateTime.now()).toIso8601String().substring(0, 10);
+    final Map<String, Object?> payload = <String, Object?>{
+      'fullName': fullName,
+      'ownerOrgUnitId': ownerOrgUnitId,
+      'consentGiven': consentGiven,
+      if (phone != null && phone.isNotEmpty) 'phone': phone,
+      if (address != null && address.isNotEmpty) 'address': address,
+      if (language != null) 'language': language,
+      if (gender != null) 'gender': gender,
+      if (ageRange != null) 'ageRange': ageRange,
+      if (notes != null && notes.isNotEmpty) 'notes': notes,
+      'decisionDate': decision,
+      if (assignedParishId != null) 'assignedParishId': assignedParishId,
+      'clientUuid': clientUuid,
+    };
+
+    final row = ConvertRow(
+      id: clientUuid,
+      fullName: fullName,
+      stage: convertStages.first,
+      status: 'active',
+      ownerOrgUnitId: ownerOrgUnitId,
+      decisionDate: DateTime.parse(decision),
+      createdAt: DateTime.now(),
+      phone: phone,
+      address: address,
+      language: language,
+      assignedParishId: assignedParishId,
+      pending: true,
+    );
+
+    await _store.open();
+    final List<ConvertRow> cached = await _readCache();
+    await _writeCache(<ConvertRow>[row, ...cached]);
+
+    await _ref
+        .read(syncRunnerProvider.notifier)
+        .enqueueWrite(
+          entity: 'converts',
+          path: '/converts',
+          payload: payload,
+          clientUuid: clientUuid,
+        );
+
+    return row;
+  }
+
+  /// Advances a convert along the pipeline. The server owns stage_history, so a
+  /// stage change is a PATCH with the new stage.
+  Future<void> changeStage(ConvertRow convert, String newStage) async {
+    // `version` is the row's version when the screen drew it. Sending it is what
+    // lets the server record an overwritten edit instead of silently losing it.
+    await _api.convertsControllerUpdate(
+      id: convert.id,
+      body: UpdateConvertDto(stage: newStage, version: convert.version),
+    );
+  }
+
+  Future<List<StageHistoryModel>> history(String convertId) async {
+    final ApiResponse<List<StageHistoryModel>> res = await _api
+        .convertsControllerHistory(id: convertId);
+    return res.data;
+  }
+
+  Future<ConvertRow> get(String id) async {
+    final ApiResponse<ConvertModel> res = await _api.convertsControllerGet(
+      id: id,
+    );
+    return ConvertRow.fromModel(res.data);
+  }
+
+  Future<List<ConvertRow>> _readCache() async {
+    final Object? raw = await _store.read(_cacheKey);
+    if (raw is! List) return <ConvertRow>[];
+    return raw
+        .map(
+          (Object? e) => _fromCache(Map<String, dynamic>.from(e! as Map)),
+        )
+        .toList();
+  }
+
+  Future<void> _writeCache(List<ConvertRow> rows) async {
+    await _store.write(
+      _cacheKey,
+      rows.map(_toCache).toList(),
+    );
+  }
+
+  Map<String, Object?> _toCache(ConvertRow c) => <String, Object?>{
+    'id': c.id,
+    'full_name': c.fullName,
+    'stage': c.stage,
+    'status': c.status,
+    'owner_org_unit_id': c.ownerOrgUnitId,
+    'decision_date': c.decisionDate.toIso8601String(),
+    'created_at': c.createdAt.toIso8601String(),
+    'phone': c.phone,
+    'address': c.address,
+    'language': c.language,
+    'owner_unit_name': c.ownerUnitName,
+    'assigned_parish_id': c.assignedParishId,
+    'pending': c.pending,
+    'version': c.version,
+  };
+
+  ConvertRow _fromCache(Map<String, dynamic> json) => ConvertRow(
+    id: json['id'] as String,
+    fullName: json['full_name'] as String,
+    stage: json['stage'] as String,
+    status: json['status'] as String,
+    ownerOrgUnitId: json['owner_org_unit_id'] as String,
+    decisionDate:
+        DateTime.tryParse(json['decision_date'] as String? ?? '') ??
+        DateTime.now(),
+    createdAt:
+        DateTime.tryParse(json['created_at'] as String? ?? '') ?? DateTime.now(),
+    phone: json['phone'] as String?,
+    address: json['address'] as String?,
+    language: json['language'] as String?,
+    ownerUnitName: json['owner_unit_name'] as String?,
+    assignedParishId: json['assigned_parish_id'] as String?,
+    pending: json['pending'] as bool? ?? false,
+  );
+
+  /// A person's data, removed at their request (NDPR/GDPR "one-tap remove").
+  Future<void> forgetLocalCopy() async {
+    await _store.remove(_cacheKey);
+  }
+}
+
+/// Small filter state for the list screen.
+class ConvertFilter {
+  const ConvertFilter({this.search = '', this.stage});
+  final String search;
+  final String? stage;
+
+  ConvertFilter copyWith({String? search, String? stage, bool clearStage = false}) =>
+      ConvertFilter(
+        search: search ?? this.search,
+        stage: clearStage ? null : (stage ?? this.stage),
+      );
+}
+
+final NotifierProvider<ConvertFilterController, ConvertFilter>
+convertFilterProvider =
+    NotifierProvider<ConvertFilterController, ConvertFilter>(
+      ConvertFilterController.new,
+    );
+
+class ConvertFilterController extends Notifier<ConvertFilter> {
+  @override
+  ConvertFilter build() => const ConvertFilter();
+
+  void search(String value) => state = state.copyWith(search: value);
+
+  void stage(String? value) =>
+      state = value == null ? state.copyWith(clearStage: true) : state.copyWith(stage: value);
+}
+
+final Provider<ConvertsRepository> convertsRepositoryProvider =
+    Provider<ConvertsRepository>(ConvertsRepository.new);
+
+// ignore: unnecessary_underscores
+final FutureProvider<List<ConvertRow>> convertsProvider =
+    FutureProvider<List<ConvertRow>>((Ref ref) async {
+      final ConvertFilter filter = ref.watch(convertFilterProvider);
+      // Watching the queue depth re-reads the list after a flush, which is how a
+      // pending row turns into a server row without a manual refresh.
+      ref.watch(pendingSyncCountProvider);
+      return ref
+          .watch(convertsRepositoryProvider)
+          .list(search: filter.search, stage: filter.stage);
+    });
+
+/// The ltree path of the caller's own unit, for the "nearest parish" hint.
+String? ownUnitPath(Ref ref) => ref.read(sessionProvider).orgUnitPath;
+
+/// Formats a date for the forms and lists.
+///
+/// Day/month/year spelled out (`07 Dec 2026`) rather than `07/12/2026`: the
+/// church works across Nigeria, Ghana, Cameroon and francophone countries, and
+/// `07/12` is the seventh of December in one and the twelfth of July in the
+/// other. A month name cannot be misread, and it sorts the same way.
+String formatDate(DateTime d) =>
+    '${d.day.toString().padLeft(2, '0')} ${monthAbbreviation(d.month)} ${d.year}';
+
+/// Month names the app shows. Kept short because they sit in list rows.
+const List<String> _monthAbbreviations = <String>[
+  'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
+  'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec',
+];
+
+String monthAbbreviation(int month) =>
+    _monthAbbreviations[(month - 1).clamp(0, 11)];
+
+/// JSON round-trip used by the offline cache tests.
+String cacheFingerprint(Object? value) => jsonEncode(value);
