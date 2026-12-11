@@ -17,6 +17,7 @@ Read this with `docs/OWNER_ACTIONS.md` open; item 3 there is this document.
 | Thing | State |
 |---|---|
 | `apps/mobile_desktop/ios/` | Present: `Runner`, `Runner.xcodeproj`, `Runner.xcworkspace`, `RunnerTests` |
+| **The Xcode project renders** | It did **not** at first: `project.pbxproj`, `Runner.xcscheme` and `RunnerTests.swift` were committed with Flutter's Mustache placeholders still in them (`{{#withSwiftPackageManager}}`), and `xcodebuild` reported *"The project 'Runner' is damaged"*. Repaired at the Phase 8 close; `tools/check_ios_project.py` now fails CI on any recurrence |
 | Bundle identifier | `com.infoflex.goye` (same family as Android's `com.infoflex.goye`) |
 | Workflow | `.github/workflows/ios.yml`, two jobs — see below |
 | Signing steps | Written, with placeholders, in the `sign-and-upload` job |
@@ -194,11 +195,16 @@ When it works, update these so the record matches reality:
 
 ## If something fails
 
+**Almost nothing below has been executed.** These are the failure modes the pipeline
+is written against — with the exception of the first row, which is the one it *did*
+hit.
+
 | Symptom | Cause | Fix |
 |---|---|---|
 | `No signing certificate "iOS Distribution" found` | The `.p12` did not import, or the keychain was not in the search list | Re-run step 4a; check the `security list-keychains` line in the log |
 | `Provisioning profile doesn't match the bundle identifier` | The profile was made for a different App ID | Redo step 4b against the identifier from step 2 |
 | `altool` — `Invalid Provisioning Profile` | The profile is expired (they last a year) | Download a fresh one; the calendar reminds you |
+| `The project 'Runner' is damaged and cannot be opened due to a parse error` | The `project.pbxproj` still contains `{{#...}}` template markers | `python3 tools/check_ios_project.py` names the line. This was the repository's actual state; it is now a CI failure rather than a surprise on the runner |
 | Build green, no `.ipa` | `flutter build ipa` wrote somewhere else | Check `apps/mobile_desktop/build/ios/ipa/`; the verify step should have failed first |
 | TestFlight "Invalid Binary" | An Info.plist key is missing, often `ITSAppUsesNonExemptEncryption` | It is already set; check `apps/mobile_desktop/ios/Runner/Info.plist` |
 | App installs but cannot sign in | `GOYE_GATE_*` secrets missing, so the build has no account | Set them; the defines are already passed by the job |
