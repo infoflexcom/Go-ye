@@ -1528,7 +1528,7 @@ The Phase 8 close-out work is verified on **`4deb6ac`**:
 | API — lint, test, build | ✅ |
 | OpenAPI + Dart client | ✅ |
 | Flutter — analyze and test | ✅ |
-| **iOS — build, sign and upload** | ✅ **first green ever** — `Analyze`, `Unit and widget tests`, `Build without coding` all pass |
+| **iOS — build, sign and upload** | ✅ **first green ever** — `Analyze`, `Unit and widget tests`, `Build without signing` all pass |
 | Android — debug build | ✅ |
 | Android — emulator smoke run | ✅ |
 | Android — low-end usability (2 GB) | ✅ |
