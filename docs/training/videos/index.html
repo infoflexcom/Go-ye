@@ -21,22 +21,22 @@
 <h1>Go-Ye — administrator simulation</h1>
 <p class="lead">Developer: Infoflex · infoflexnigeria@gmail.com · Phone / WhatsApp 07060885869</p>
 
-<a class="btn" href="goye-admin-simulation-narrated.mp4" download>
+<a class="btn" href="goye-admin-simulation-narrated.mp4" download target="_blank" rel="noopener">
   ⬇ Download the narrated video
   <small>MP4 · 3:07 · 1920×1080 · with voice-over · 6.6 MB</small>
 </a>
 
-<a class="btn gold" href="goye-admin-simulation-package.zip" download>
+<a class="btn gold" href="goye-admin-simulation-package.zip" download target="_blank" rel="noopener">
   ⬇ Download everything (ZIP)
   <small>narrated video + silent video + voice-over script + audio clips · 10 MB</small>
 </a>
 
-<a class="btn" href="goye-admin-simulation.mp4" download>
+<a class="btn" href="goye-admin-simulation.mp4" download target="_blank" rel="noopener">
   ⬇ Download the silent video (captions only)
   <small>MP4 · 2:53 · 1920×1080 · 3.6 MB</small>
 </a>
 
-<a class="btn" href="VOICEOVER_ADMIN_SIMULATION.md" download>
+<a class="btn" href="VOICEOVER_ADMIN_SIMULATION.md" download target="_blank" rel="noopener">
   ⬇ Download the voice-over write-up
   <small>Markdown · per-scene narration script</small>
 </a>
@@ -45,5 +45,17 @@
   These are simulation screens built from the app's real screen names and text —
   not live footage of the running app. Demo data only; no real person's details.
 </div>
+<div class="note" id="status" style="display:none; border-color:#b9943c; color:#1f3864;">
+  Starting your download… if nothing arrives within a few seconds,
+  <b>right-click the button → “Save link as…”</b>, or copy the button’s
+  link address and paste it into a new browser tab.
+</div>
+<script>
+document.querySelectorAll('a.btn').forEach(a => a.addEventListener('click', () => {
+  const s = document.getElementById('status');
+  s.style.display = 'block';
+  s.textContent = 'Starting your download… if nothing arrives within a few seconds, right-click the button → “Save link as…”, or copy the link address into a new browser tab.';
+}));
+</script>
 </body>
 </html>
