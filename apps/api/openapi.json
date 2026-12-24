@@ -1,0 +1,7337 @@
+{
+  "openapi": "3.0.0",
+  "paths": {
+    "/health": {
+      "get": {
+        "operationId": "HealthController_health",
+        "summary": "Liveness + database reachability. No PII, no secrets.",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HealthModel"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "health"
+        ]
+      }
+    },
+    "/notifications/usage": {
+      "get": {
+        "operationId": "NotificationsController_usage",
+        "summary": "Monthly message spend and remaining cap per channel (Admin)",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MessageUsageReportModel"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "notifications"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/notifications/devices": {
+      "post": {
+        "operationId": "NotificationsController_register",
+        "summary": "Register (or refresh) this device for push",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RegisterDeviceDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Registered."
+          }
+        },
+        "tags": [
+          "notifications"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/notifications/devices/{token}": {
+      "delete": {
+        "operationId": "NotificationsController_unregister",
+        "summary": "Forget this device (sign-out)",
+        "parameters": [
+          {
+            "name": "token",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Removed; no body."
+          }
+        },
+        "tags": [
+          "notifications"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/auth/otp/request": {
+      "post": {
+        "operationId": "AuthController_requestOtp",
+        "summary": "Send a 6-digit login code by SMS (mock provider in dev)",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RequestOtpDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OTPRequestedModel"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/auth/otp/verify": {
+      "post": {
+        "operationId": "AuthController_verifyOtp",
+        "summary": "Exchange phone + code for access and refresh tokens",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VerifyOtpDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthResultModel"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/auth/login": {
+      "post": {
+        "operationId": "AuthController_login",
+        "summary": "Email + password login (admin accounts)",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PasswordLoginDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthResultModel"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/auth/refresh": {
+      "post": {
+        "operationId": "AuthController_refresh",
+        "summary": "Rotate a refresh token",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RefreshDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TokenPairModel"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/auth/password/change": {
+      "post": {
+        "operationId": "AuthController_changePassword",
+        "summary": "Replace an operator-issued password (clears mustChangePassword)",
+        "description": "Phase 6.2 — the one thing a pending-password session may do.\n\nReturns a fresh, unrestricted session so the app can go straight to the\ndashboard without asking for the password it just set. Every other refresh\ntoken for the account was revoked by the change.",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChangePasswordDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthResultModel"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/auth/logout": {
+      "post": {
+        "operationId": "AuthController_logout",
+        "summary": "Revoke a refresh token",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RefreshDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Token revoked; no body."
+          }
+        },
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/org-units": {
+      "get": {
+        "operationId": "OrgUnitsController_list",
+        "summary": "List every org unit inside the caller's subtree (Admin: all)",
+        "description": "Answers a BARE ARRAY, not a paged envelope, and the rows are snake_case (`parent_id`, `is_active`) while every other list endpoint answers `{\"data\": [...], \"page\": ...}` in camelCase. This is a known inconsistency, recorded in docs/DECISIONS.md (D-52); it is not changed here because the shipped client reads this shape. Do not add pagination parameters to this route: half a change is worse than none.",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/OrgUnitModel"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "org-units"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      },
+      "post": {
+        "operationId": "OrgUnitsController_create",
+        "summary": "Create a unit: Admin anywhere, or a leader directly beneath the unit they lead. The parent must be exactly one level above.",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateOrgUnitDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrgUnitModel"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "org-units"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/org-units/{id}": {
+      "get": {
+        "operationId": "OrgUnitsController_get",
+        "summary": "One org unit (404 if outside your subtree)",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrgUnitModel"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "org-units"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      },
+      "patch": {
+        "operationId": "OrgUnitsController_update",
+        "summary": "Rename / re-detail a unit (Admin, or the leader of that unit)",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateOrgUnitDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrgUnitModel"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "org-units"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/org-units/{id}/children": {
+      "get": {
+        "operationId": "OrgUnitsController_children",
+        "summary": "Immediate children of a unit — one drill-down step",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/OrgUnitModel"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "org-units"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/org-units/{id}/stats": {
+      "get": {
+        "operationId": "OrgUnitsController_stats",
+        "summary": "Direct and subtree totals for a unit",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnitStatsModel"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "org-units"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/org-units/{id}/move": {
+      "patch": {
+        "operationId": "OrgUnitsController_move",
+        "summary": "Move a unit (and its whole subtree) under a new parent. Updates paths + roll-ups.",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MoveOrgUnitDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrgUnitModel"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "org-units"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/users/me": {
+      "get": {
+        "operationId": "UsersController_me",
+        "summary": "My own profile (role, unit, language)",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CallerModel"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "users"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/users": {
+      "get": {
+        "operationId": "UsersController_list",
+        "summary": "List users (Admin). RLS limits leaders to their own subtree.",
+        "parameters": [
+          {
+            "name": "unitId",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "role",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "enum": [
+                "ADMIN",
+                "COUNTRY_LEADER",
+                "REGION_LEADER",
+                "PROVINCE_LEADER",
+                "ZONE_LEADER",
+                "AREA_LEADER",
+                "PARISH_PASTOR_ADMIN",
+                "SOUL_WINNER",
+                "FOLLOWUP_WORKER"
+              ],
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/UserModel"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "users"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      },
+      "post": {
+        "operationId": "UsersController_create",
+        "summary": "Create a user: Admin anywhere, or a leader inside the subtree they lead (3.1 hands a new unit to its leader)",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateUserDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UserModel"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "users"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/users/{id}": {
+      "get": {
+        "operationId": "UsersController_get",
+        "summary": "One user in your scope",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UserModel"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "users"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      },
+      "patch": {
+        "operationId": "UsersController_update",
+        "summary": "Update a user, deactivate, or reset password (Admin, or the leader of the subtree the user belongs to)",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateUserDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UserModel"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "users"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/converts": {
+      "get": {
+        "operationId": "ConvertsController_list",
+        "summary": "List converts in your subtree (RLS: own unit + everything below, never siblings)",
+        "parameters": [
+          {
+            "name": "unitId",
+            "required": false,
+            "in": "query",
+            "description": "Limit to one unit (must be inside your subtree)",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "stage",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "enum": [
+                "New Convert",
+                "Believers' Class",
+                "Baptismal Class",
+                "Baptised",
+                "Planted in Parish"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "name": "search",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "status",
+            "required": false,
+            "in": "query",
+            "description": "Defaults to every status except 'removed'. Pass 'removed' explicitly to audit an erasure, or list inactive (consent-withdrawn) records only.",
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "enum": [
+                  "active",
+                  "inactive",
+                  "removed"
+                ]
+              }
+            }
+          },
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "default": 1,
+              "type": "integer"
+            }
+          },
+          {
+            "name": "pageSize",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 200,
+              "default": 25,
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConvertPageModel"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "converts"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      },
+      "post": {
+        "operationId": "ConvertsController_create",
+        "summary": "Register a convert. Any level may create in ITS OWN unit; outside scope = 403.",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateConvertDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConvertModel"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "converts"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/converts/{id}": {
+      "get": {
+        "operationId": "ConvertsController_get",
+        "summary": "One convert",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConvertModel"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "converts"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      },
+      "patch": {
+        "operationId": "ConvertsController_update",
+        "summary": "Edit an own-unit convert (Admin: any). Moving stage logs history.",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateConvertDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConvertModel"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "converts"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/converts/{id}/history": {
+      "get": {
+        "operationId": "ConvertsController_history",
+        "summary": "Stage pipeline history",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/StageHistoryModel"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "converts"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/converts/batch": {
+      "post": {
+        "operationId": "ConvertsController_batch",
+        "summary": "Store up to 200 offline converts in one transaction (Phase 4.2). Each row reports its own outcome; replaying a batch is idempotent.",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BatchConvertsDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SyncBatchResultModel"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "converts"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/converts/{id}/promote": {
+      "post": {
+        "operationId": "ConvertsController_promote",
+        "summary": "Promote a 'Planted in Parish' convert into the member register",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PromoteConvertDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PromotionResultModel"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "converts"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/followup/tasks": {
+      "get": {
+        "operationId": "FollowupController_tasks",
+        "summary": "Today's tasks (or overdue / all) in my scope",
+        "parameters": [
+          {
+            "name": "scope",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "default": "today",
+              "enum": [
+                "today",
+                "overdue",
+                "all"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "name": "assignee",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "default": "any",
+              "enum": [
+                "me",
+                "any"
+              ],
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/FollowupTaskModel"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "followup"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/followup/summary": {
+      "get": {
+        "operationId": "FollowupController_summary",
+        "summary": "Due today, overdue, done this week, completion rate",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FollowupSummaryModel"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "followup"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/followup/tasks/{id}/complete": {
+      "post": {
+        "operationId": "FollowupController_complete",
+        "summary": "Mark a reminder DONE with an outcome note",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CompleteTaskDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FollowupTaskModel"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "followup"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/followup/escalate": {
+      "post": {
+        "operationId": "FollowupController_escalate",
+        "summary": "Escalate overdue tasks one step (worker > pastor > area leader). Idempotent; accepts a simulated clock.",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EscalateDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "escalated": {
+                      "type": "integer",
+                      "example": 2
+                    },
+                    "asOf": {
+                      "type": "string",
+                      "example": "2026-12-15T00:00:00.000Z"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "followup"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/members": {
+      "get": {
+        "operationId": "MembersController_list",
+        "summary": "Member register for your subtree",
+        "parameters": [
+          {
+            "name": "unitId",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "search",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "default": 1,
+              "type": "integer"
+            }
+          },
+          {
+            "name": "pageSize",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 200,
+              "default": 25,
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MemberPageModel"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "members"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      },
+      "post": {
+        "operationId": "MembersController_create",
+        "summary": "Add a member to your own unit. Duplicate phone returns a warning, not an error.",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateMemberDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MemberModel"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "members"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/members/{id}": {
+      "get": {
+        "operationId": "MembersController_get",
+        "summary": "One member",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MemberModel"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "members"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      },
+      "patch": {
+        "operationId": "MembersController_update",
+        "summary": "Edit an own-unit member",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateMemberDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MemberModel"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "members"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/members/export/csv": {
+      "get": {
+        "operationId": "MembersController_exportCsv",
+        "summary": "Export my visible member register as CSV",
+        "parameters": [
+          {
+            "name": "unitId",
+            "required": false,
+            "in": "query",
+            "description": "Restrict an export to one unit (default: everything I can see)",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "members"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/members/import": {
+      "post": {
+        "operationId": "MembersController_importMembers",
+        "summary": "Import members from a CSV (Excel: \"Save as CSV\"). Rows are validated individually; duplicate phones are warnings.",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "file": {
+                    "type": "string",
+                    "format": "binary"
+                  },
+                  "csv": {
+                    "type": "string",
+                    "description": "Raw CSV text, for clients that post JSON instead of a file upload"
+                  }
+                }
+              }
+            },
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "file": {
+                    "type": "string",
+                    "format": "binary"
+                  },
+                  "csv": {
+                    "type": "string",
+                    "description": "Raw CSV text, for clients that post JSON instead of a file upload"
+                  }
+                }
+              }
+            },
+            "text/csv": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "file": {
+                    "type": "string",
+                    "format": "binary"
+                  },
+                  "csv": {
+                    "type": "string",
+                    "description": "Raw CSV text, for clients that post JSON instead of a file upload"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ImportMembersResultModel"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "members"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/stats/me": {
+      "get": {
+        "operationId": "StatsController_me",
+        "summary": "My dashboard: own unit's direct AND subtree totals (Admin: global grand totals)",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnitStatsModel"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "stats"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/stats/unit/{id}": {
+      "get": {
+        "operationId": "StatsController_unit",
+        "summary": "Direct and subtree totals for any unit in my scope",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnitStatsModel"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "stats"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/stats/unit/{id}/verify": {
+      "get": {
+        "operationId": "StatsController_verify",
+        "summary": "Compare live counts with the unit_stats cache (drift detector)",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VerifyCacheModel"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "stats"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/kpis/report": {
+      "get": {
+        "operationId": "KpisController_report",
+        "summary": "Quarterly or annual KPI report: totals, per country, and per region, with the 60% follow-up target stated and judged",
+        "parameters": [
+          {
+            "name": "from",
+            "required": false,
+            "in": "query",
+            "description": "Start of an explicit window, inclusive (with `to`).",
+            "schema": {
+              "example": "2026-01-01",
+              "type": "string"
+            }
+          },
+          {
+            "name": "to",
+            "required": false,
+            "in": "query",
+            "description": "End of an explicit window, inclusive (with `from`).",
+            "schema": {
+              "example": "2026-03-31",
+              "type": "string"
+            }
+          },
+          {
+            "name": "quarter",
+            "required": false,
+            "in": "query",
+            "description": "A calendar quarter: 2026-Q1, or 2026q1.",
+            "schema": {
+              "example": "2026-Q1",
+              "type": "string"
+            }
+          },
+          {
+            "name": "year",
+            "required": false,
+            "in": "query",
+            "description": "A calendar year, 1 January to 31 December.",
+            "schema": {
+              "example": "2026",
+              "type": "string"
+            }
+          },
+          {
+            "name": "countryId",
+            "required": false,
+            "in": "query",
+            "description": "Limit the report to one country; omit for all countries.",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/KpiReportModel"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "kpis"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/kpis/report/export": {
+      "get": {
+        "operationId": "KpisController_export",
+        "summary": "The same report as CSV, an Excel spreadsheet, or a PDF",
+        "parameters": [
+          {
+            "name": "from",
+            "required": false,
+            "in": "query",
+            "description": "Start of an explicit window, inclusive (with `to`).",
+            "schema": {
+              "example": "2026-01-01",
+              "type": "string"
+            }
+          },
+          {
+            "name": "to",
+            "required": false,
+            "in": "query",
+            "description": "End of an explicit window, inclusive (with `from`).",
+            "schema": {
+              "example": "2026-03-31",
+              "type": "string"
+            }
+          },
+          {
+            "name": "quarter",
+            "required": false,
+            "in": "query",
+            "description": "A calendar quarter: 2026-Q1, or 2026q1.",
+            "schema": {
+              "example": "2026-Q1",
+              "type": "string"
+            }
+          },
+          {
+            "name": "year",
+            "required": false,
+            "in": "query",
+            "description": "A calendar year, 1 January to 31 December.",
+            "schema": {
+              "example": "2026",
+              "type": "string"
+            }
+          },
+          {
+            "name": "countryId",
+            "required": false,
+            "in": "query",
+            "description": "Limit the report to one country; omit for all countries.",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "format",
+            "required": false,
+            "in": "query",
+            "description": "csv and xlsx are machine-readable; pdf is the one a Directorate meeting reads. All three carry the same figures from one query.",
+            "schema": {
+              "default": "csv",
+              "enum": [
+                "csv",
+                "xlsx",
+                "pdf"
+              ],
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "kpis"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/metrics": {
+      "get": {
+        "operationId": "MonitoringController_metricsText",
+        "summary": "Prometheus-format metrics: uptime, request counts, latency, errors",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "monitoring"
+        ]
+      }
+    },
+    "/operations": {
+      "get": {
+        "operationId": "MonitoringController_operations",
+        "summary": "Database health, sync backlog and message spend, each with a status of ok/warn/critical",
+        "parameters": [
+          {
+            "name": "windowHours",
+            "required": false,
+            "in": "query",
+            "description": "How many hours back the sync window reaches.",
+            "schema": {
+              "minimum": 1,
+              "maximum": 720,
+              "default": 24,
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OperationsReportModel"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "monitoring"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/feedback": {
+      "post": {
+        "operationId": "FeedbackController_create",
+        "summary": "Send feedback. Any signed-in user.",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateFeedbackDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "The stored message.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FeedbackModel"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "feedback"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/feedback/mine": {
+      "get": {
+        "operationId": "FeedbackController_mine",
+        "summary": "Your own feedback, newest first, with Admin’s replies.",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Up to 200 messages.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/FeedbackModel"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "feedback"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/feedback/inbox": {
+      "get": {
+        "operationId": "FeedbackController_inbox",
+        "summary": "Admin: everything users have sent, unhandled first.",
+        "parameters": [
+          {
+            "name": "status",
+            "required": false,
+            "in": "query",
+            "description": "Narrow to one state. Omit for the whole inbox, unhandled first.",
+            "schema": {
+              "enum": [
+                "new",
+                "in_progress",
+                "answered",
+                "closed"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "description": "Page size, 1–200. Default 50.",
+            "schema": {
+              "example": 50,
+              "type": "number"
+            }
+          },
+          {
+            "name": "offset",
+            "required": false,
+            "in": "query",
+            "description": "Rows to skip. Default 0.",
+            "schema": {
+              "example": 0,
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "A page plus counts per status.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FeedbackInboxModel"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "feedback"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/feedback/{id}": {
+      "patch": {
+        "operationId": "FeedbackController_update",
+        "summary": "Admin: record the status and the reply to a message.",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateFeedbackDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The updated message.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FeedbackModel"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "feedback"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/feature-requests": {
+      "get": {
+        "operationId": "FeatureRequestController_list",
+        "summary": "The feature-request log, most-wanted first. Any user.",
+        "parameters": [
+          {
+            "name": "status",
+            "required": false,
+            "in": "query",
+            "description": "Narrow the log to one state.",
+            "schema": {
+              "enum": [
+                "proposed",
+                "planned",
+                "declined",
+                "shipped"
+              ],
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Up to 200 ideas, with your own vote marked.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/FeatureRequestModel"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "features"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      },
+      "post": {
+        "operationId": "FeatureRequestController_create",
+        "summary": "Propose an idea.",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateFeatureDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "The stored idea, already carrying your vote.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FeatureRequestModel"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "features"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/feature-requests/{id}/vote": {
+      "post": {
+        "operationId": "FeatureRequestController_vote",
+        "summary": "Vote for an idea. Idempotent — a second tap changes nothing.",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The idea with the recomputed count.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FeatureRequestModel"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "features"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      },
+      "delete": {
+        "operationId": "FeatureRequestController_unvote",
+        "summary": "Withdraw your vote. Idempotent.",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The idea with the recomputed count.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FeatureRequestModel"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "features"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/feature-requests/{id}": {
+      "patch": {
+        "operationId": "FeatureRequestController_update",
+        "summary": "Admin: decide on an idea, and name the release when it ships.",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateFeatureDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The updated idea.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FeatureRequestModel"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "features"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/admin/countries": {
+      "get": {
+        "operationId": "AdminController_countries",
+        "summary": "Every country individually, with totals",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/CountrySummaryModel"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "admin"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/admin/countries/{id}/regions": {
+      "get": {
+        "operationId": "AdminController_regions",
+        "summary": "Totals per region under one country + that country's own directs",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CountryDrilldownModel"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "admin"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/admin/summary": {
+      "get": {
+        "operationId": "AdminController_summary",
+        "summary": "Per-country totals, per-region totals, and the global grand total",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChurchSummaryModel"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "admin"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/security/settings": {
+      "get": {
+        "operationId": "SecurityController_settings",
+        "summary": "Security settings in force, plus any production-boot problems",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SecuritySettingsModel"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "security"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/security/users/{id}/unlock": {
+      "post": {
+        "operationId": "SecurityController_unlock",
+        "summary": "Clear a lockout after the user has been identified offline",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnlockResultModel"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "security"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/dashboards/me": {
+      "get": {
+        "operationId": "DashboardsController_me",
+        "summary": "Every KPI for my unit (own AND including-everything-below), computed from the same rows the lists return",
+        "parameters": [
+          {
+            "name": "unitId",
+            "required": false,
+            "in": "query",
+            "description": "One unit; omit for the whole church (Admin only).",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "level",
+            "required": false,
+            "in": "query",
+            "description": "Restrict to units at this level.",
+            "schema": {
+              "enum": [
+                "country",
+                "region",
+                "province",
+                "zone",
+                "area",
+                "parish"
+              ],
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DashboardModel"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "dashboards"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/dashboards/unit/{id}": {
+      "get": {
+        "operationId": "DashboardsController_unit",
+        "summary": "KPIs for any unit in my scope (tap-to-drill-down)",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DashboardModel"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "dashboards"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/dashboards/children": {
+      "get": {
+        "operationId": "DashboardsController_myChildren",
+        "summary": "One row per child unit of my own scope — the drill-down table",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/UnitChildRowModel"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "dashboards"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/dashboards/unit/{id}/children": {
+      "get": {
+        "operationId": "DashboardsController_children",
+        "summary": "One row per child unit, with totals — what a drill-down table shows",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/UnitChildRowModel"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "dashboards"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/dashboards/export": {
+      "get": {
+        "operationId": "DashboardsController_export",
+        "summary": "Export the unit table (own + below) as CSV or Excel-compatible spreadsheet",
+        "parameters": [
+          {
+            "name": "unitId",
+            "required": false,
+            "in": "query",
+            "description": "One unit; omit for the whole church (Admin only).",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "level",
+            "required": false,
+            "in": "query",
+            "description": "Restrict to units at this level.",
+            "schema": {
+              "enum": [
+                "country",
+                "region",
+                "province",
+                "zone",
+                "area",
+                "parish"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "name": "format",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "default": "csv",
+              "enum": [
+                "csv",
+                "xlsx"
+              ],
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "dashboards"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/tracts": {
+      "get": {
+        "operationId": "TractsController_list",
+        "summary": "Published tract library, optionally by language",
+        "parameters": [
+          {
+            "name": "language",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "enum": [
+                "EN",
+                "Yoruba",
+                "Hausa",
+                "Igbo",
+                "French",
+                "Pidgin"
+              ],
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/TractModel"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "tracts"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      },
+      "post": {
+        "operationId": "TractsController_create",
+        "summary": "Upload a tract (Admin CMS)",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateTractDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TractModel"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "tracts"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/tracts/admin": {
+      "get": {
+        "operationId": "TractsController_listAll",
+        "summary": "CMS view: every tract, drafts included (Admin)",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/TractModel"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "tracts"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/tracts/shares": {
+      "get": {
+        "operationId": "TractsController_shares",
+        "summary": "Shares made in my subtree, with open counts",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/TractShareModel"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "tracts"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/tracts/analytics": {
+      "get": {
+        "operationId": "TractsController_analytics",
+        "summary": "Shares vs opens, per channel and per tract",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TractAnalyticsModel"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "tracts"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/tracts/{id}": {
+      "get": {
+        "operationId": "TractsController_get",
+        "summary": "One tract",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TractModel"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "tracts"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/tracts/{id}/publish": {
+      "post": {
+        "operationId": "TractsController_publish",
+        "summary": "Publish or unpublish a tract (Admin)",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TractModel"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "tracts"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/tracts/{id}/share": {
+      "post": {
+        "operationId": "TractsController_share",
+        "summary": "Create a trackable WhatsApp/SMS link",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ShareTractDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TractShareModel"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "tracts"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/t/{token}": {
+      "get": {
+        "operationId": "PublicTractsController_open",
+        "summary": "Open a shared tract (public) — records the open for analytics",
+        "parameters": [
+          {
+            "name": "token",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "user-agent",
+            "required": true,
+            "in": "header",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TractModel"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "tracts"
+        ]
+      }
+    },
+    "/sync/status": {
+      "get": {
+        "operationId": "SyncController_status",
+        "summary": "Reachability, server clock, batch size and open conflict count",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SyncStatusModel"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "sync"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/sync/conflicts": {
+      "get": {
+        "operationId": "SyncController_list",
+        "summary": "Edits that overwrote a newer row, newest first (RLS-scoped)",
+        "parameters": [
+          {
+            "name": "entity",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "enum": [
+                "converts",
+                "members"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "maximum": 200,
+              "default": 50,
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/SyncConflictModel"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "sync"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/privacy/consent-text": {
+      "get": {
+        "operationId": "PrivacyController_consentText",
+        "summary": "The consent wording currently in force (shown before any form)",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConsentTextModel"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "privacy"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/privacy/retention": {
+      "get": {
+        "operationId": "PrivacyController_retention",
+        "summary": "Retention policy as data, so the app can state it honestly",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/RetentionPolicyModel"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "privacy"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/privacy/retention/candidates": {
+      "get": {
+        "operationId": "PrivacyController_retentionCandidates",
+        "summary": "How many rows the next retention run would remove, per table",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/RetentionCandidateModel"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "privacy"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/privacy/{entity}/{id}/consent": {
+      "get": {
+        "operationId": "PrivacyController_consent",
+        "summary": "Consent state and full history for one person",
+        "parameters": [
+          {
+            "name": "entity",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConsentModel"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "privacy"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      },
+      "post": {
+        "operationId": "PrivacyController_recordConsent",
+        "summary": "Record a consent event (granted / withdrawn / reaffirmed)",
+        "parameters": [
+          {
+            "name": "entity",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ConsentRecordDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Event recorded; the record flag is updated in the same transaction.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConsentResultModel"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "privacy"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/privacy/{entity}/{id}/export": {
+      "get": {
+        "operationId": "PrivacyController_exportPerson",
+        "summary": "Everything held about one person, as one JSON document",
+        "parameters": [
+          {
+            "name": "entity",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PersonExportModel"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "privacy"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/privacy/{entity}/{id}/erase": {
+      "post": {
+        "operationId": "PrivacyController_erase",
+        "summary": "One-tap \"remove my data\": clears every identifying field, keeps the counts and the audit row",
+        "parameters": [
+          {
+            "name": "entity",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EraseDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErasureResultModel"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "privacy"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/releases/latest": {
+      "get": {
+        "operationId": "ReleasesController_check",
+        "summary": "Latest published release for a platform, and whether this build must update",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UpdateCheckModel"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "releases"
+        ]
+      }
+    }
+  },
+  "info": {
+    "title": "Go-Ye API",
+    "description": "RCCG Soul-Winning & Follow-Up Portal. Hierarchy: Admin > Country > Region > Province > Zone > Area > Parish. A user sees records whose unit path equals or descends from their own; Admin sees everything and drills down per country.",
+    "version": "0.2.0",
+    "contact": {}
+  },
+  "tags": [],
+  "servers": [],
+  "components": {
+    "securitySchemes": {
+      "bearer": {
+        "scheme": "bearer",
+        "bearerFormat": "JWT",
+        "type": "http"
+      }
+    },
+    "schemas": {
+      "HealthModel": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "example": "ok"
+          },
+          "service": {
+            "type": "string",
+            "example": "goye-api"
+          },
+          "version": {
+            "type": "string",
+            "example": "0.2.0"
+          },
+          "database": {
+            "type": "string",
+            "example": "up"
+          },
+          "schema": {
+            "type": "boolean",
+            "example": true,
+            "description": "All migrations applied"
+          },
+          "timestamp": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "status",
+          "service",
+          "version",
+          "database",
+          "schema",
+          "timestamp"
+        ]
+      },
+      "ChannelStatusModel": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "sms",
+              "whatsapp",
+              "push",
+              "email"
+            ]
+          },
+          "provider": {
+            "type": "string",
+            "example": "termii"
+          },
+          "configured": {
+            "type": "boolean",
+            "example": true
+          },
+          "monthlyCap": {
+            "type": "number",
+            "example": 2000
+          },
+          "sentThisMonth": {
+            "type": "number",
+            "example": 137
+          },
+          "remaining": {
+            "type": "number",
+            "example": 1863,
+            "nullable": true
+          },
+          "allowsMessages": {
+            "type": "boolean",
+            "example": true
+          }
+        },
+        "required": [
+          "kind",
+          "provider",
+          "configured",
+          "monthlyCap",
+          "sentThisMonth",
+          "remaining",
+          "allowsMessages"
+        ]
+      },
+      "MessageUsageRowModel": {
+        "type": "object",
+        "properties": {
+          "channel": {
+            "type": "string",
+            "example": "sms"
+          },
+          "kind": {
+            "type": "string",
+            "example": "otp"
+          },
+          "month": {
+            "type": "string",
+            "example": "2026-12"
+          },
+          "used": {
+            "type": "number",
+            "example": 137
+          },
+          "rejected": {
+            "type": "number",
+            "example": 2
+          }
+        },
+        "required": [
+          "channel",
+          "kind",
+          "month",
+          "used",
+          "rejected"
+        ]
+      },
+      "MessageTotalsModel": {
+        "type": "object",
+        "properties": {
+          "used": {
+            "type": "number",
+            "example": 140
+          },
+          "cap": {
+            "type": "number",
+            "example": 27500
+          },
+          "rejected": {
+            "type": "number",
+            "example": 2
+          }
+        },
+        "required": [
+          "used",
+          "cap",
+          "rejected"
+        ]
+      },
+      "MessageUsageReportModel": {
+        "type": "object",
+        "properties": {
+          "month": {
+            "type": "string",
+            "example": "2026-12"
+          },
+          "generatedAt": {
+            "type": "string"
+          },
+          "channels": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ChannelStatusModel"
+            }
+          },
+          "byKind": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MessageUsageRowModel"
+            }
+          },
+          "totals": {
+            "$ref": "#/components/schemas/MessageTotalsModel"
+          }
+        },
+        "required": [
+          "month",
+          "generatedAt",
+          "channels",
+          "byKind",
+          "totals"
+        ]
+      },
+      "RegisterDeviceDto": {
+        "type": "object",
+        "properties": {
+          "token": {
+            "type": "string",
+            "description": "FCM registration token from the device"
+          },
+          "platform": {
+            "type": "string",
+            "enum": [
+              "android",
+              "ios",
+              "windows"
+            ],
+            "example": "android"
+          }
+        },
+        "required": [
+          "token",
+          "platform"
+        ]
+      },
+      "RequestOtpDto": {
+        "type": "object",
+        "properties": {
+          "phone": {
+            "type": "string",
+            "example": "+2348012345678"
+          }
+        },
+        "required": [
+          "phone"
+        ]
+      },
+      "OTPRequestedModel": {
+        "type": "object",
+        "properties": {
+          "sent": {
+            "type": "boolean",
+            "example": true
+          },
+          "expiresInSeconds": {
+            "type": "integer",
+            "example": 300,
+            "description": "Seconds until the code expires"
+          }
+        },
+        "required": [
+          "sent",
+          "expiresInSeconds"
+        ]
+      },
+      "VerifyOtpDto": {
+        "type": "object",
+        "properties": {
+          "phone": {
+            "type": "string",
+            "example": "+2348012345678"
+          },
+          "code": {
+            "type": "string",
+            "example": "123456",
+            "minLength": 6,
+            "maxLength": 6
+          }
+        },
+        "required": [
+          "phone",
+          "code"
+        ]
+      },
+      "SessionUserModel": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string",
+            "example": "Ade Parish Pastor"
+          },
+          "phone": {
+            "type": "string",
+            "nullable": true
+          },
+          "email": {
+            "type": "string",
+            "nullable": true
+          },
+          "role": {
+            "type": "string",
+            "example": "PARISH_PASTOR_ADMIN"
+          },
+          "orgUnitId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "role"
+        ]
+      },
+      "AuthResultModel": {
+        "type": "object",
+        "properties": {
+          "accessToken": {
+            "type": "string",
+            "example": "eyJhbGciOi..."
+          },
+          "refreshToken": {
+            "type": "string",
+            "example": "v1.9f2c..."
+          },
+          "expiresIn": {
+            "type": "integer",
+            "example": 900
+          },
+          "user": {
+            "$ref": "#/components/schemas/SessionUserModel"
+          },
+          "mustChangePassword": {
+            "type": "boolean",
+            "example": false,
+            "description": "True while the account still holds an operator-issued password. The app must show the change-password screen and nothing else; the token itself is restricted to POST /auth/password/change regardless."
+          }
+        },
+        "required": [
+          "accessToken",
+          "refreshToken",
+          "expiresIn",
+          "user",
+          "mustChangePassword"
+        ]
+      },
+      "PasswordLoginDto": {
+        "type": "object",
+        "properties": {
+          "email": {
+            "type": "string",
+            "example": "admin@goye.test"
+          },
+          "password": {
+            "type": "string",
+            "example": "GoYeAdminPass2026"
+          }
+        },
+        "required": [
+          "email",
+          "password"
+        ]
+      },
+      "RefreshDto": {
+        "type": "object",
+        "properties": {
+          "refreshToken": {
+            "type": "string",
+            "description": "Refresh token issued by login/verify"
+          }
+        },
+        "required": [
+          "refreshToken"
+        ]
+      },
+      "TokenPairModel": {
+        "type": "object",
+        "properties": {
+          "accessToken": {
+            "type": "string",
+            "example": "eyJhbGciOi..."
+          },
+          "refreshToken": {
+            "type": "string",
+            "example": "v1.9f2c..."
+          },
+          "expiresIn": {
+            "type": "integer",
+            "example": 900
+          }
+        },
+        "required": [
+          "accessToken",
+          "refreshToken",
+          "expiresIn"
+        ]
+      },
+      "ChangePasswordDto": {
+        "type": "object",
+        "properties": {
+          "currentPassword": {
+            "type": "string",
+            "description": "The password you were issued"
+          },
+          "newPassword": {
+            "type": "string",
+            "minLength": 12,
+            "description": "At least 12 characters, not a common password.",
+            "example": "the-green-palm-branch"
+          }
+        },
+        "required": [
+          "currentPassword",
+          "newPassword"
+        ]
+      },
+      "OrgUnitModel": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "parent_id": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "level": {
+            "type": "string",
+            "enum": [
+              "country",
+              "region",
+              "province",
+              "zone",
+              "area",
+              "parish"
+            ]
+          },
+          "name": {
+            "type": "string",
+            "example": "Grace Parish"
+          },
+          "code": {
+            "type": "string",
+            "nullable": true
+          },
+          "path": {
+            "type": "string",
+            "example": "country_uuid.region_uuid.parish_uuid"
+          },
+          "address": {
+            "type": "string",
+            "nullable": true
+          },
+          "lat": {
+            "type": "number",
+            "nullable": true
+          },
+          "lng": {
+            "type": "number",
+            "nullable": true
+          },
+          "leader_name": {
+            "type": "string",
+            "nullable": true
+          },
+          "leader_phone": {
+            "type": "string",
+            "nullable": true
+          },
+          "leader_user_id": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "is_active": {
+            "type": "boolean",
+            "example": true
+          }
+        },
+        "required": [
+          "id",
+          "level",
+          "name",
+          "path",
+          "is_active"
+        ]
+      },
+      "UnitStatsModel": {
+        "type": "object",
+        "properties": {
+          "unitId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "level": {
+            "type": "string",
+            "enum": [
+              "country",
+              "region",
+              "province",
+              "zone",
+              "area",
+              "parish"
+            ]
+          },
+          "name": {
+            "type": "string",
+            "example": "Grace Parish"
+          },
+          "path": {
+            "type": "string",
+            "example": "country_uuid.parish_uuid"
+          },
+          "directConverts": {
+            "type": "integer",
+            "example": 3,
+            "description": "Registered directly in this unit"
+          },
+          "totalConverts": {
+            "type": "integer",
+            "example": 16,
+            "description": "This unit plus everything below it"
+          },
+          "directMembers": {
+            "type": "integer",
+            "example": 1
+          },
+          "totalMembers": {
+            "type": "integer",
+            "example": 7
+          },
+          "byStage": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "integer"
+            }
+          }
+        },
+        "required": [
+          "unitId",
+          "level",
+          "name",
+          "path",
+          "directConverts",
+          "totalConverts",
+          "directMembers",
+          "totalMembers"
+        ]
+      },
+      "CreateOrgUnitDto": {
+        "type": "object",
+        "properties": {
+          "level": {
+            "type": "string",
+            "enum": [
+              "country",
+              "region",
+              "province",
+              "zone",
+              "area",
+              "parish"
+            ]
+          },
+          "name": {
+            "type": "string",
+            "minLength": 2,
+            "maxLength": 120,
+            "example": "Lagos Province"
+          },
+          "code": {
+            "type": "string",
+            "maxLength": 40,
+            "description": "Optional human-readable code, e.g. NG-LA"
+          },
+          "parentId": {
+            "type": "string",
+            "description": "Parent unit. Required for everything except a country.",
+            "format": "uuid"
+          },
+          "address": {
+            "type": "string"
+          },
+          "lat": {
+            "type": "number"
+          },
+          "lng": {
+            "type": "number"
+          },
+          "leaderName": {
+            "type": "string"
+          },
+          "leaderPhone": {
+            "type": "string"
+          },
+          "leaderUserId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "The user who leads this unit. Lets the creator hand the new unit to its leader in one step (3.1)."
+          }
+        },
+        "required": [
+          "level",
+          "name"
+        ]
+      },
+      "UpdateOrgUnitDto": {
+        "type": "object",
+        "properties": {
+          "level": {
+            "type": "string",
+            "enum": [
+              "country",
+              "region",
+              "province",
+              "zone",
+              "area",
+              "parish"
+            ]
+          },
+          "name": {
+            "type": "string",
+            "minLength": 2,
+            "maxLength": 120,
+            "example": "Lagos Province"
+          },
+          "code": {
+            "type": "string",
+            "maxLength": 40,
+            "description": "Optional human-readable code, e.g. NG-LA"
+          },
+          "parentId": {
+            "type": "string",
+            "description": "Parent unit. Required for everything except a country.",
+            "format": "uuid"
+          },
+          "address": {
+            "type": "string"
+          },
+          "lat": {
+            "type": "number"
+          },
+          "lng": {
+            "type": "number"
+          },
+          "leaderName": {
+            "type": "string"
+          },
+          "leaderPhone": {
+            "type": "string"
+          },
+          "leaderUserId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "The user who leads this unit. Lets the creator hand the new unit to its leader in one step (3.1)."
+          },
+          "isActive": {
+            "type": "boolean"
+          }
+        }
+      },
+      "MoveOrgUnitDto": {
+        "type": "object",
+        "properties": {
+          "parentId": {
+            "type": "string",
+            "nullable": true,
+            "description": "The new parent. Must be exactly one level above this unit.",
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "parentId"
+        ]
+      },
+      "CallerModel": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "role": {
+            "type": "string",
+            "enum": [
+              "ADMIN",
+              "COUNTRY_LEADER",
+              "REGION_LEADER",
+              "PROVINCE_LEADER",
+              "ZONE_LEADER",
+              "AREA_LEADER",
+              "PARISH_PASTOR_ADMIN",
+              "SOUL_WINNER",
+              "FOLLOWUP_WORKER"
+            ]
+          },
+          "org_unit_id": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "org_unit_path": {
+            "type": "string",
+            "example": "A1.12.3",
+            "nullable": true,
+            "description": "ltree path of the caller unit"
+          },
+          "language": {
+            "type": "string",
+            "example": "EN",
+            "nullable": true
+          }
+        },
+        "required": [
+          "id",
+          "role"
+        ]
+      },
+      "UserModel": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string",
+            "example": "Ade Parish Pastor"
+          },
+          "phone": {
+            "type": "string",
+            "nullable": true
+          },
+          "email": {
+            "type": "string",
+            "nullable": true
+          },
+          "role": {
+            "type": "string",
+            "example": "PARISH_PASTOR_ADMIN"
+          },
+          "org_unit_id": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "language": {
+            "type": "string",
+            "nullable": true
+          },
+          "is_active": {
+            "type": "boolean",
+            "example": true
+          },
+          "last_login_at": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "role",
+          "is_active",
+          "created_at"
+        ]
+      },
+      "CreateUserDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 2,
+            "maxLength": 160,
+            "example": "Pastor John Adeyemi"
+          },
+          "phone": {
+            "type": "string",
+            "pattern": "/^\\+?[\\d\\s-]{7,20}$/",
+            "example": "+2348012345678"
+          },
+          "email": {
+            "type": "string"
+          },
+          "role": {
+            "type": "string",
+            "enum": [
+              "ADMIN",
+              "COUNTRY_LEADER",
+              "REGION_LEADER",
+              "PROVINCE_LEADER",
+              "ZONE_LEADER",
+              "AREA_LEADER",
+              "PARISH_PASTOR_ADMIN",
+              "SOUL_WINNER",
+              "FOLLOWUP_WORKER"
+            ]
+          },
+          "orgUnitId": {
+            "type": "string",
+            "description": "Required for every role except ADMIN (Admin has no unit)",
+            "format": "uuid"
+          },
+          "language": {
+            "type": "string",
+            "enum": [
+              "EN",
+              "Yoruba",
+              "Hausa",
+              "Igbo",
+              "French",
+              "Pidgin"
+            ]
+          },
+          "password": {
+            "type": "string",
+            "minLength": 12,
+            "description": "Admin-only: set an initial password (min 12 chars)"
+          }
+        },
+        "required": [
+          "name",
+          "role"
+        ]
+      },
+      "UpdateUserDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 2,
+            "maxLength": 160,
+            "example": "Pastor John Adeyemi"
+          },
+          "phone": {
+            "type": "string",
+            "pattern": "/^\\+?[\\d\\s-]{7,20}$/",
+            "example": "+2348012345678"
+          },
+          "email": {
+            "type": "string"
+          },
+          "role": {
+            "type": "string",
+            "enum": [
+              "ADMIN",
+              "COUNTRY_LEADER",
+              "REGION_LEADER",
+              "PROVINCE_LEADER",
+              "ZONE_LEADER",
+              "AREA_LEADER",
+              "PARISH_PASTOR_ADMIN",
+              "SOUL_WINNER",
+              "FOLLOWUP_WORKER"
+            ]
+          },
+          "orgUnitId": {
+            "type": "string",
+            "description": "Required for every role except ADMIN (Admin has no unit)",
+            "format": "uuid"
+          },
+          "language": {
+            "type": "string",
+            "enum": [
+              "EN",
+              "Yoruba",
+              "Hausa",
+              "Igbo",
+              "French",
+              "Pidgin"
+            ]
+          },
+          "password": {
+            "type": "string",
+            "minLength": 12,
+            "description": "Admin-only: set an initial password (min 12 chars)"
+          },
+          "isActive": {
+            "type": "boolean"
+          }
+        }
+      },
+      "ConvertModel": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "full_name": {
+            "type": "string",
+            "example": "Grace Adeyemi"
+          },
+          "phone": {
+            "type": "string",
+            "example": "+2348012345678",
+            "nullable": true
+          },
+          "gender": {
+            "type": "string",
+            "enum": [
+              "male",
+              "female"
+            ],
+            "nullable": true
+          },
+          "age_range": {
+            "type": "string",
+            "nullable": true
+          },
+          "address": {
+            "type": "string",
+            "nullable": true
+          },
+          "stage": {
+            "type": "string",
+            "example": "New Convert"
+          },
+          "status": {
+            "type": "string",
+            "example": "active"
+          },
+          "version": {
+            "type": "integer",
+            "example": 1,
+            "description": "Edit version (Phase 4.2); echo it back on update to detect conflicts"
+          },
+          "owner_org_unit_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "assigned_parish_id": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "assigned_followup_user_id": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "decision_date": {
+            "type": "string",
+            "example": "2026-01-31"
+          },
+          "language": {
+            "type": "string",
+            "nullable": true
+          },
+          "notes": {
+            "type": "string",
+            "nullable": true
+          },
+          "consent_given": {
+            "type": "boolean",
+            "example": true
+          },
+          "created_at": {
+            "type": "string",
+            "example": "2026-01-31T10:00:00.000Z"
+          },
+          "updated_at": {
+            "type": "string",
+            "example": "2026-01-31T10:00:00.000Z"
+          },
+          "owner_unit_name": {
+            "type": "string",
+            "nullable": true,
+            "description": "Owning unit name"
+          }
+        },
+        "required": [
+          "id",
+          "full_name",
+          "stage",
+          "status",
+          "version",
+          "owner_org_unit_id",
+          "decision_date",
+          "consent_given",
+          "created_at",
+          "updated_at"
+        ]
+      },
+      "ConvertPageModel": {
+        "type": "object",
+        "properties": {
+          "page": {
+            "type": "integer",
+            "example": 1
+          },
+          "pageSize": {
+            "type": "integer",
+            "example": 25
+          },
+          "total": {
+            "type": "integer",
+            "example": 42,
+            "description": "Rows matching the filter, before paging"
+          },
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ConvertModel"
+            }
+          }
+        },
+        "required": [
+          "page",
+          "pageSize",
+          "total",
+          "data"
+        ]
+      },
+      "StageHistoryModel": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "from_stage": {
+            "type": "string",
+            "example": "New Convert"
+          },
+          "to_stage": {
+            "type": "string",
+            "example": "Believers' Class"
+          },
+          "note": {
+            "type": "string",
+            "nullable": true
+          },
+          "changed_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "from_stage",
+          "to_stage",
+          "changed_at"
+        ]
+      },
+      "CreateConvertDto": {
+        "type": "object",
+        "properties": {
+          "fullName": {
+            "type": "string",
+            "minLength": 2,
+            "maxLength": 160,
+            "example": "Chinedu Okafor"
+          },
+          "phone": {
+            "type": "string",
+            "maxLength": 32,
+            "example": "+2348012345678"
+          },
+          "gender": {
+            "type": "string",
+            "enum": [
+              "male",
+              "female"
+            ]
+          },
+          "ageRange": {
+            "type": "string",
+            "example": "25-34"
+          },
+          "address": {
+            "type": "string"
+          },
+          "decisionDate": {
+            "type": "string",
+            "example": "2026-12-01"
+          },
+          "language": {
+            "type": "string",
+            "enum": [
+              "EN",
+              "Yoruba",
+              "Hausa",
+              "Igbo",
+              "French",
+              "Pidgin"
+            ],
+            "default": "EN"
+          },
+          "notes": {
+            "type": "string"
+          },
+          "consentGiven": {
+            "type": "boolean",
+            "description": "Consent must be explicitly given before storing the person (must be true).",
+            "enum": [
+              true
+            ],
+            "example": true
+          },
+          "ownerOrgUnitId": {
+            "type": "string",
+            "description": "Unit that owns this convert. Must be your own unit (or any unit, for Admin).",
+            "format": "uuid"
+          },
+          "assignedParishId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "assignedFollowupUserId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "clientUuid": {
+            "type": "string",
+            "description": "Offline-generated id for idempotent sync",
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "fullName",
+          "consentGiven",
+          "ownerOrgUnitId"
+        ]
+      },
+      "BatchConvertsDto": {
+        "type": "object",
+        "properties": {
+          "records": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            },
+            "description": "Up to 200 offline records. Each is validated and stored independently."
+          }
+        },
+        "required": [
+          "records"
+        ]
+      },
+      "BatchItemResultModel": {
+        "type": "object",
+        "properties": {
+          "index": {
+            "type": "integer",
+            "example": 0,
+            "description": "Position in the request"
+          },
+          "clientUuid": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "ok": {
+            "type": "boolean",
+            "example": true
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "ownerOrgUnitId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "error": {
+            "type": "string",
+            "example": "This unit is outside your scope."
+          }
+        },
+        "required": [
+          "index",
+          "clientUuid",
+          "ok"
+        ]
+      },
+      "SyncBatchResultModel": {
+        "type": "object",
+        "properties": {
+          "received": {
+            "type": "integer",
+            "example": 12
+          },
+          "stored": {
+            "type": "integer",
+            "example": 11
+          },
+          "failed": {
+            "type": "integer",
+            "example": 1
+          },
+          "results": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BatchItemResultModel"
+            }
+          }
+        },
+        "required": [
+          "received",
+          "stored",
+          "failed",
+          "results"
+        ]
+      },
+      "UpdateConvertDto": {
+        "type": "object",
+        "properties": {
+          "fullName": {
+            "type": "string",
+            "minLength": 2,
+            "maxLength": 160,
+            "example": "Chinedu Okafor"
+          },
+          "phone": {
+            "type": "string",
+            "maxLength": 32,
+            "example": "+2348012345678"
+          },
+          "gender": {
+            "type": "string",
+            "enum": [
+              "male",
+              "female"
+            ]
+          },
+          "ageRange": {
+            "type": "string",
+            "example": "25-34"
+          },
+          "address": {
+            "type": "string"
+          },
+          "decisionDate": {
+            "type": "string",
+            "example": "2026-12-01"
+          },
+          "language": {
+            "type": "string",
+            "enum": [
+              "EN",
+              "Yoruba",
+              "Hausa",
+              "Igbo",
+              "French",
+              "Pidgin"
+            ],
+            "default": "EN"
+          },
+          "notes": {
+            "type": "string"
+          },
+          "consentGiven": {
+            "type": "boolean",
+            "description": "Consent must be explicitly given before storing the person (must be true).",
+            "enum": [
+              true
+            ],
+            "example": true
+          },
+          "ownerOrgUnitId": {
+            "type": "string",
+            "description": "Unit that owns this convert. Must be your own unit (or any unit, for Admin).",
+            "format": "uuid"
+          },
+          "assignedParishId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "assignedFollowupUserId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "clientUuid": {
+            "type": "string",
+            "description": "Idempotency key of the queued offline write, for the conflict record",
+            "format": "uuid"
+          },
+          "stage": {
+            "type": "string",
+            "enum": [
+              "New Convert",
+              "Believers' Class",
+              "Baptismal Class",
+              "Baptised",
+              "Planted in Parish"
+            ]
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "active",
+              "inactive",
+              "removed"
+            ]
+          },
+          "version": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "Version the edit is based on (Phase 4.2). When the server is ahead the edit still wins, and the overwritten values are recorded as a conflict."
+          }
+        }
+      },
+      "PromoteConvertDto": {
+        "type": "object",
+        "properties": {
+          "department": {
+            "type": "string",
+            "description": "Member record details. Defaults are copied from the convert."
+          },
+          "maritalStatus": {
+            "type": "string",
+            "enum": [
+              "single",
+              "married",
+              "widowed",
+              "divorced"
+            ]
+          }
+        }
+      },
+      "PromotionResultModel": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "full_name": {
+            "type": "string",
+            "example": "Grace Adeyemi"
+          },
+          "org_unit_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "promoted_from_convert_id": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          }
+        },
+        "required": [
+          "id",
+          "full_name",
+          "org_unit_id"
+        ]
+      },
+      "FollowupTaskModel": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "convert_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "convert_name": {
+            "type": "string",
+            "example": "Grace Adeyemi"
+          },
+          "convert_phone": {
+            "type": "string",
+            "nullable": true
+          },
+          "assigned_user_id": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "assigned_user_name": {
+            "type": "string",
+            "nullable": true
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "call",
+              "pray",
+              "visit",
+              "check_in"
+            ]
+          },
+          "due_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "pending",
+              "done",
+              "skipped"
+            ]
+          },
+          "outcome": {
+            "type": "string",
+            "nullable": true
+          },
+          "completed_at": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "escalation_level": {
+            "type": "integer",
+            "example": 0
+          },
+          "escalated_to_user_id": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "org_unit_id": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "overdue": {
+            "type": "boolean",
+            "example": true
+          }
+        },
+        "required": [
+          "id",
+          "convert_id",
+          "convert_name",
+          "kind",
+          "due_at",
+          "status",
+          "escalation_level",
+          "overdue"
+        ]
+      },
+      "FollowupSummaryModel": {
+        "type": "object",
+        "properties": {
+          "dueToday": {
+            "type": "integer",
+            "example": 6
+          },
+          "overdue": {
+            "type": "integer",
+            "example": 2
+          },
+          "doneThisWeek": {
+            "type": "integer",
+            "example": 11
+          },
+          "completionRate": {
+            "type": "integer",
+            "example": 72
+          }
+        },
+        "required": [
+          "dueToday",
+          "overdue",
+          "doneThisWeek",
+          "completionRate"
+        ]
+      },
+      "CompleteTaskDto": {
+        "type": "object",
+        "properties": {
+          "outcome": {
+            "type": "string",
+            "example": "Called; she will come on Sunday."
+          }
+        },
+        "required": [
+          "outcome"
+        ]
+      },
+      "EscalateDto": {
+        "type": "object",
+        "properties": {
+          "asOf": {
+            "type": "string",
+            "description": "Simulated clock for tests and the \"what will happen\" preview. Defaults to now.",
+            "example": "2026-12-15T00:00:00.000Z"
+          }
+        }
+      },
+      "MemberModel": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "full_name": {
+            "type": "string",
+            "example": "Grace Adeyemi"
+          },
+          "phone": {
+            "type": "string",
+            "nullable": true
+          },
+          "email": {
+            "type": "string",
+            "nullable": true
+          },
+          "gender": {
+            "type": "string",
+            "enum": [
+              "male",
+              "female"
+            ],
+            "nullable": true
+          },
+          "date_of_birth": {
+            "type": "string",
+            "nullable": true
+          },
+          "address": {
+            "type": "string",
+            "nullable": true
+          },
+          "marital_status": {
+            "type": "string",
+            "nullable": true
+          },
+          "department": {
+            "type": "string",
+            "nullable": true
+          },
+          "date_joined": {
+            "type": "string",
+            "nullable": true
+          },
+          "org_unit_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "owner_unit_name": {
+            "type": "string",
+            "nullable": true
+          },
+          "is_active": {
+            "type": "boolean",
+            "example": true
+          },
+          "version": {
+            "type": "integer",
+            "example": 1,
+            "description": "Edit version (Phase 4.2); echo it back on update to detect conflicts"
+          },
+          "created_at": {
+            "type": "string",
+            "example": "2026-01-31T10:00:00.000Z"
+          }
+        },
+        "required": [
+          "id",
+          "full_name",
+          "org_unit_id",
+          "is_active",
+          "version",
+          "created_at"
+        ]
+      },
+      "MemberPageModel": {
+        "type": "object",
+        "properties": {
+          "page": {
+            "type": "integer",
+            "example": 1
+          },
+          "pageSize": {
+            "type": "integer",
+            "example": 25
+          },
+          "total": {
+            "type": "integer",
+            "example": 42,
+            "description": "Rows matching the filter, before paging"
+          },
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MemberModel"
+            }
+          }
+        },
+        "required": [
+          "page",
+          "pageSize",
+          "total",
+          "data"
+        ]
+      },
+      "CreateMemberDto": {
+        "type": "object",
+        "properties": {
+          "fullName": {
+            "type": "string",
+            "minLength": 2,
+            "maxLength": 160,
+            "example": "Grace Adeyemi"
+          },
+          "phone": {
+            "type": "string",
+            "maxLength": 32
+          },
+          "email": {
+            "type": "string"
+          },
+          "gender": {
+            "type": "string",
+            "enum": [
+              "male",
+              "female"
+            ]
+          },
+          "dateOfBirth": {
+            "type": "string",
+            "example": "1990-04-12"
+          },
+          "address": {
+            "type": "string"
+          },
+          "maritalStatus": {
+            "type": "string",
+            "enum": [
+              "single",
+              "married",
+              "widowed",
+              "divorced"
+            ]
+          },
+          "department": {
+            "type": "string"
+          },
+          "dateJoined": {
+            "type": "string",
+            "example": "2020-01-05"
+          },
+          "orgUnitId": {
+            "type": "string",
+            "description": "The unit whose register holds this member",
+            "format": "uuid"
+          },
+          "clientUuid": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "fullName",
+          "orgUnitId"
+        ]
+      },
+      "UpdateMemberDto": {
+        "type": "object",
+        "properties": {
+          "fullName": {
+            "type": "string",
+            "minLength": 2,
+            "maxLength": 160,
+            "example": "Grace Adeyemi"
+          },
+          "phone": {
+            "type": "string",
+            "maxLength": 32
+          },
+          "email": {
+            "type": "string"
+          },
+          "gender": {
+            "type": "string",
+            "enum": [
+              "male",
+              "female"
+            ]
+          },
+          "dateOfBirth": {
+            "type": "string",
+            "example": "1990-04-12"
+          },
+          "address": {
+            "type": "string"
+          },
+          "maritalStatus": {
+            "type": "string",
+            "enum": [
+              "single",
+              "married",
+              "widowed",
+              "divorced"
+            ]
+          },
+          "department": {
+            "type": "string"
+          },
+          "dateJoined": {
+            "type": "string",
+            "example": "2020-01-05"
+          },
+          "orgUnitId": {
+            "type": "string",
+            "description": "The unit whose register holds this member",
+            "format": "uuid"
+          },
+          "clientUuid": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "isActive": {
+            "type": "boolean"
+          },
+          "version": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "Version the edit is based on (Phase 4.2). The edit still wins; the overwritten values are recorded as a conflict."
+          }
+        }
+      },
+      "ImportMembersResultModel": {
+        "type": "object",
+        "properties": {
+          "created": {
+            "type": "integer",
+            "example": 42
+          },
+          "duplicates": {
+            "type": "integer",
+            "example": 3,
+            "description": "Rows whose phone already existed"
+          },
+          "rows": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": true
+            }
+          },
+          "errors": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": true
+            }
+          }
+        },
+        "required": [
+          "created",
+          "duplicates",
+          "rows",
+          "errors"
+        ]
+      },
+      "VerifyCacheModel": {
+        "type": "object",
+        "properties": {
+          "live": {
+            "$ref": "#/components/schemas/UnitStatsModel"
+          },
+          "cached": {
+            "type": "object",
+            "additionalProperties": true,
+            "nullable": true,
+            "description": "Cached unit_stats row, or null when it has not been written"
+          }
+        },
+        "required": [
+          "live"
+        ]
+      },
+      "KpiPeriodModel": {
+        "type": "object",
+        "properties": {
+          "from": {
+            "type": "string",
+            "example": "2026-01-01",
+            "description": "Inclusive start, ISO date."
+          },
+          "to": {
+            "type": "string",
+            "example": "2026-03-31",
+            "description": "Inclusive end, ISO date."
+          },
+          "label": {
+            "type": "string",
+            "example": "2026 Q1",
+            "description": "How the period is written."
+          }
+        },
+        "required": [
+          "from",
+          "to",
+          "label"
+        ]
+      },
+      "KpiTotalsModel": {
+        "type": "object",
+        "properties": {
+          "tractsShared": {
+            "type": "number",
+            "example": 84,
+            "description": "Tracts shared in the period."
+          },
+          "tractsOpened": {
+            "type": "number",
+            "example": 31,
+            "description": "Opens of those shares."
+          },
+          "decisions": {
+            "type": "number",
+            "example": 52,
+            "description": "Converts decided in the period."
+          },
+          "contactedWithin24hPct": {
+            "type": "number",
+            "example": 68,
+            "description": "Share contacted within 24h — see KPI_DEFINITIONS.md."
+          },
+          "followupCompletionPct": {
+            "type": "number",
+            "example": 71,
+            "description": "Follow-ups due in the period, done."
+          },
+          "baptisedWithin6MonthsPct": {
+            "type": "number",
+            "example": 22,
+            "description": "Baptised within 6 months of deciding."
+          },
+          "plantedWithin6MonthsPct": {
+            "type": "number",
+            "example": 9,
+            "description": "Planted within 6 months of deciding."
+          },
+          "neglectedConverts": {
+            "type": "number",
+            "example": 4,
+            "description": "Active, uncontacted for over a week."
+          },
+          "activeSoulWinners": {
+            "type": "number",
+            "example": 12,
+            "description": "Users who shared or completed work."
+          },
+          "parishesOnboarded": {
+            "type": "number",
+            "example": 7,
+            "description": "Parishes that registered somebody."
+          },
+          "parishesTotal": {
+            "type": "number",
+            "example": 64,
+            "description": "Active parishes, the denominator."
+          },
+          "totalConverts": {
+            "type": "number",
+            "example": 252,
+            "description": "Rolled up from unit_stats."
+          },
+          "totalMembers": {
+            "type": "number",
+            "example": 252,
+            "description": "Rolled up from unit_stats."
+          }
+        },
+        "required": [
+          "tractsShared",
+          "tractsOpened",
+          "decisions",
+          "contactedWithin24hPct",
+          "followupCompletionPct",
+          "baptisedWithin6MonthsPct",
+          "plantedWithin6MonthsPct",
+          "neglectedConverts",
+          "activeSoulWinners",
+          "parishesOnboarded",
+          "parishesTotal",
+          "totalConverts",
+          "totalMembers"
+        ]
+      },
+      "RegionKpiModel": {
+        "type": "object",
+        "properties": {
+          "tractsShared": {
+            "type": "number",
+            "example": 84,
+            "description": "Tracts shared in the period."
+          },
+          "tractsOpened": {
+            "type": "number",
+            "example": 31,
+            "description": "Opens of those shares."
+          },
+          "decisions": {
+            "type": "number",
+            "example": 52,
+            "description": "Converts decided in the period."
+          },
+          "contactedWithin24hPct": {
+            "type": "number",
+            "example": 68,
+            "description": "Share contacted within 24h — see KPI_DEFINITIONS.md."
+          },
+          "followupCompletionPct": {
+            "type": "number",
+            "example": 71,
+            "description": "Follow-ups due in the period, done."
+          },
+          "baptisedWithin6MonthsPct": {
+            "type": "number",
+            "example": 22,
+            "description": "Baptised within 6 months of deciding."
+          },
+          "plantedWithin6MonthsPct": {
+            "type": "number",
+            "example": 9,
+            "description": "Planted within 6 months of deciding."
+          },
+          "neglectedConverts": {
+            "type": "number",
+            "example": 4,
+            "description": "Active, uncontacted for over a week."
+          },
+          "activeSoulWinners": {
+            "type": "number",
+            "example": 12,
+            "description": "Users who shared or completed work."
+          },
+          "parishesOnboarded": {
+            "type": "number",
+            "example": 7,
+            "description": "Parishes that registered somebody."
+          },
+          "parishesTotal": {
+            "type": "number",
+            "example": 64,
+            "description": "Active parishes, the denominator."
+          },
+          "totalConverts": {
+            "type": "number",
+            "example": 252,
+            "description": "Rolled up from unit_stats."
+          },
+          "totalMembers": {
+            "type": "number",
+            "example": 252,
+            "description": "Rolled up from unit_stats."
+          },
+          "regionId": {
+            "type": "string",
+            "example": "…"
+          },
+          "regionName": {
+            "type": "string",
+            "example": "Lagos Region"
+          },
+          "provinces": {
+            "type": "number",
+            "example": 2,
+            "description": "Provinces beneath the region."
+          }
+        },
+        "required": [
+          "tractsShared",
+          "tractsOpened",
+          "decisions",
+          "contactedWithin24hPct",
+          "followupCompletionPct",
+          "baptisedWithin6MonthsPct",
+          "plantedWithin6MonthsPct",
+          "neglectedConverts",
+          "activeSoulWinners",
+          "parishesOnboarded",
+          "parishesTotal",
+          "totalConverts",
+          "totalMembers",
+          "regionId",
+          "regionName",
+          "provinces"
+        ]
+      },
+      "CountryKpiModel": {
+        "type": "object",
+        "properties": {
+          "tractsShared": {
+            "type": "number",
+            "example": 84,
+            "description": "Tracts shared in the period."
+          },
+          "tractsOpened": {
+            "type": "number",
+            "example": 31,
+            "description": "Opens of those shares."
+          },
+          "decisions": {
+            "type": "number",
+            "example": 52,
+            "description": "Converts decided in the period."
+          },
+          "contactedWithin24hPct": {
+            "type": "number",
+            "example": 68,
+            "description": "Share contacted within 24h — see KPI_DEFINITIONS.md."
+          },
+          "followupCompletionPct": {
+            "type": "number",
+            "example": 71,
+            "description": "Follow-ups due in the period, done."
+          },
+          "baptisedWithin6MonthsPct": {
+            "type": "number",
+            "example": 22,
+            "description": "Baptised within 6 months of deciding."
+          },
+          "plantedWithin6MonthsPct": {
+            "type": "number",
+            "example": 9,
+            "description": "Planted within 6 months of deciding."
+          },
+          "neglectedConverts": {
+            "type": "number",
+            "example": 4,
+            "description": "Active, uncontacted for over a week."
+          },
+          "activeSoulWinners": {
+            "type": "number",
+            "example": 12,
+            "description": "Users who shared or completed work."
+          },
+          "parishesOnboarded": {
+            "type": "number",
+            "example": 7,
+            "description": "Parishes that registered somebody."
+          },
+          "parishesTotal": {
+            "type": "number",
+            "example": 64,
+            "description": "Active parishes, the denominator."
+          },
+          "totalConverts": {
+            "type": "number",
+            "example": 252,
+            "description": "Rolled up from unit_stats."
+          },
+          "totalMembers": {
+            "type": "number",
+            "example": 252,
+            "description": "Rolled up from unit_stats."
+          },
+          "countryId": {
+            "type": "string",
+            "example": "…"
+          },
+          "countryName": {
+            "type": "string",
+            "example": "Nigeria"
+          },
+          "regions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RegionKpiModel"
+            }
+          }
+        },
+        "required": [
+          "tractsShared",
+          "tractsOpened",
+          "decisions",
+          "contactedWithin24hPct",
+          "followupCompletionPct",
+          "baptisedWithin6MonthsPct",
+          "plantedWithin6MonthsPct",
+          "neglectedConverts",
+          "activeSoulWinners",
+          "parishesOnboarded",
+          "parishesTotal",
+          "totalConverts",
+          "totalMembers",
+          "countryId",
+          "countryName",
+          "regions"
+        ]
+      },
+      "KpiTargetModel": {
+        "type": "object",
+        "properties": {
+          "target": {
+            "type": "number",
+            "example": 60,
+            "nullable": true,
+            "description": "The target, or null when the brief sets none."
+          },
+          "met": {
+            "type": "boolean",
+            "example": true,
+            "nullable": true,
+            "description": "Whether it was met, or null with no target."
+          },
+          "basis": {
+            "type": "string",
+            "example": "Master spec, Module C: 60% or more of follow-ups due are done.",
+            "description": "Why this target, or what the figure means without one."
+          }
+        },
+        "required": [
+          "target",
+          "met",
+          "basis"
+        ]
+      },
+      "KpiTargetsModel": {
+        "type": "object",
+        "properties": {
+          "followupCompletionPct": {
+            "$ref": "#/components/schemas/KpiTargetModel"
+          },
+          "contactedWithin24hPct": {
+            "$ref": "#/components/schemas/KpiTargetModel"
+          },
+          "baptisedWithin6MonthsPct": {
+            "$ref": "#/components/schemas/KpiTargetModel"
+          },
+          "plantedWithin6MonthsPct": {
+            "$ref": "#/components/schemas/KpiTargetModel"
+          }
+        },
+        "required": [
+          "followupCompletionPct",
+          "contactedWithin24hPct",
+          "baptisedWithin6MonthsPct",
+          "plantedWithin6MonthsPct"
+        ]
+      },
+      "KpiReportModel": {
+        "type": "object",
+        "properties": {
+          "period": {
+            "$ref": "#/components/schemas/KpiPeriodModel"
+          },
+          "scope": {
+            "type": "string",
+            "example": "global",
+            "enum": [
+              "global",
+              "country"
+            ]
+          },
+          "countryId": {
+            "type": "string",
+            "example": null,
+            "nullable": true
+          },
+          "countryName": {
+            "type": "string",
+            "example": null,
+            "nullable": true
+          },
+          "totals": {
+            "$ref": "#/components/schemas/KpiTotalsModel"
+          },
+          "countries": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CountryKpiModel"
+            }
+          },
+          "targets": {
+            "$ref": "#/components/schemas/KpiTargetsModel"
+          },
+          "generatedAt": {
+            "type": "string",
+            "example": "2026-12-09T10:00:00.000Z"
+          }
+        },
+        "required": [
+          "period",
+          "scope",
+          "countryId",
+          "countryName",
+          "totals",
+          "countries",
+          "targets",
+          "generatedAt"
+        ]
+      },
+      "DatabaseHealthModel": {
+        "type": "object",
+        "properties": {
+          "reachable": {
+            "type": "boolean",
+            "example": true
+          },
+          "latencyMs": {
+            "type": "number",
+            "example": 3.4,
+            "nullable": true,
+            "description": "Round-trip of SELECT 1, in milliseconds."
+          },
+          "schemaReady": {
+            "type": "boolean",
+            "example": true,
+            "description": "Schema migrated to this build."
+          },
+          "largest": {
+            "type": "object",
+            "nullable": true,
+            "description": "The largest table, by the planner's own estimate.",
+            "example": {
+              "table": "followup_logs",
+              "rows": 41230
+            }
+          },
+          "oldestTransactionAgeSeconds": {
+            "type": "number",
+            "example": 12,
+            "nullable": true,
+            "description": "Oldest open transaction, in seconds. Long ones stall vacuum."
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "ok",
+              "warn",
+              "critical"
+            ]
+          }
+        },
+        "required": [
+          "reachable",
+          "latencyMs",
+          "schemaReady",
+          "largest",
+          "oldestTransactionAgeSeconds",
+          "status"
+        ]
+      },
+      "QueueHealthModel": {
+        "type": "object",
+        "properties": {
+          "accepted": {
+            "type": "number",
+            "example": 240,
+            "description": "Syncs accepted in the window."
+          },
+          "conflicts": {
+            "type": "number",
+            "example": 3,
+            "description": "Conflicts recorded in the window."
+          },
+          "conflictPct": {
+            "type": "number",
+            "example": 1.3,
+            "description": "Conflicts as a share of accepted syncs."
+          },
+          "oldestConflictMinutes": {
+            "type": "number",
+            "example": 42,
+            "nullable": true
+          },
+          "windowHours": {
+            "type": "number",
+            "example": 24
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "ok",
+              "warn",
+              "critical"
+            ]
+          }
+        },
+        "required": [
+          "accepted",
+          "conflicts",
+          "conflictPct",
+          "oldestConflictMinutes",
+          "windowHours",
+          "status"
+        ]
+      },
+      "ChannelSpendModel": {
+        "type": "object",
+        "properties": {
+          "channel": {
+            "type": "string",
+            "enum": [
+              "sms",
+              "whatsapp",
+              "push",
+              "email"
+            ]
+          },
+          "used": {
+            "type": "number",
+            "example": 410
+          },
+          "cap": {
+            "type": "number",
+            "example": 2000
+          },
+          "usedPct": {
+            "type": "number",
+            "example": 20.5
+          },
+          "rejected": {
+            "type": "number",
+            "example": 0,
+            "description": "Messages the cap refused — demand the budget could not meet."
+          },
+          "projectedExhaustionDay": {
+            "type": "number",
+            "example": null,
+            "nullable": true,
+            "description": "Day of the month the cap runs out at this pace, if it does."
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "ok",
+              "warn",
+              "critical"
+            ]
+          }
+        },
+        "required": [
+          "channel",
+          "used",
+          "cap",
+          "usedPct",
+          "rejected",
+          "projectedExhaustionDay",
+          "status"
+        ]
+      },
+      "CostMonitorModel": {
+        "type": "object",
+        "properties": {
+          "month": {
+            "type": "string",
+            "example": "2026-12"
+          },
+          "channels": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ChannelSpendModel"
+            }
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "ok",
+              "warn",
+              "critical"
+            ]
+          }
+        },
+        "required": [
+          "month",
+          "channels",
+          "status"
+        ]
+      },
+      "OperationsReportModel": {
+        "type": "object",
+        "properties": {
+          "generatedAt": {
+            "type": "string",
+            "example": "2026-12-09T10:00:00.000Z"
+          },
+          "database": {
+            "$ref": "#/components/schemas/DatabaseHealthModel"
+          },
+          "queue": {
+            "$ref": "#/components/schemas/QueueHealthModel"
+          },
+          "cost": {
+            "$ref": "#/components/schemas/CostMonitorModel"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "ok",
+              "warn",
+              "critical"
+            ]
+          }
+        },
+        "required": [
+          "generatedAt",
+          "database",
+          "queue",
+          "cost",
+          "status"
+        ]
+      },
+      "CreateFeedbackDto": {
+        "type": "object",
+        "properties": {
+          "category": {
+            "type": "string",
+            "enum": [
+              "bug",
+              "question",
+              "praise",
+              "complaint",
+              "other"
+            ],
+            "example": "bug",
+            "description": "What kind of message this is."
+          },
+          "body": {
+            "type": "string",
+            "example": "The follow-up list shows a blank name for one convert.",
+            "description": "The message. Required, at most 4000 characters."
+          },
+          "screen": {
+            "type": "string",
+            "example": "/followup",
+            "description": "The screen the user was on, so the report can be placed."
+          },
+          "appVersion": {
+            "type": "string",
+            "example": "0.8.0",
+            "description": "The app release that sent this, from its own version."
+          }
+        },
+        "required": [
+          "category",
+          "body"
+        ]
+      },
+      "FeedbackModel": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "user_id": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "user_name": {
+            "type": "string",
+            "example": "Ada Obi"
+          },
+          "user_role": {
+            "type": "string",
+            "example": "SOUL_WINNER"
+          },
+          "org_unit_id": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "category": {
+            "type": "string",
+            "enum": [
+              "bug",
+              "question",
+              "praise",
+              "complaint",
+              "other"
+            ]
+          },
+          "body": {
+            "type": "string",
+            "example": "The follow-up list shows a blank name."
+          },
+          "screen": {
+            "type": "string",
+            "nullable": true,
+            "example": "/followup"
+          },
+          "app_version": {
+            "type": "string",
+            "nullable": true,
+            "example": "0.8.0"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "new",
+              "in_progress",
+              "answered",
+              "closed"
+            ]
+          },
+          "admin_note": {
+            "type": "string",
+            "nullable": true
+          },
+          "handled_by": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "handled_at": {
+            "type": "string",
+            "nullable": true,
+            "format": "date-time"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "user_id",
+          "user_name",
+          "user_role",
+          "org_unit_id",
+          "category",
+          "body",
+          "screen",
+          "app_version",
+          "status",
+          "admin_note",
+          "handled_by",
+          "handled_at",
+          "created_at",
+          "updated_at"
+        ]
+      },
+      "FeedbackCountsModel": {
+        "type": "object",
+        "properties": {
+          "newCount": {
+            "type": "number",
+            "example": 3
+          },
+          "inProgress": {
+            "type": "number",
+            "example": 1
+          },
+          "answered": {
+            "type": "number",
+            "example": 12
+          },
+          "closed": {
+            "type": "number",
+            "example": 4
+          }
+        },
+        "required": [
+          "newCount",
+          "inProgress",
+          "answered",
+          "closed"
+        ]
+      },
+      "FeedbackInboxModel": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FeedbackModel"
+            }
+          },
+          "total": {
+            "type": "number",
+            "example": 20
+          },
+          "counts": {
+            "$ref": "#/components/schemas/FeedbackCountsModel"
+          }
+        },
+        "required": [
+          "items",
+          "total",
+          "counts"
+        ]
+      },
+      "UpdateFeedbackDto": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "new",
+              "in_progress",
+              "answered",
+              "closed"
+            ],
+            "example": "answered"
+          },
+          "adminNote": {
+            "type": "string",
+            "example": "Fixed in 0.8.1 — the name is now refreshed on retry.",
+            "description": "What Admin did, shown back to the sender."
+          }
+        }
+      },
+      "FeatureRequestModel": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "user_id": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "user_name": {
+            "type": "string",
+            "example": "Ada Obi"
+          },
+          "user_role": {
+            "type": "string",
+            "example": "SOUL_WINNER"
+          },
+          "title": {
+            "type": "string",
+            "example": "Offline mode for the soul-winner form"
+          },
+          "detail": {
+            "type": "string",
+            "example": "Our area has no network on Sundays."
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "proposed",
+              "planned",
+              "declined",
+              "shipped"
+            ]
+          },
+          "shipped_in": {
+            "type": "string",
+            "nullable": true,
+            "example": "0.9.0"
+          },
+          "admin_note": {
+            "type": "string",
+            "nullable": true
+          },
+          "votes": {
+            "type": "number",
+            "example": 7
+          },
+          "voted": {
+            "type": "boolean",
+            "example": true
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "user_id",
+          "user_name",
+          "user_role",
+          "title",
+          "detail",
+          "status",
+          "shipped_in",
+          "admin_note",
+          "votes",
+          "voted",
+          "created_at",
+          "updated_at"
+        ]
+      },
+      "CreateFeatureDto": {
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string",
+            "example": "Offline mode for the soul-winner form",
+            "description": "The idea in one line. 3–200 characters."
+          },
+          "detail": {
+            "type": "string",
+            "example": "Our area has no network on Sundays.",
+            "description": "Why it matters. Optional."
+          }
+        },
+        "required": [
+          "title"
+        ]
+      },
+      "UpdateFeatureDto": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "proposed",
+              "planned",
+              "declined",
+              "shipped"
+            ],
+            "example": "shipped"
+          },
+          "shippedIn": {
+            "type": "string",
+            "example": "0.9.0",
+            "description": "The release an idea went out in. Required when status is shipped."
+          },
+          "adminNote": {
+            "type": "string",
+            "description": "Admin’s note, shown in the log."
+          }
+        }
+      },
+      "CountrySummaryModel": {
+        "type": "object",
+        "properties": {
+          "countryId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string",
+            "example": "Nigeria"
+          },
+          "regionCount": {
+            "type": "integer",
+            "example": 2
+          },
+          "directConverts": {
+            "type": "integer",
+            "example": 4
+          },
+          "totalConverts": {
+            "type": "integer",
+            "example": 16
+          },
+          "directMembers": {
+            "type": "integer",
+            "example": 2
+          },
+          "totalMembers": {
+            "type": "integer",
+            "example": 7
+          }
+        },
+        "required": [
+          "countryId",
+          "name",
+          "regionCount",
+          "directConverts",
+          "totalConverts",
+          "directMembers",
+          "totalMembers"
+        ]
+      },
+      "CountryTotalsModel": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string",
+            "example": "Country A"
+          },
+          "directConverts": {
+            "type": "integer",
+            "example": 4
+          },
+          "totalConverts": {
+            "type": "integer",
+            "example": 16
+          },
+          "totalMembers": {
+            "type": "integer",
+            "example": 7
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "directConverts",
+          "totalConverts",
+          "totalMembers"
+        ]
+      },
+      "RegionRollupModel": {
+        "type": "object",
+        "properties": {
+          "regionId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string",
+            "example": "Region A1"
+          },
+          "provinceCount": {
+            "type": "integer",
+            "example": 2
+          },
+          "directConverts": {
+            "type": "integer",
+            "example": 4
+          },
+          "totalConverts": {
+            "type": "integer",
+            "example": 16
+          },
+          "totalMembers": {
+            "type": "integer",
+            "example": 7
+          }
+        },
+        "required": [
+          "regionId",
+          "name",
+          "provinceCount",
+          "directConverts",
+          "totalConverts",
+          "totalMembers"
+        ]
+      },
+      "CountryDrilldownModel": {
+        "type": "object",
+        "properties": {
+          "country": {
+            "$ref": "#/components/schemas/CountryTotalsModel"
+          },
+          "regions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RegionRollupModel"
+            }
+          },
+          "totals": {
+            "$ref": "#/components/schemas/CountryTotalsModel"
+          }
+        },
+        "required": [
+          "country",
+          "regions",
+          "totals"
+        ]
+      },
+      "RegionChartModel": {
+        "type": "object",
+        "properties": {
+          "regionId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string",
+            "example": "Region A1"
+          },
+          "countryName": {
+            "type": "string",
+            "example": "Country A"
+          },
+          "totalConverts": {
+            "type": "integer",
+            "example": 16
+          }
+        },
+        "required": [
+          "regionId",
+          "name",
+          "countryName",
+          "totalConverts"
+        ]
+      },
+      "StageTotal": {
+        "type": "object",
+        "properties": {
+          "stage": {
+            "type": "string",
+            "example": "New Convert"
+          },
+          "count": {
+            "type": "integer",
+            "example": 4
+          }
+        },
+        "required": [
+          "stage",
+          "count"
+        ]
+      },
+      "ChurchSummaryModel": {
+        "type": "object",
+        "properties": {
+          "countries": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CountrySummaryModel"
+            }
+          },
+          "regions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RegionChartModel"
+            }
+          },
+          "byStage": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/StageTotal"
+            }
+          },
+          "totalConverts": {
+            "type": "integer",
+            "example": 252
+          },
+          "totalMembers": {
+            "type": "integer",
+            "example": 252
+          },
+          "totalUnits": {
+            "type": "integer",
+            "example": 126
+          },
+          "totalUsers": {
+            "type": "integer",
+            "example": 255
+          },
+          "convertsThisWeek": {
+            "type": "integer",
+            "example": 12
+          }
+        },
+        "required": [
+          "countries",
+          "regions",
+          "byStage",
+          "totalConverts",
+          "totalMembers",
+          "totalUnits",
+          "totalUsers",
+          "convertsThisWeek"
+        ]
+      },
+      "SecuritySettingModel": {
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string",
+            "example": "lockout_threshold"
+          },
+          "value": {
+            "type": "string",
+            "example": "5"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "key",
+          "value",
+          "updatedAt"
+        ]
+      },
+      "SecurityProblemModel": {
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string",
+            "example": "JWT_SECRET"
+          },
+          "problem": {
+            "type": "string",
+            "example": "is not set"
+          },
+          "fatalInProduction": {
+            "type": "boolean",
+            "example": true
+          }
+        },
+        "required": [
+          "key",
+          "problem",
+          "fatalInProduction"
+        ]
+      },
+      "SecuritySettingsModel": {
+        "type": "object",
+        "properties": {
+          "settings": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SecuritySettingModel"
+            }
+          },
+          "problems": {
+            "description": "Configuration problems found at boot (fatal ones stop production).",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SecurityProblemModel"
+            }
+          }
+        },
+        "required": [
+          "settings",
+          "problems"
+        ]
+      },
+      "UnlockResultModel": {
+        "type": "object",
+        "properties": {
+          "userId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "ok": {
+            "type": "boolean",
+            "example": true
+          },
+          "clearedFailures": {
+            "type": "number",
+            "description": "Failed logins that were cleared by the unlock.",
+            "example": 5
+          }
+        },
+        "required": [
+          "userId",
+          "ok",
+          "clearedFailures"
+        ]
+      },
+      "StageCountModel": {
+        "type": "object",
+        "properties": {
+          "stage": {
+            "type": "string",
+            "example": "New Convert"
+          },
+          "count": {
+            "type": "integer",
+            "example": 12
+          }
+        },
+        "required": [
+          "stage",
+          "count"
+        ]
+      },
+      "DashboardModel": {
+        "type": "object",
+        "properties": {
+          "unitId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "level": {
+            "type": "string",
+            "example": "parish"
+          },
+          "name": {
+            "type": "string",
+            "example": "Grace Parish"
+          },
+          "path": {
+            "type": "string",
+            "example": "a.b.c"
+          },
+          "directConverts": {
+            "type": "integer",
+            "example": 3
+          },
+          "totalConverts": {
+            "type": "integer",
+            "example": 31
+          },
+          "directMembers": {
+            "type": "integer",
+            "example": 2
+          },
+          "totalMembers": {
+            "type": "integer",
+            "example": 74
+          },
+          "byStage": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/StageCountModel"
+            }
+          },
+          "contactedWithin24h": {
+            "type": "integer",
+            "example": 9
+          },
+          "followupCompletionRate": {
+            "type": "integer",
+            "example": 80
+          },
+          "neglectedConverts": {
+            "type": "integer",
+            "example": 4
+          },
+          "baptisedPct": {
+            "type": "integer",
+            "example": 25
+          },
+          "plantedPct": {
+            "type": "integer",
+            "example": 10
+          },
+          "newThisWeek": {
+            "type": "integer",
+            "example": 7
+          },
+          "newThisMonth": {
+            "type": "integer",
+            "example": 21
+          },
+          "tractsShared": {
+            "type": "integer",
+            "example": 12
+          }
+        },
+        "required": [
+          "unitId",
+          "level",
+          "name",
+          "path",
+          "directConverts",
+          "totalConverts",
+          "directMembers",
+          "totalMembers",
+          "byStage",
+          "contactedWithin24h",
+          "followupCompletionRate",
+          "neglectedConverts",
+          "baptisedPct",
+          "plantedPct",
+          "newThisWeek",
+          "newThisMonth",
+          "tractsShared"
+        ]
+      },
+      "UnitChildRowModel": {
+        "type": "object",
+        "properties": {
+          "unitId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string",
+            "example": "Grace Parish"
+          },
+          "level": {
+            "type": "string",
+            "example": "parish"
+          },
+          "path": {
+            "type": "string",
+            "example": "a.b.c"
+          },
+          "isSelf": {
+            "type": "boolean",
+            "example": false,
+            "description": "True on the single row that stands for the unit being drilled into. The client shows it separately and never navigates into it."
+          },
+          "directConverts": {
+            "type": "integer",
+            "example": 3
+          },
+          "totalConverts": {
+            "type": "integer",
+            "example": 31
+          },
+          "directMembers": {
+            "type": "integer",
+            "example": 2
+          },
+          "totalMembers": {
+            "type": "integer",
+            "example": 74
+          }
+        },
+        "required": [
+          "unitId",
+          "name",
+          "level",
+          "path",
+          "isSelf",
+          "directConverts",
+          "totalConverts",
+          "directMembers",
+          "totalMembers"
+        ]
+      },
+      "TractModel": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "title": {
+            "type": "string",
+            "example": "Who is Jesus? — Yoruba"
+          },
+          "language": {
+            "type": "string",
+            "example": "Yoruba"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "text",
+              "slides",
+              "video"
+            ]
+          },
+          "body": {
+            "type": "string",
+            "nullable": true
+          },
+          "media_url": {
+            "type": "string",
+            "nullable": true
+          },
+          "thumbnail_url": {
+            "type": "string",
+            "nullable": true
+          },
+          "is_published": {
+            "type": "boolean",
+            "example": true
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "language",
+          "kind",
+          "is_published",
+          "created_at",
+          "updated_at"
+        ]
+      },
+      "TractShareModel": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "tract_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "tract_title": {
+            "type": "string",
+            "example": "Who is Jesus?"
+          },
+          "channel": {
+            "type": "string",
+            "enum": [
+              "whatsapp",
+              "sms",
+              "link"
+            ]
+          },
+          "trackable_link": {
+            "type": "string",
+            "example": "https://goye.app/t/AbC123"
+          },
+          "share_token": {
+            "type": "string",
+            "example": "AbC123"
+          },
+          "opens": {
+            "type": "integer",
+            "example": 3
+          },
+          "org_unit_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "share_link": {
+            "type": "string",
+            "nullable": true,
+            "example": "https://wa.me/2348012345678?text=Who%20is%20Jesus%3F…",
+            "description": "Deep link that opens WhatsApp/SMS with the message pre-filled (Phase 4.1)"
+          },
+          "share_text": {
+            "type": "string",
+            "example": "Who is Jesus? — https://goye.app/t/AbC123",
+            "description": "The pre-filled message, for clients that cannot open a deep link"
+          }
+        },
+        "required": [
+          "id",
+          "tract_id",
+          "tract_title",
+          "channel",
+          "trackable_link",
+          "share_token",
+          "opens",
+          "org_unit_id",
+          "created_at",
+          "share_text"
+        ]
+      },
+      "TractChannelStatModel": {
+        "type": "object",
+        "properties": {
+          "channel": {
+            "type": "string",
+            "example": "whatsapp"
+          },
+          "shares": {
+            "type": "integer",
+            "example": 12
+          },
+          "opens": {
+            "type": "integer",
+            "example": 30
+          }
+        },
+        "required": [
+          "channel",
+          "shares",
+          "opens"
+        ]
+      },
+      "TractStatModel": {
+        "type": "object",
+        "properties": {
+          "tractId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "title": {
+            "type": "string",
+            "example": "Who is Jesus?"
+          },
+          "shares": {
+            "type": "integer",
+            "example": 4
+          },
+          "opens": {
+            "type": "integer",
+            "example": 9
+          }
+        },
+        "required": [
+          "tractId",
+          "title",
+          "shares",
+          "opens"
+        ]
+      },
+      "TractAnalyticsModel": {
+        "type": "object",
+        "properties": {
+          "shares": {
+            "type": "integer",
+            "example": 12
+          },
+          "opens": {
+            "type": "integer",
+            "example": 30
+          },
+          "openRate": {
+            "type": "integer",
+            "example": 250,
+            "description": "Opens per 100 shares"
+          },
+          "byChannel": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TractChannelStatModel"
+            }
+          },
+          "byTract": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TractStatModel"
+            }
+          }
+        },
+        "required": [
+          "shares",
+          "opens",
+          "openRate",
+          "byChannel",
+          "byTract"
+        ]
+      },
+      "CreateTractDto": {
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string",
+            "example": "Who is Jesus? — Yoruba"
+          },
+          "language": {
+            "type": "string",
+            "enum": [
+              "EN",
+              "Yoruba",
+              "Hausa",
+              "Igbo",
+              "French",
+              "Pidgin"
+            ],
+            "example": "Yoruba"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "text",
+              "slides",
+              "video"
+            ],
+            "example": "text"
+          },
+          "body": {
+            "type": "string",
+            "description": "Body for a text tract"
+          },
+          "mediaUrl": {
+            "type": "string",
+            "description": "S3/CDN URL for slides or video"
+          },
+          "thumbnailUrl": {
+            "type": "string"
+          },
+          "isPublished": {
+            "type": "boolean",
+            "default": false
+          }
+        },
+        "required": [
+          "title",
+          "language",
+          "kind"
+        ]
+      },
+      "ShareTractDto": {
+        "type": "object",
+        "properties": {
+          "channel": {
+            "type": "string",
+            "enum": [
+              "whatsapp",
+              "sms",
+              "link"
+            ],
+            "example": "whatsapp"
+          },
+          "orgUnitId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Defaults to the caller’s own unit"
+          },
+          "baseUrl": {
+            "type": "string",
+            "description": "Public web origin that serves the tract page",
+            "example": "https://goye.app/t"
+          }
+        },
+        "required": [
+          "channel"
+        ]
+      },
+      "SyncStatusModel": {
+        "type": "object",
+        "properties": {
+          "reachable": {
+            "type": "boolean",
+            "example": true,
+            "description": "True when the API can be reached"
+          },
+          "serverTime": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "openConflicts": {
+            "type": "integer",
+            "example": 3,
+            "description": "Conflicts recorded in the caller's subtree in the last 30 days"
+          },
+          "maxBatch": {
+            "type": "integer",
+            "example": 25,
+            "description": "Largest page the API will serve"
+          },
+          "contractVersion": {
+            "type": "string",
+            "example": "v1",
+            "description": "Contract version the client should match"
+          }
+        },
+        "required": [
+          "reachable",
+          "serverTime",
+          "openConflicts",
+          "maxBatch",
+          "contractVersion"
+        ]
+      },
+      "SyncConflictModel": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "entity": {
+            "type": "string",
+            "enum": [
+              "converts",
+              "members"
+            ]
+          },
+          "entity_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "client_version": {
+            "type": "integer",
+            "nullable": true,
+            "example": 2
+          },
+          "server_version": {
+            "type": "integer",
+            "example": 4
+          },
+          "fields": {
+            "type": "object",
+            "additionalProperties": {
+              "$ref": "#/components/schemas/FieldConflictModel"
+            },
+            "description": "Differing fields, keyed by column name"
+          },
+          "actor_user_id": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "entity",
+          "entity_id",
+          "client_version",
+          "server_version",
+          "fields",
+          "actor_user_id",
+          "created_at"
+        ]
+      },
+      "ConsentTextModel": {
+        "type": "object",
+        "properties": {
+          "version": {
+            "type": "string",
+            "example": "2026-12-v1"
+          },
+          "text": {
+            "type": "string",
+            "description": "The exact wording the person agreed to; stored with every event"
+          }
+        },
+        "required": [
+          "version",
+          "text"
+        ]
+      },
+      "RetentionPolicyModel": {
+        "type": "object",
+        "properties": {
+          "table_name": {
+            "type": "string",
+            "example": "converts"
+          },
+          "retain_days": {
+            "type": "number",
+            "example": 2555
+          },
+          "only_inactive": {
+            "type": "boolean",
+            "example": true
+          },
+          "rationale": {
+            "type": "string"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "table_name",
+          "retain_days",
+          "only_inactive",
+          "rationale",
+          "updated_at"
+        ]
+      },
+      "RetentionCandidateModel": {
+        "type": "object",
+        "properties": {
+          "table": {
+            "type": "string",
+            "example": "otp_codes"
+          },
+          "retainDays": {
+            "type": "number",
+            "example": 1
+          },
+          "candidates": {
+            "type": "number",
+            "example": 0
+          }
+        },
+        "required": [
+          "table",
+          "retainDays",
+          "candidates"
+        ]
+      },
+      "ConsentEventModel": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "action": {
+            "type": "string",
+            "enum": [
+              "granted",
+              "withdrawn",
+              "reaffirmed"
+            ]
+          },
+          "text_version": {
+            "type": "string",
+            "example": "2026-12-v1"
+          },
+          "actor_user_id": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "note": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "id",
+          "action",
+          "text_version",
+          "actor_user_id",
+          "created_at"
+        ]
+      },
+      "ConsentModel": {
+        "type": "object",
+        "properties": {
+          "entity": {
+            "type": "string",
+            "enum": [
+              "converts",
+              "members"
+            ]
+          },
+          "entityId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "granted": {
+            "type": "boolean",
+            "example": true
+          },
+          "timestamp": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "textVersion": {
+            "type": "string",
+            "example": "2026-12-v1"
+          },
+          "text": {
+            "type": "string"
+          },
+          "history": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ConsentEventModel"
+            }
+          }
+        },
+        "required": [
+          "entity",
+          "entityId",
+          "granted",
+          "timestamp",
+          "textVersion",
+          "text",
+          "history"
+        ]
+      },
+      "ConsentRecordDto": {
+        "type": "object",
+        "properties": {
+          "action": {
+            "type": "string",
+            "enum": [
+              "granted",
+              "withdrawn",
+              "reaffirmed"
+            ],
+            "example": "withdrawn"
+          },
+          "note": {
+            "type": "string",
+            "maxLength": 500,
+            "example": "Asked us to stop calling"
+          }
+        },
+        "required": [
+          "action"
+        ]
+      },
+      "ConsentResultModel": {
+        "type": "object",
+        "properties": {
+          "ok": {
+            "type": "boolean",
+            "example": true
+          },
+          "action": {
+            "type": "string",
+            "enum": [
+              "granted",
+              "withdrawn",
+              "reaffirmed"
+            ]
+          },
+          "textVersion": {
+            "type": "string",
+            "example": "2026-01-v1",
+            "description": "Which consent text the person agreed to; the log needs it."
+          }
+        },
+        "required": [
+          "ok",
+          "action",
+          "textVersion"
+        ]
+      },
+      "PersonExportModel": {
+        "type": "object",
+        "properties": {
+          "entity": {
+            "type": "string",
+            "enum": [
+              "converts",
+              "members"
+            ]
+          },
+          "exportedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "textVersion": {
+            "type": "string",
+            "example": "2026-12-v1"
+          },
+          "person": {
+            "type": "object",
+            "additionalProperties": true
+          },
+          "consent": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ConsentEventModel"
+            }
+          },
+          "stageHistory": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            }
+          },
+          "followupTasks": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            }
+          },
+          "followupLogs": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            }
+          },
+          "memberRecord": {
+            "type": "object",
+            "nullable": true,
+            "additionalProperties": true
+          },
+          "erasureRequests": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            }
+          }
+        },
+        "required": [
+          "entity",
+          "exportedAt",
+          "textVersion",
+          "person",
+          "consent",
+          "stageHistory",
+          "followupTasks",
+          "followupLogs",
+          "memberRecord",
+          "erasureRequests"
+        ]
+      },
+      "EraseDto": {
+        "type": "object",
+        "properties": {
+          "reason": {
+            "type": "string",
+            "maxLength": 500,
+            "example": "Called the parish office and asked"
+          }
+        }
+      },
+      "ErasureResultModel": {
+        "type": "object",
+        "properties": {
+          "ok": {
+            "type": "boolean",
+            "example": true
+          },
+          "requestId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "method": {
+            "type": "string",
+            "enum": [
+              "anonymised",
+              "deleted"
+            ],
+            "example": "anonymised"
+          },
+          "clearedFields": {
+            "example": [
+              "full_name",
+              "phone",
+              "address"
+            ],
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "ok",
+          "requestId",
+          "method",
+          "clearedFields"
+        ]
+      },
+      "UpdateCheckModel": {
+        "type": "object",
+        "properties": {
+          "platform": {
+            "type": "string",
+            "example": "windows",
+            "enum": [
+              "android",
+              "ios",
+              "windows"
+            ]
+          },
+          "latestVersion": {
+            "type": "string",
+            "example": "0.5.0"
+          },
+          "latestBuild": {
+            "type": "number",
+            "example": 5
+          },
+          "minimumVersion": {
+            "type": "string",
+            "example": "0.4.0",
+            "description": "Below this the client must update before it can be used."
+          },
+          "updateAvailable": {
+            "type": "boolean",
+            "example": true
+          },
+          "updateRequired": {
+            "type": "boolean",
+            "example": false,
+            "description": "A hard gate: the app must refuse to continue."
+          },
+          "url": {
+            "type": "string",
+            "example": "https://downloads.goye.ng/GoYe-Setup-0.5.0.exe"
+          },
+          "notes": {
+            "type": "string",
+            "example": "Pilot release for the desktop office."
+          },
+          "publishedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "sizeBytes": {
+            "type": "number",
+            "example": 48234496,
+            "nullable": true,
+            "description": "Installer size, when the operator published it. Null rather than 0: a zero size would be a lie a client could act on."
+          },
+          "sha256": {
+            "type": "string",
+            "example": null,
+            "nullable": true,
+            "description": "SHA-256 of the installer. The desktop updater verifies this before running the download; null means no hash was published, and the updater refuses rather than running an unverified file."
+          },
+          "checkedVersion": {
+            "type": "string",
+            "example": "0.4.0",
+            "description": "What the caller reported."
+          },
+          "checkedBuild": {
+            "type": "number",
+            "example": null,
+            "nullable": true
+          }
+        },
+        "required": [
+          "platform",
+          "latestVersion",
+          "latestBuild",
+          "minimumVersion",
+          "updateAvailable",
+          "updateRequired",
+          "url",
+          "notes",
+          "publishedAt",
+          "checkedVersion"
+        ]
+      }
+    }
+  }
+}

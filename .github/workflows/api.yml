@@ -1,0 +1,175 @@
+name: API — lint, test, build
+
+# Phase 2 additions: the hierarchy and route suites run against a real Postgres
+# (never mocks), as the non-superuser `goye_app` role so RLS is actually in force,
+# and the coverage gate (>=80% statements/lines) must pass.
+
+on:
+  push:
+    branches: [main, 'arena/**']
+    paths:
+      - 'apps/api/**'
+      - 'packages/shared/**'
+      - '.github/workflows/api.yml'
+  pull_request:
+    paths:
+      - 'apps/api/**'
+      - 'packages/shared/**'
+      - '.github/workflows/api.yml'
+  workflow_dispatch:
+
+concurrency:
+  group: api-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  static:
+    name: Lint, unit tests, build
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: apps/api
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: apps/api/package-lock.json
+
+      - name: Install
+        run: npm ci
+
+      - name: Lint
+        run: npm run lint -- --max-warnings=0
+
+      - name: Unit tests (business rules, no database)
+        run: npm run test:unit -- --ci
+
+      - name: Build
+        run: npm run build
+
+  integration:
+    name: Hierarchy + routes on real Postgres
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: apps/api
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: goye
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd pg_isready --health-interval 10s
+          --health-timeout 5s --health-retries 5
+    env:
+      DATABASE_URL: postgresql://goye_app:goye_app@localhost:5432/goye
+      DATABASE_ADMIN_URL: postgresql://postgres:postgres@localhost:5432/goye
+      JWT_SECRET: ci-jwt-secret
+      SEED_ADMIN_PASSWORD: GoYeAdminPass2026
+      WRITE_OPENAPI: 'false'
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: apps/api/package-lock.json
+
+      - name: Install
+        run: npm ci
+
+      - name: Create the non-superuser application role
+        # A superuser silently bypasses FORCE RLS — the suite would pass for the
+        # wrong reason. The API must connect as goye_app.
+        run: |
+          PGPASSWORD=postgres psql -h localhost -U postgres -d goye -v ON_ERROR_STOP=1 <<'SQL'
+          CREATE ROLE goye_app LOGIN PASSWORD 'goye_app' NOSUPERUSER NOBYPASSRLS;
+          GRANT ALL ON SCHEMA public TO goye_app;
+          SQL
+
+      # Reads two ephemeral ports and reports them as one failure annotation, so
+      # a connection problem is diagnosable without downloading the job log.
+      - name: Service networking probe
+        run: |
+          node -e '
+          const net = require("net");
+          const probe = (port) => new Promise((resolve) => {
+            const sock = net.connect({ host: "127.0.0.1", port });
+            const done = (m) => { sock.destroy(); resolve(`${port}:${m}`); };
+            sock.on("connect", () => done("open"));
+            sock.on("error", (e) => done("error " + e.code));
+            sock.setTimeout(4000, () => done("timeout"));
+          });
+          (async () => {
+            const r = [];
+            r.push("ephemeral=" + (await probe(9099)));
+            r.push("postgres=" + (await probe(5432)));
+            console.log("::error title=service probe::" + r.join(" "));
+          })();
+          '
+
+      - name: Migrate
+        run: npm run db:migrate
+
+      - name: Hierarchy suite + route completeness + coverage gate
+        # The suite builds its own fixture; it needs an empty migrated schema,
+        # not the demo seed. WRITE_OPENAPI=false keeps the container read-only.
+        #
+        # `test:cov` uses jest-coverage.json (this config collects coverage and
+        # enforces the thresholds). It used to be `npm run test:cov -- --config
+        # ./test/jest-hierarchy.json …`, which replaced the coverage config with
+        # one that does not collect coverage: every test passed, then jest exited
+        # 1 because `--outputFile=coverage/test-report.json` had no directory to
+        # write into. `--config` must not be reintroduced here.
+        run: |
+          mkdir -p coverage
+          npm run test:cov -- --ci --json --outputFile=coverage/test-report.json
+
+      - name: KPI statements against the seeded fixture
+        # Phase 8.1. The probe runs the statements out of kpis.service.ts itself,
+        # so there is one copy of each, against a fixture whose every figure is
+        # derived by hand in test/kpi-probe/seed.sql. It runs before the upload so
+        # a wrong KPI figure fails the job rather than only annotating it.
+        #
+        # This is the only place the KPI SQL meets PostgreSQL's real `ltree`,
+        # which the sandbox that wrote it did not have.
+        env:
+          DATABASE_URL: postgresql://postgres:postgres@localhost:5432/goye
+        run: python3 test/kpi-probe/run.py
+
+      - name: Upload coverage
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: api-coverage
+          path: apps/api/coverage
+          if-no-files-found: warn
+
+      # Reading the job log needs a signed artifact URL that is flaky from a
+      # sandbox; annotations are public and always available. jest writes JSON,
+      # and this step turns each failure into a check annotation.
+      - name: Publish failing tests as annotations
+        if: failure()
+        working-directory: apps/api
+        run: |
+          node -e '
+          const fs = require("fs");
+          const p = "coverage/test-report.json";
+          if (!fs.existsSync(p)) { console.log("::error::suite failed before writing a report"); process.exit(0); }
+          const d = JSON.parse(fs.readFileSync(p, "utf8"));
+          let n = 0;
+          for (const s of d.testResults || []) for (const c of s.assertionResults || []) {
+            if (c.status !== "failed") continue;
+            n++;
+            const msg = (c.failureMessages || []).join(" | ").replace(/\r?\n/g, " ").slice(0, 900);
+            console.log("::error title=" + (c.fullName || "test") + "::" + msg);
+          }
+          console.log("annotated " + n + " failing test(s)");
+          '

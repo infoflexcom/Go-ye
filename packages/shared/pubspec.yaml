@@ -1,0 +1,13 @@
+name: goye_api
+description: >-
+  Typed API client for Go-Ye, generated from the NestJS OpenAPI document.
+  Shared by the Android, iOS and Windows clients.
+version: 0.2.0
+publish_to: 'none'
+
+environment:
+  sdk: ^3.5.0
+
+# Intentionally dependency-free (only dart:io / dart:convert): the generated
+# model layer needs nothing else, which keeps `dart analyze` meaningful in CI
+# without pub.dev access on the build machines.

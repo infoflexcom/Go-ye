@@ -1,0 +1,35 @@
+# Go-Ye monorepo
+node_modules/
+dist/
+coverage/
+.env
+*.log
+.DS_Store
+.dart_tool/
+.flutter-plugins-dependencies
+.pub-cache/
+.pub/
+build/
+*.iml
+.idea/
+.vscode/
+
+# Flutter / Dart
+android/local.properties
+apps/mobile_desktop/build/
+
+# generated build output (openapi.json IS committed: it is the published
+# contract that the Dart client is generated from, and CI drift-checks it)
+apps/api/coverage/
+apps/api/dist/
+
+# The VC++ redistributable the Windows job downloads to bundle in the installer
+# (a ~25 MB Microsoft binary; the .iss installs it when present, skips it when not)
+installer/redist/
+
+# Python build artefacts (tools/)
+__pycache__/
+*.pyc
+
+# local embedded Postgres used only for sandbox test runs
+.tmp-pg/

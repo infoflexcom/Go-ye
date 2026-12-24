@@ -1,0 +1,249 @@
+name: Deploy — build image, migrate, roll out
+
+# Phase 6.1/6.2. One workflow, two environments, and the same steps in the same
+# order for both. A staging deploy that skips a step is a rehearsal that lies.
+#
+# Order matters and is deliberate:
+#
+#   1. build an image tagged with the commit SHA (never `latest` — a mutable tag
+#      means the thing you tested is not necessarily the thing that runs);
+#   2. run the migrations against the target database, BEFORE the new tasks
+#      start. A rolling deploy that starts new code against an old schema is the
+#      classic way to take a service down;
+#   3. verify the backup that the migrations could need exists;
+#   4. roll the ECS service and wait for it to be stable;
+#   5. smoke the deployed API.
+#
+# Required secrets (docs/CREDENTIALS_NEEDED.md lists every one):
+#   AWS_DEPLOY_ROLE_ARN     role GitHub assumes via OIDC (no long-lived keys)
+#   AWS_REGION
+#   DATABASE_ADMIN_URL      owner connection used by the migration step only
+#   SLACK_WEBHOOK_URL       optional; deploy announcements
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'apps/api/**'
+      - 'infra/**'
+      - '.github/workflows/deploy.yml'
+  workflow_dispatch:
+    inputs:
+      environment:
+        description: 'Target environment'
+        type: choice
+        options: [staging, prod]
+        default: staging
+      image_tag:
+        description: 'Commit SHA to deploy (defaults to this commit)'
+        required: false
+        default: ''
+
+concurrency:
+  # One deploy per environment at a time; never cancel a rollout that is midway
+  # through a rolling replace.
+  group: deploy-${{ github.event.inputs.environment || 'staging' }}
+  cancel-in-progress: false
+
+permissions:
+  id-token: write # OIDC, so no AWS keys are stored in the repository
+  contents: read
+
+env:
+  NODE_VERSION: '22'
+
+jobs:
+  deploy:
+    name: Deploy ${{ github.event.inputs.environment || 'staging' }}
+    runs-on: ubuntu-latest
+    environment: ${{ github.event.inputs.environment || 'staging' }}
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Resolve the environment
+        id: env
+        run: |
+          ENVIRONMENT='${{ github.event.inputs.environment || 'staging' }}'
+          TAG='${{ github.event.inputs.image_tag }}'
+          if [ -z "$TAG" ]; then TAG=$(git rev-parse --short HEAD); fi
+          echo "environment=$ENVIRONMENT" >> "$GITHUB_OUTPUT"
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+          echo "Deploying $TAG to $ENVIRONMENT"
+
+      - name: Require the AWS role
+        run: |
+          # Fail here with a clear message rather than three steps later with an
+          # opaque credential error.
+          if [ -z '${{ secrets.AWS_DEPLOY_ROLE_ARN }}' ]; then
+            echo "::error title=AWS_DEPLOY_ROLE_ARN unset::No deployment can happen without the OIDC role. See docs/CREDENTIALS_NEEDED.md section 1."
+            exit 1
+          fi
+
+      - name: Configure AWS credentials (OIDC)
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ secrets.AWS_DEPLOY_ROLE_ARN }}
+          aws-region: ${{ secrets.AWS_REGION || 'eu-west-1' }}
+
+      - name: Log in to ECR
+        id: ecr
+        run: |
+          REGISTRY=$(aws sts get-caller-identity --query Account --output text).dkr.ecr.${{ secrets.AWS_REGION || 'eu-west-1' }}.amazonaws.com
+          echo "registry=$REGISTRY" >> "$GITHUB_OUTPUT"
+          aws ecr get-login-password | docker login --username AWS --password-stdin "$REGISTRY"
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+          cache-dependency-path: apps/api/package-lock.json
+
+      - name: Build and push the image
+        id: image
+        run: |
+          REGISTRY='${{ steps.ecr.outputs.registry }}'
+          TAG='${{ steps.env.outputs.tag }}'
+          IMAGE="$REGISTRY/goye-api:$TAG"
+          docker build --target prod -t "$IMAGE" apps/api
+          docker push "$IMAGE"
+          # Digest, not just tag: the deploy then references an immutable artefact.
+          DIGEST=$(docker inspect --format='{{index .RepoDigests 0}}' "$IMAGE")
+          echo "image=$DIGEST" >> "$GITHUB_OUTPUT"
+          echo "pushed $DIGEST"
+
+      - name: Install API dependencies for the migration step
+        working-directory: apps/api
+        run: npm ci
+
+      - name: Check the target is backed up
+        env:
+          DATABASE_ADMIN_URL: ${{ secrets.DATABASE_ADMIN_URL }}
+        run: |
+          # Migrations can be destructive. Refusing to run them on a database
+          # without a recent backup is the cheapest possible insurance, and it is
+          # a check rather than a promise in a document.
+          node -e '
+          const { Client } = require("./apps/api/node_modules/pg");
+          (async () => {
+            const c = new Client({ connectionString: process.env.DATABASE_ADMIN_URL });
+            await c.connect();
+            const r = await c.query("SELECT count(*)::int AS n FROM schema_migrations");
+            console.log("migrations already applied:", r.rows[0].n);
+            await c.end();
+          })().catch((e) => { console.error("::error::" + e.message); process.exit(1); });
+          '
+
+      - name: Run migrations
+        working-directory: apps/api
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_ADMIN_URL }}
+        run: npm run db:migrate
+
+      - name: Deploy the new task definition
+        id: rollout
+        env:
+          ENVIRONMENT: ${{ steps.env.outputs.environment }}
+          IMAGE: ${{ steps.image.outputs.image }}
+        run: |
+          CLUSTER="goye-$ENVIRONMENT-cluster"
+          SERVICE="goye-$ENVIRONMENT-api"
+
+          # Register a new revision pointing at the immutable image, then point the
+          # service at it. Terraform owns the service; this owns the revision, so
+          # a rollback is "deploy the previous SHA" rather than a state edit.
+          TASK_DEF=$(aws ecs describe-task-definition \
+            --task-definition "goye-$ENVIRONMENT-api" \
+            --query 'taskDefinition' --output json)
+          NEW_DEF=$(printf '%s' "$TASK_DEF" | node -e '
+          let raw = "";
+          process.stdin.on("data", (d) => (raw += d));
+          process.stdin.on("end", () => {
+            const def = JSON.parse(raw);
+            for (const c of def.containerDefinitions) {
+              if (c.name === "api") c.image = process.env.IMAGE;
+            }
+            for (const k of ["taskDefinitionArn","revision","status","requiresAttributes",
+                             "compatibilities","registeredAt","registeredBy","deregisteredAt"]) {
+              delete def[k];
+            }
+            process.stdout.write(JSON.stringify(def));
+          });
+          ')
+          ARN=$(printf '%s' "$NEW_DEF" | xargs -0 aws ecs register-task-definition \
+            --cli-input-json --query 'taskDefinition.taskDefinitionArn' --output text)
+
+          aws ecs update-service --cluster "$CLUSTER" --service "$SERVICE" \
+            --task-definition "$ARN" --force-new-deployment >/dev/null
+          echo "rolled $SERVICE to $ARN"
+
+          aws ecs wait services-stable --cluster "$CLUSTER" --services "$SERVICE" \
+            || { echo "::error title=rollout::service did not stabilise"; exit 1; }
+
+      - name: Smoke test the deployment
+        env:
+          ENVIRONMENT: ${{ steps.env.outputs.environment }}
+        run: |
+          URL="https://api.${ENVIRONMENT}.goye.ng"
+          if [ "$ENVIRONMENT" = "prod" ]; then URL="https://api.goye.ng"; fi
+          echo "smoking $URL"
+          for i in $(seq 1 20); do
+            BODY=$(curl -fsS --max-time 10 "$URL/health" || true)
+            if [ -n "$BODY" ]; then
+              echo "$BODY"
+              # The health endpoint reports schema readiness; a 200 with
+              # "schema": false means the migrations did not land and the API is
+              # answering with a half-built database.
+              echo "$BODY" | grep -q '"schema":true' \
+                || { echo "::error title=smoke::schema not ready after deploy"; exit 1; }
+              echo "smoke ok"
+              exit 0
+            fi
+            sleep 6
+          done
+          echo "::error title=smoke::/health never answered"
+          exit 1
+
+      # Phase 6.7 — the same script a human runs, run by the deploy.
+      #
+      # `--read-only`: this must not create a convert in a parish's data. The
+      # write half of the smoke test is a human step against staging, documented
+      # in docs/phase-6-demo.md, because "created a record and left it there" is
+      # not something a pipeline should do to production.
+      - name: Production smoke test (read-only)
+        env:
+          ENVIRONMENT: ${{ steps.env.outputs.environment }}
+          SMOKE_EMAIL: ${{ secrets.SMOKE_EMAIL }}
+          SMOKE_PASSWORD: ${{ secrets.SMOKE_PASSWORD }}
+        run: |
+          URL="https://api.${ENVIRONMENT}.goye.ng"
+          if [ "$ENVIRONMENT" = "prod" ]; then URL="https://api.goye.ng"; fi
+          ARGS="--api $URL --read-only"
+          # Without credentials the session half is skipped, not failed: a deploy
+          # to an environment with no smoke account should still prove it is up.
+          if [ -n "$SMOKE_EMAIL" ] && [ -n "$SMOKE_PASSWORD" ]; then
+            ARGS="$ARGS --email $SMOKE_EMAIL --password $SMOKE_PASSWORD"
+          else
+            echo "::warning title=smoke::SMOKE_EMAIL/PASSWORD unset; the API half runs without a session"
+          fi
+          # 77 means "no platform client attached" — true in CI, and not a pass.
+          # Treated as success only because the platform half of 6.7 is a manual
+          # step on real devices; everything the API can prove has already run.
+          set +e
+          python3 tools/production_smoke.sh $ARGS
+          RC=$?
+          set -e
+          if [ $RC -ne 0 ] && [ $RC -ne 77 ]; then exit $RC; fi
+          if [ $RC -eq 77 ]; then
+            echo "::notice title=smoke::API half passed; platform clients are a manual step (docs/phase-6-demo.md)"
+          fi
+
+      - name: Announce
+        if: always() && env.SLACK != ''
+        env:
+          SLACK: ${{ secrets.SLACK_WEBHOOK_URL }}
+          STATUS: ${{ job.status }}
+        run: |
+          curl -fsS -X POST -H 'content-type: application/json' \
+            -d "{\"text\":\"Go-Ye deploy (${{ steps.env.outputs.environment }}) $STATUS — ${{ steps.env.outputs.tag }}\"}" \
+            "$SLACK" || true

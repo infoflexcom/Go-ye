@@ -1,0 +1,188 @@
+name: OpenAPI + Dart client
+
+# Phase 2 Exit Gate: the OpenAPI document must be generated and the Dart client
+# must compile. Both are proven here on every push, against a real Postgres and
+# from the *compiled* app (Swagger needs decorator metadata that the tsx/ts-jest
+# transpile path does not emit).
+
+on:
+  push:
+    branches: [main, 'arena/**']
+    paths:
+      - 'apps/api/**'
+      - 'packages/shared/**'
+      - 'tools/gen_dart_client.py'
+      - 'tools/check_version.py'
+      - 'apps/mobile_desktop/pubspec.yaml'
+      - 'apps/mobile_desktop/lib/data/updater.dart'
+      - 'apps/mobile_desktop/lib/app_strings.dart'
+      - '.github/workflows/openapi-client.yml'
+  pull_request:
+    paths:
+      - 'apps/api/**'
+      - 'packages/shared/**'
+  workflow_dispatch:
+
+concurrency:
+  group: openapi-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  FLUTTER_VERSION: '3.47.8'
+
+jobs:
+  generate-and-compile:
+    name: Generate spec + compile Dart client
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: goye
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd pg_isready --health-interval 10s
+          --health-timeout 5s --health-retries 5
+    env:
+      DATABASE_URL: postgresql://goye_app:goye_app@localhost:5432/goye
+      DATABASE_ADMIN_URL: postgresql://postgres:postgres@localhost:5432/goye
+      JWT_SECRET: ci-jwt-secret
+      WRITE_OPENAPI: 'false'
+      SEED_ADMIN_PASSWORD: GoYeAdminPass2026
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: apps/api/package-lock.json
+
+      - name: Install API dependencies
+        working-directory: apps/api
+        run: npm ci
+
+      - name: Create the non-superuser application role
+        # The API connects as goye_app so RLS applies; the owner runs migrations.
+        run: |
+          PGPASSWORD=postgres psql -h localhost -U postgres -d goye -v ON_ERROR_STOP=1 <<'SQL'
+          CREATE ROLE goye_app LOGIN PASSWORD 'goye_app' NOSUPERUSER NOBYPASSRLS;
+          GRANT ALL ON SCHEMA public TO goye_app;
+          SQL
+
+      - name: Migrate and build
+        working-directory: apps/api
+        run: |
+          npm run db:migrate
+          npm run build
+
+      - name: Generate openapi.json from the compiled app
+        working-directory: apps/api
+        run: npm run openapi
+
+      - name: Fail if the committed spec drifted
+        run: |
+          if ! git diff --quiet -- apps/api/openapi.json; then
+            echo "::error::openapi.json is out of date — commit the regenerated spec."
+            git --no-pager diff --stat -- apps/api/openapi.json
+            exit 1
+          fi
+
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: stable
+          cache: true
+
+      - name: Structural check (runs without a Dart SDK)
+        run: python3 tools/check_dart_client.py
+
+      - name: String catalogue check (every key, six languages, same placeholders)
+        run: python3 tools/check_i18n.py
+      - name: Test the i18n lexer itself
+        run: python3 tools/test_check_i18n.py
+      - name: Training guides (nine PDFs, three lessons each, no invented screens)
+        run: python3 tools/test_training_guides.py
+
+      # Phase 6.3/6.4: the store copy is a submission form with hard limits, and a
+      # description over 80 characters is rejected by Play after the upload, not by
+      # the author. The stated counts in the prose are checked against the text for
+      # the same reason — three of them were wrong when first written.
+      - name: Store listing copy within the stores' limits
+        run: python3 tools/check_store_copy.py
+
+      # Phase 7.1: cross-file consistency in the Flutter sources — imports that
+      # resolve, widget keys unique per file, every localisation key present.
+      # `flutter analyze` is the authority and runs in flutter.yml; this is the
+      # cheap version that fails in seconds instead of minutes.
+      - name: Dart source consistency (imports, keys, localisation)
+        run: python3 tools/check_dart_symbols.py
+
+      # Phase 8 close-out: the iOS project was committed with Flutter's Mustache
+      # placeholders still in it, so `xcodebuild` called `Runner.xcodeproj`
+      # "damaged" -- and nothing noticed, because `ios.yml` was a stub that never
+      # ran it. This asserts the project is a project: no template markers,
+      # balanced brackets, no reference to an undefined object, well-formed XML.
+      - name: iOS project is a project, not a template
+        run: python3 tools/check_ios_project.py
+
+      # Phase 8 close-out: three sources state a version and they had drifted --
+      # pubspec said 0.5.0 at Phase 8, so every artefact misreported itself
+      # (A-31). The tag is asserted too, because a phase tag and an app version
+      # disagreeing is exactly how the drift went unnoticed.
+      #
+      # The tests run first: a check that has only seen a clean tree is not a
+      # check (D-58), so each of the six mutations it is meant to catch is
+      # induced in a scratch copy before the real tree is examined.
+      - name: Version sources agree (and the check catches drift)
+        run: |
+          python3 tools/test_check_version.py
+          python3 tools/check_version.py
+
+      - name: Regenerate the Dart client and fail on drift
+        run: |
+          set -o pipefail
+          # Errors are reported as an annotation so a failure is diagnosable
+          # without downloading the job log.
+          if ! python3 tools/gen_dart_client.py > /tmp/gen.log 2>&1; then
+            tail -n 20 /tmp/gen.log
+            msg=$(tail -n 6 /tmp/gen.log | tr '\n' ' ' | cut -c1-800)
+            echo "::error title=generator failed::$msg"
+            exit 1
+          fi
+          cat /tmp/gen.log
+          if ! git diff --quiet -- packages/shared/lib; then
+            git --no-pager diff -- packages/shared/lib | head -n 80 > /tmp/diff.txt || true
+            msg=$(tr '\n' ' ' < /tmp/diff.txt | cut -c1-900)
+            echo "::error title=Dart client drift::$msg"
+            exit 1
+          fi
+
+      - name: Compile the Dart client
+        working-directory: packages/shared
+        run: |
+          dart pub get
+          if ! dart analyze --fatal-infos --fatal-warnings > /tmp/analyze.log 2>&1; then
+            cat /tmp/analyze.log
+            # One annotation per diagnostic. `dart analyze` prints one per line
+            # as "  <severity> - <path>:<line>:<col> - <message> - <rule>".
+            n=0
+            while IFS= read -r line; do
+              case "$line" in
+                *" - "*)
+                  case "$line" in
+                    *"error - "*|*"warning - "*|*"info - "*)
+                      n=$((n + 1))
+                      echo "::error title=dart analyze::$(echo "$line" | sed 's/^ *//' | cut -c1-900)" ;;
+                  esac ;;
+              esac
+            done < /tmp/analyze.log
+            if [ "$n" -eq 0 ]; then
+              msg=$(head -c 900 /tmp/analyze.log | tr '\n' ' ')
+              echo "::error title=dart analyze (no diagnostic lines parsed)::$msg"
+            fi
+            exit 1
+          fi
+          cat /tmp/analyze.log

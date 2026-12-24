@@ -1,0 +1,186 @@
+name: Android — pilot release (AAB + signed APK)
+
+# Phase 5.5: the artifacts the pilot actually installs.
+#
+# Two artifacts, because the pilot has two kinds of parish:
+#
+#   * `app-release.aab` — for Play **internal testing**, which is how the team
+#     gets a build onto a phone without emailing an APK around. Play requires an
+#     App Bundle; it generates the per-device APKs itself.
+#   * `goye-pilot.apk` — a directly-installable APK for a leader who has no Play
+#     account, or a phone that cannot reach it. This is the realistic path in a
+#     Nigerian parish, and calling it a fallback would be wrong: for most of the
+#     pilot it is the primary route.
+#
+# Signing secrets (Settings → Secrets and variables → Actions):
+#
+#   ANDROID_KEYSTORE_BASE64   base64 of release.keystore
+#   ANDROID_KEYSTORE_PASSWORD store password
+#   ANDROID_KEY_ALIAS         key alias
+#   ANDROID_KEY_PASSWORD      key password
+#   GOYE_SENTRY_DSN           the client DSN (Phase 5.3)
+#
+# Without the keystore the build still runs and produces a DEBUG-signed artifact,
+# and `tools/verify_android_release.py` then fails the job. That is deliberate:
+# a pilot build with the debug key must not be handed out, and the failure says
+# which secret is missing.
+#
+# The release `keystore` is the single most valuable file in this project: losing
+# it means the app can never be updated on Play again under the same listing.
+# Back it up outside the repository, and record where in docs/PILOT_PLAN.md.
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Version name to stamp (e.g. 0.5.0). Defaults to pubspec.yaml.'
+        required: false
+        default: ''
+  push:
+    tags:
+      # A tag is the natural trigger: the artifacts should match the tag that
+      # PROGRESS.md records, and `v0.4` is the Phase 5 package.
+      - 'v*'
+
+concurrency:
+  group: android-release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  release:
+    name: Build AAB + signed pilot APK
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    defaults:
+      run:
+        working-directory: apps/mobile_desktop
+    env:
+      GOYE_SENTRY_DSN: ${{ secrets.GOYE_SENTRY_DSN }}
+      # Declared once, used by every step. `inputs.version` is empty on a tag
+      # push, so the fallback is the version in pubspec.yaml — one number, in one
+      # place, rather than three steps each deciding for themselves (Phase 6.3
+      # found three different versions being stamped by the same job).
+      GOYE_VERSION_NAME: ${{ inputs.version || '' }}
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: Accept Android SDK licences
+        run: yes | flutter doctor --android-licenses || true
+
+      # The DSN is checked before the twenty-minute build, not after it.
+      - name: Require a Sentry DSN
+        run: |
+          if [ -z "${GOYE_SENTRY_DSN:-}" ]; then
+            echo "::error title=No Sentry DSN::repository secret GOYE_SENTRY_DSN is unset. A pilot build without crash reporting cannot measure the 99.5% crash-free target (Phase 5.3). Set the secret, or run this workflow with the intent to ship a build that reports nothing."
+            exit 1
+          fi
+          # The shape, not just presence: the SDK accepts a malformed DSN and sends
+          # nothing (see D-43), so "it looks set" is not enough.
+          if ! printf '%s' "$GOYE_SENTRY_DSN" | grep -qE '^https://[^@]+@[^/]+/[0-9]+$'; then
+            echo "::error title=Malformed Sentry DSN::GOYE_SENTRY_DSN is not https://<key>@<host>/<project>"
+            exit 1
+          fi
+
+      # Signing material from secrets. `key.properties` and the keystore are
+      # gitignored; they exist only inside this job.
+      - name: Materialise the release keystore
+        env:
+          KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          STORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          if [ -z "${KEYSTORE_B64:-}" ]; then
+            echo "::warning title=Debug-signed build::ANDROID_KEYSTORE_BASE64 is unset; the APK will be debug-signed and the verification step will fail it."
+            exit 0
+          fi
+          printf '%s' "$KEYSTORE_B64" | base64 -d > android/app/release.keystore
+          cat > android/key.properties <<EOF
+          storePassword=$STORE_PASSWORD
+          keyPassword=$KEY_PASSWORD
+          keyAlias=$KEY_ALIAS
+          storeFile=release.keystore
+          EOF
+          # Fail here rather than in Gradle's 300-line output.
+          if ! keytool -list -keystore android/app/release.keystore \
+                 -storepass "$STORE_PASSWORD" -alias "$KEY_ALIAS" >/dev/null 2>&1; then
+            echo "::error title=Keystore unreadable::the decoded keystore or its password/alias is wrong"
+            exit 1
+          fi
+
+      - name: Pub get
+        run: flutter pub get
+
+      - name: Resolve the version to stamp
+        id: ver
+        run: |
+          VERSION="${GOYE_VERSION_NAME}"
+          if [ -z "$VERSION" ]; then
+            # `version: 0.5.0+5` in pubspec.yaml -> 0.5.0
+            VERSION=$(sed -n 's/^version: *\([0-9][0-9.]*\).*/\1/p' pubspec.yaml | head -1)
+          fi
+          if [ -z "$VERSION" ]; then
+            echo "::error title=No version::neither an input nor pubspec.yaml supplied one"
+            exit 1
+          fi
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          echo "Stamping Go-Ye $VERSION"
+
+      - name: Build the App Bundle
+        run: |
+          flutter build appbundle --release \
+            --dart-define=GOYE_SENTRY_DSN="$GOYE_SENTRY_DSN" \
+            --dart-define=GOYE_VERSION="${{ steps.ver.outputs.version }}" \
+            --dart-define=GOYE_API_URL="${{ vars.GOYE_API_URL }}"
+
+      - name: Build the pilot APK
+        run: |
+          flutter build apk --release \
+            --dart-define=GOYE_SENTRY_DSN="$GOYE_SENTRY_DSN" \
+            --dart-define=GOYE_VERSION="${{ steps.ver.outputs.version }}" \
+            --dart-define=GOYE_API_URL="${{ vars.GOYE_API_URL }}"
+
+      # The build succeeding is not the build being right. This is the gate.
+      - name: Verify the artifacts are shippable
+        working-directory: .
+        env:
+          ANDROID_HOME: ${{ env.ANDROID_SDK_ROOT }}
+        run: |
+          APK=apps/mobile_desktop/build/app/outputs/flutter-apk/app-release.apk
+          AAB=apps/mobile_desktop/build/app/outputs/bundle/release/app-release.aab
+          # aapt2/apksigner ship with the SDK; put them on PATH for the verifier.
+          BT=$(ls -d "$ANDROID_SDK_ROOT"/build-tools/* | sort -V | tail -1)
+          export PATH="$BT:$PATH"
+          python tools/verify_android_release.py --aab "$AAB" --apk "$APK"
+
+      - name: Name the artifacts for a human
+        run: |
+          VERSION="${{ steps.ver.outputs.version }}"
+          mkdir -p build/pilot
+          cp build/app/outputs/flutter-apk/app-release.apk \
+             "build/pilot/GoYe-${VERSION}-pilot.apk"
+          cp build/app/outputs/bundle/release/app-release.aab \
+             "build/pilot/GoYe-${VERSION}.aab"
+          # The checksum goes in the release notes so a leader can confirm the
+          # file arrived intact over a flaky connection.
+          (cd build/pilot && sha256sum * > SHA256SUMS.txt)
+          ls -la build/pilot
+
+      - name: Upload the pilot package
+        uses: actions/upload-artifact@v4
+        with:
+          name: goye-android-pilot
+          path: apps/mobile_desktop/build/pilot/
+          if-no-files-found: error
+          retention-days: 90

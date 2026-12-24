@@ -1,0 +1,13 @@
+# Analyze config for the Go-Ye Flutter app.
+include: package:flutter_lints/flutter.yaml
+
+analyzer:
+  exclude:
+    - build/**
+    - android/**
+    - ios/**
+    - windows/**
+
+linter:
+  rules:
+    prefer_single_quotes: true

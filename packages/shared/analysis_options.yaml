@@ -1,0 +1,10 @@
+# Static analysis for the generated API client. CI runs `dart analyze` with
+# these rules, so a change in the generator that would not compile fails the
+# build instead of reaching the app.
+analyzer:
+  language:
+    strict-casts: true
+    strict-inference: true
+    strict-raw-types: true
+  errors:
+    todo: ignore

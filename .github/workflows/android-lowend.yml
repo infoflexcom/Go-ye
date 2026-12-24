@@ -1,0 +1,230 @@
+name: Android — low-end usability (2 GB)
+
+# Phase 5.4: the usability pass on the phone a soul-winner actually owns.
+#
+# The same sign-in gate as the standard emulator job, but on a 2 GB / 4-core
+# profile with the smallest plausible screen, an aggressive animation scale, and
+# Developer Options' "Don't keep activities" — the three things that make a
+# low-end Android feel slow and that a 12 GB emulator never reproduces.
+#
+# What it asserts beyond the standard gate:
+#   - the app reaches the dashboard at all inside 2 GB (an OOM shows up as a
+#     process death in logcat, which the script greps for);
+#   - no RenderFlex overflow is logged in any frame (a yellow-black bar in the
+#     field is a broken screen);
+#   - first-frame timing is recorded, so a regression can be compared release to
+#     release rather than argued about.
+#
+# It does not replace the device measurements in docs/PILOT_PLAN.md: an emulator
+# is a fast x86 host pretending to be slow, so it finds layout and memory bugs,
+# not true 2 GB CPU timing. The plan says which numbers come from where.
+#
+# NOTE: all adb/emulator commands must run INSIDE the android-emulator-runner
+# `script:` block — the emulator and adb are only on PATH there. A separate
+# step that calls adb afterwards hangs until the job timeout.
+
+on:
+  push:
+    branches: ['phase-5*', 'arena/**']
+    paths:
+      - 'apps/mobile_desktop/**'
+      - 'tools/android_emu_login.sh'
+      - 'tools/android_lowend_check.sh'
+      - '.github/workflows/android-lowend.yml'
+  workflow_dispatch:
+
+concurrency:
+  group: android-lowend-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  emulator:
+    name: Sign in on a 2 GB profile
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    defaults:
+      run:
+        working-directory: apps/mobile_desktop
+    # A real backend, so the gate is "the same test account logs in", not just
+    # "the splash renders". The emulator reaches this host at 10.0.2.2.
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: goye
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready --health-interval 10s
+          --health-timeout 5s --health-retries 5
+    env:
+      FLUTTER_VERSION: '3.47.8'
+      # API 30 (Android 11) rather than 34: that is the version on a phone bought
+      # in 2020 and still in use, which is the population this task is about.
+      API_LEVEL: '30'
+      # The API listens on PORT (default 3000). Every probe and the APK's
+      # GOYE_API_URL below agree on 3099, so the port is pinned here: the run
+      # that failed had a healthy API on :3000 while the job polled :3099.
+      GOYE_API_PORT: '3099'
+      DATABASE_URL: postgresql://goye_app:goye_app@localhost:5432/goye
+      DATABASE_ADMIN_URL: postgresql://postgres:postgres@localhost:5432/goye
+      JWT_SECRET: ci-jwt-secret-for-the-shell-gate
+      SEED_ADMIN_PASSWORD: GoYeAdminPass2026
+      WRITE_OPENAPI: 'false'
+      MIGRATE_ON_START: 'false'
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: stable
+          cache: true
+
+      # --- backend for the sign-in gate -------------------------------------
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Install, migrate and seed the API
+        working-directory: apps/api
+        run: |
+          npm ci
+          PGPASSWORD=postgres psql -h localhost -U postgres -d goye -v ON_ERROR_STOP=1 \
+            -c "CREATE ROLE goye_app LOGIN PASSWORD 'goye_app' NOSUPERUSER NOBYPASSRLS;" \
+            -c "GRANT ALL ON SCHEMA public TO goye_app;"
+          npm run db:migrate
+          npm run db:seed
+          npm run build
+
+      - name: Start the API
+        working-directory: apps/api
+        run: |
+          # `env PORT=... node` rather than a bare command: a workflow-level
+          # `PORT:` is parsed as a *mapping key* by some YAML readers (the
+          # string PORT is a YAML 1.1 boolean), which made GitHub reject the
+          # whole file with a startup failure and no job at all.
+          nohup env PORT="${GOYE_API_PORT:-3099}" node dist/main.js > /tmp/api.log 2>&1 &
+          # Up to 80 s: npm ci + migrate just ran on a cold runner, and the API
+          # fails closed when the database is not reachable yet.
+          for i in $(seq 1 40); do
+            if curl -fsS http://localhost:3099/health > /tmp/health.json 2>/dev/null &&
+               grep -q '"database":"up"' /tmp/health.json; then
+              break
+            fi
+            sleep 2
+          done
+          cat /tmp/health.json 2>/dev/null || true
+          if ! grep -q '"database":"up"' /tmp/health.json 2>/dev/null; then
+            echo "::error title=API did not start::$(tail -c 1500 /tmp/api.log | tr '\n' ' ')"
+            echo '--- full log tail ---'
+            tail -n 60 /tmp/api.log
+            exit 1
+          fi
+
+      # KVM speeds the emulator up; GitHub's ubuntu runners expose /dev/kvm.
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' \
+            | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Build debug APK
+        run: |
+          flutter pub get
+          # 10.0.2.2 is the emulator's alias for the runner's localhost.
+          # GOYE_GATE_* compiles the release-gate account into this build only:
+          # the app signs in once at start-up, so the gate proves the real
+          # session path (token -> /dashboards/me) without scripted taps.
+          if ! flutter build apk --debug \
+               --dart-define=GOYE_API_URL=http://10.0.2.2:3099 \
+               --dart-define=GOYE_GATE_EMAIL=admin@goye.test \
+               --dart-define=GOYE_GATE_PASSWORD=GoYeAdminPass2026 \
+               > /tmp/apk.log 2>&1; then
+            # Gradle's error is at the end and repeats itself; publish the last
+            # lines that say why, so the failure is diagnosable without the log.
+            grep -E "^(FAILURE|\* What went wrong|> |error:|Execution failed)" /tmp/apk.log \
+              | tail -n 12 | tr '\n' '~' | cut -c1-5500 > /tmp/apk-why.txt
+            tail -n 40 /tmp/apk.log
+            echo "::error title=APK build failed::$(cat /tmp/apk-why.txt)"
+            exit 1
+          fi
+          mkdir -p build/screenshots
+
+      - name: Boot emulator, install, launch, screenshot
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: ${{ env.API_LEVEL }}
+          target: google_apis
+          arch: x86_64
+          # The RAM and core count are the point of this job.
+          profile: pixel_2
+          ram-size: 2048
+          cores: 2
+          # The input is `sdcard-path-or-size`. `sdcard-size` is not an input of
+          # this action at all, and passing an unknown one fails the step before
+          # the emulator ever boots — the job then reports "the app was killed for
+          # OOM" when in fact no app was ever installed.
+          sdcard-path-or-size: 512M
+          disable-animations: true
+          emulator-boot-timeout: 900
+          working-directory: apps/mobile_desktop
+          script: |
+            flutter pub get >/dev/null
+            bash ../../tools/android_lowend_check.sh
+
+      # The trace file survives even when adb dies; publish it as an annotation
+      # so failures are readable without downloading artifacts.
+      - name: Report login trace
+        if: always()
+        run: |
+          T=build/screenshots/login-trace.txt
+          if [ -f "$T" ]; then
+            tail -n 60 "$T" | tr '\n' '~' | cut -c1-5500 > /tmp/trace.txt
+            echo "::warning title=Android login trace::$(cat /tmp/trace.txt)"
+          else
+            echo "::warning title=Android login trace::no trace written"
+          fi
+
+      - name: Report emulator trace
+        if: always()
+        run: |
+          # Keep the raw accessibility tree: it is the only record of what the
+          # app actually drew when a label was not found.
+          ls -la build/screenshots/ || true
+          for f in build/screenshots/*.xml; do
+            [ -f "$f" ] || continue
+            echo "--- $f"
+            head -c 1500 "$f" | tr '\n' '~'
+            echo
+          done
+          TRACE=build/screenshots/emulator-trace.txt
+          if [ -f "$TRACE" ]; then
+            echo "===== emulator trace ====="
+            cat "$TRACE"
+            # Head (device/install) and tail (focus/logcat) matter most;
+            # annotation bodies are capped at 64KB but stay readable when short.
+            body=$(tail -n 45 "$TRACE" | tr '\n' '~' | cut -c1-5500)
+            echo "::warning title=Emulator trace::$body"
+          else
+            echo "::warning title=Emulator trace::trace file was never created"
+          fi
+          ls -la build/screenshots/ || true
+
+      - name: Upload emulator screenshot
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: goye-android-login-gate
+          path: apps/mobile_desktop/build/screenshots/
+          if-no-files-found: warn
+          retention-days: 14
