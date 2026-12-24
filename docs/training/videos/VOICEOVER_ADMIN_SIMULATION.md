@@ -1,6 +1,9 @@
 # Voice-over write-up — Go-Ye administrator simulation video
 
-**Companion to** [`goye-admin-simulation.mp4`](goye-admin-simulation.mp4) (2:53, 1920×1080).
+**Companion to** [`goye-admin-simulation-narrated.mp4`](goye-admin-simulation-narrated.mp4)
+(3:07, 1920×1080, with this narration spoken by one voice) and the silent
+[`goye-admin-simulation.mp4`](goye-admin-simulation.mp4) (2:53). Scene timings below
+are the narrated cut.
 **Audience:** a church administrative board being asked to release funding.
 **Pace:** ~140 words a minute — read it aloud once before presenting; the timings
 below match the video's scene cuts.
@@ -15,7 +18,7 @@ Phone / WhatsApp 07060885869.
 
 ---
 
-## Scene 1 — Title (0:00–0:11)
+## Scene 1 — Title (0:00–0:16)
 
 **On screen:** Infoflex logo · "Go-Ye" · "Church membership & follow-up — for
 administrators" · "A SIMULATION · ILLUSTRATIVE SCREENS, NOT LIVE FOOTAGE" ·
@@ -27,7 +30,7 @@ caption "Built by Infoflex".
 > built from the real screens. I'm Infoflex, and I'll walk you through it in under
 > three minutes.
 
-## Scene 2 — The problem (0:11–0:26)
+## Scene 2 — The problem (0:16–0:33)
 
 **On screen:** "Paper registers lose people" · quote card "Who did we follow up last
 month?" — "Nobody knows."
@@ -38,7 +41,7 @@ month?" — "Nobody knows."
 > month, the honest answer is: nobody knows. That is the problem this solves — and
 > it is the reason people fall through the cracks.
 
-## Scene 3 — Dashboard (0:26–0:45)
+## Scene 3 — Dashboard (0:33–0:53)
 
 **On screen:** Dashboard — Total converts 128, Total members 96, Follow-up
 completion 62%, "The 60% follow-up target was met", Neglected converts 3.
@@ -49,7 +52,7 @@ completion 62%, "The 60% follow-up target was met", Neglected converts 3.
 > target, and the number that matters most: three neglected converts. Not buried in
 > a spreadsheet — on the first screen, where somebody has to look at it.
 
-## Scene 4 — The 60-second form (0:45–1:06)
+## Scene 4 — The 60-second form (0:53–1:17)
 
 **On screen:** Converts — Full name, Phone number, Unit · consent checkbox with
 "Consent is required before we store anyone's details" · "Save decision".
@@ -61,7 +64,7 @@ completion 62%, "The 60% follow-up target was met", Neglected converts 3.
 > protection rules, and the app makes it impossible to forget. Save, and the record
 > is on the phone — even with no network.
 
-## Scene 5 — Today (1:06–1:25)
+## Scene 5 — Today (1:17–1:37)
 
 **On screen:** Today — rows with "Due today" and "Overdue" tags · "Day 3 — pray for
 them", "Day 7 — visit".
@@ -72,7 +75,7 @@ them", "Day 7 — visit".
 > Overdue work is tagged red and sits at the top. Nothing has to be remembered,
 > because the list remembers it.
 
-## Scene 6 — Members (1:25–1:43)
+## Scene 6 — Members (1:37–1:57)
 
 **On screen:** Members — search by name, phone or department · "Promote to member"
 · toast "Promoted to the member register."
@@ -83,7 +86,7 @@ them", "Day 7 — visit".
 > accident. Departments work the same way: Ushering, Choir, Media. The register
 > stays clean as the church grows.
 
-## Scene 7 — KPI report (1:43–2:02)
+## Scene 7 — KPI report (1:57–2:17)
 
 **On screen:** KPI report — Period Q4 2026, converts, members, follow-up 62% ·
 "Export report" · "PDF — to print or read in a meeting" · "Export ready."
@@ -94,7 +97,7 @@ them", "Day 7 — visit".
 > print or read in a meeting. No assembling figures by hand the night before, and
 > no two versions of the same number circulating.
 
-## Scene 8 — Offline (2:02–2:18)
+## Scene 8 — Offline (2:17–2:34)
 
 **On screen:** Converts — badge "Offline · 2 to sync" · "You are offline — changes
 are saved on this device" · "Sync all".
@@ -105,7 +108,7 @@ are saved on this device" · "Sync all".
 > returns, one button syncs them all. No data entry done twice, no record
 > vanishing because the connection dropped.
 
-## Scene 9 — Feedback (2:18–2:33)
+## Scene 9 — Feedback (2:34–2:50)
 
 **On screen:** Feedback — Problem / Request / Question · "Describe it in your own
 words" · "Send feedback" · "Thank you — it has been sent to the office."
@@ -116,7 +119,7 @@ words" · "Send feedback" · "Thank you — it has been sent to the office."
 > administrator's inbox. The reply starts with: thank you, it has been sent to the
 > office.
 
-## Scene 10 — Developer card (2:33–2:53)
+## Scene 10 — Developer card (2:50–3:07)
 
 **On screen:** Infoflex logo · Developer: Infoflex · infoflexnigeria@gmail.com ·
 Phone / WhatsApp 07060885869 · caption "Questions? Call or WhatsApp 07060885869".
@@ -129,5 +132,5 @@ Phone / WhatsApp 07060885869 · caption "Questions? Call or WhatsApp 07060885869
 
 ---
 
-**Total voice-over: ~410 words ≈ 2:55 at reading pace.** If you read slower,
-scene 1 and scene 2 are the safest to trim — the video fades cleanly between them.
+**Total voice-over: ~410 words.** Each clip starts 0.4 s after its scene cut, so the
+pictures never move while a sentence is still landing. The clip files are in [`vo/`](vo/).
