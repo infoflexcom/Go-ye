@@ -3296,6 +3296,22 @@ class Strings {
           GoYeLanguage.fr: 'Ajouter une unité',
           GoYeLanguage.pcm: 'Add unit',
         },
+        'editUnit': <GoYeLanguage, String>{
+          GoYeLanguage.en: 'Edit unit',
+          GoYeLanguage.yo: 'Ṣàtúnṣe ẹ̀ka',
+          GoYeLanguage.ha: 'Gyara rukuni',
+          GoYeLanguage.ig: 'Dezie ngalaba',
+          GoYeLanguage.fr: 'Modifier l’unité',
+          GoYeLanguage.pcm: 'Edit unit',
+        },
+        'unitCode': <GoYeLanguage, String>{
+          GoYeLanguage.en: 'Code (optional)',
+          GoYeLanguage.yo: 'Kóòdù (kò pọn dandan)',
+          GoYeLanguage.ha: 'Lambar (na zaɓi)',
+          GoYeLanguage.ig: 'Koodu (ọ bụghị mmanye)',
+          GoYeLanguage.fr: 'Code (facultatif)',
+          GoYeLanguage.pcm: 'Code (no be must)',
+        },
         'unitName': <GoYeLanguage, String>{
           GoYeLanguage.en: 'Name',
           GoYeLanguage.yo: 'Orúkọ',

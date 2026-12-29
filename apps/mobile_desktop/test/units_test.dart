@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:goye/data/session.dart';
+import 'package:goye/features/dashboard/drilldown_screen.dart';
+import 'package:goye/features/units/unit_edit_sheet.dart';
 import 'package:goye/features/units/unit_form_sheet.dart';
 import 'package:goye/features/units/units_screen.dart';
 import 'package:goye_api/goye_api.dart';
@@ -155,5 +157,118 @@ void main() {
     expect(SessionState.childLevelOf['country'], 'region');
     expect(SessionState.childLevelOf['area'], 'parish');
     expect(SessionState.childLevelOf['parish'], isNull);
+  });
+
+  testWidgets('tapping a unit opens its dashboard drill-down', (tester) async {
+    await pumpUnits(
+      tester,
+      units: <Map<String, Object?>>[
+        unitJson(id: 'ng', name: 'Nigeria', level: 'country', path: 'ng'),
+      ],
+      extra: <String, Object? Function(ApiRequest)>{
+        'GET /org-units/ng/stats': (ApiRequest _) => <String, Object?>{
+          'unitId': 'ng',
+          'level': 'country',
+          'name': 'Nigeria',
+          'path': 'ng',
+          'directConverts': 4,
+          'totalConverts': 252,
+          'directMembers': 4,
+          'totalMembers': 252,
+        },
+      },
+    );
+
+    await tester.tap(find.text('Nigeria'));
+    // Navigation is async (stats first); step the clock instead of settling,
+    // because the drill-down's own loaders keep a spinner alive until their
+    // (unregistered, 404ing) dashboard calls land as errors.
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
+    await tester.pump(const Duration(milliseconds: 100));
+
+    expect(find.byType(DrilldownScreen), findsOneWidget);
+    expect(
+      tester
+          .widget<DrilldownScreen>(find.byType(DrilldownScreen))
+          .unit
+          .totalConverts,
+      252,
+    );
+  });
+
+  testWidgets('Admin can edit a unit and the save patches its details', (
+    tester,
+  ) async {
+    final FakeTransport transport = await pumpUnits(
+      tester,
+      units: <Map<String, Object?>>[
+        unitJson(id: 'ng', name: 'Nigeria', level: 'country', path: 'ng'),
+      ],
+      extra: <String, Object? Function(ApiRequest)>{
+        'PATCH /org-units/ng': (ApiRequest _) =>
+            unitJson(id: 'ng', name: 'Nigeria Updated', level: 'country', path: 'ng'),
+      },
+    );
+
+    await tester.tap(find.byIcon(Icons.edit_outlined));
+    await tester.pumpAndSettle();
+    expect(find.byKey(UnitEditSheet.saveKey), findsOneWidget);
+    // Prefilled from the unit as it stands.
+    expect(
+      tester.widget<TextField>(find.byKey(UnitEditSheet.nameFieldKey)).controller!.text,
+      'Nigeria',
+    );
+
+    await tester.enterText(
+      find.byKey(UnitEditSheet.nameFieldKey),
+      'Nigeria Updated',
+    );
+    await tester.enterText(find.byKey(UnitEditSheet.codeFieldKey), 'NG-01');
+    await tester.tap(find.byKey(UnitEditSheet.saveKey));
+    await tester.pumpAndSettle();
+
+    final ApiRequest patch = transport.requestsTo('PATCH', '/org-units/ng').single;
+    final Map<String, dynamic> body = patch.body! as Map<String, dynamic>;
+    expect(body['name'], 'Nigeria Updated');
+    expect(body['code'], 'NG-01');
+    // The sheet pops on success.
+    expect(find.byKey(UnitEditSheet.saveKey), findsNothing);
+  });
+
+  testWidgets('a parish leader can edit their own parish, a worker cannot', (
+    tester,
+  ) async {
+    Future<void> pumpParish(String? leaderUserId) async {
+      final FakeTransport transport = FakeTransport(
+        <String, Object? Function(ApiRequest)>{
+          'GET /org-units': (ApiRequest _) => <Object?>[
+            unitJson(
+              id: 'p1',
+              name: 'Grace Parish',
+              level: 'parish',
+              path: 'ng.lag.p1',
+              leaderUserId: leaderUserId,
+            ),
+          ],
+          'GET /users': (ApiRequest _) => <Object?>[],
+        },
+      );
+      await tester.pumpWidget(
+        fakeApp(
+          transport: transport,
+          // testSession's default id is 'user-1'.
+          session: testSession(role: 'PARISH_PASTOR_ADMIN'),
+          child: const MaterialApp(home: UnitsScreen()),
+        ),
+      );
+      await tester.pumpAndSettle();
+    }
+
+    await pumpParish('user-1');
+    expect(find.byIcon(Icons.edit_outlined), findsOneWidget);
+
+    await pumpParish('someone-else');
+    expect(find.byIcon(Icons.edit_outlined), findsNothing);
   });
 }
