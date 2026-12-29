@@ -149,6 +149,54 @@ def check_runner_version() -> None:
         problems.append("Runner.rc no longer uses VERSION_AS_STRING")
 
 
+def check_distributed_build_is_clean() -> None:
+    """Packaged artefacts must come from a build with no gate account in it.
+
+    The Windows job proves sign-in with a gate binary (GOYE_GATE_* compiled
+    in; the app then auto-signs-in at startup — lib/main.dart). Packaging
+    that binary shipped a test account inside the installer and left the
+    app on its splash screen on any machine with no server at the baked-in
+    loopback address. So: the clean rebuild step must exist, must come
+    before packaging, and no gate define may appear from it onwards. The
+    iOS signed build and the Android release builds have no gate step to
+    fall back on, so they must not carry the defines at all.
+    """
+    workflow = WORKFLOW.read_text(encoding="utf-8")
+    clean = workflow.find("Build the clean release binary for distribution")
+    package = workflow.find("Package portable app")
+    if clean == -1:
+        problems.append(
+            "windows.yml never rebuilds clean for distribution; the gate "
+            "binary is what would be packaged (D-75)"
+        )
+    elif package == -1 or clean > package:
+        problems.append(
+            "the clean distribution build comes after packaging in "
+            "windows.yml; the portable zip / installer would still hold "
+            "the gate binary"
+        )
+    else:
+        segment = workflow[clean:]
+        for define in ("GOYE_GATE_EMAIL=", "GOYE_GATE_PASSWORD="):
+            if define in segment:
+                problems.append(
+                    f"windows.yml passes {define} after the clean-build "
+                    "step; a gate define must not reach a packaged build"
+                )
+        if "--dart-define=GOYE_VERSION" not in workflow[clean:package]:
+            problems.append(
+                "the clean distribution build does not stamp GOYE_VERSION; "
+                "the updater would compare against a compiled-in default"
+            )
+    for name in ("ios.yml", "android-release.yml"):
+        path = ROOT / ".github" / "workflows" / name
+        if path.exists() and "--dart-define=GOYE_GATE" in path.read_text(encoding="utf-8"):
+            problems.append(
+                f"{name} compiles the gate account into a distributed "
+                "build; distributed builds are clean (D-75)"
+            )
+
+
 def main() -> int:
     if not ISS.exists():
         print(f"{ISS} not found", file=sys.stderr)
@@ -160,6 +208,7 @@ def main() -> int:
     check_exe_name(text)
     check_runner_version()
     check_vc_runtime(text)
+    check_distributed_build_is_clean()
     if problems:
         print(f"{len(problems)} installer problem(s):")
         for p in problems:

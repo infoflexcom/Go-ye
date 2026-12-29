@@ -315,6 +315,66 @@ jobs:
           if-no-files-found: warn
           retention-days: 14
 
+      # DISTRIBUTION build. Everything above this step proved the code with a
+      # GATE binary: GOYE_GATE_* compiled in, pointed at a local test API, so
+      # the app auto-signs-in on startup (see lib/main.dart). That binary must
+      # never be packaged: on a real PC there is no server at its baked-in
+      # address, so a user who installs it sits on the splash screen while
+      # the automatic sign-in times out — and the installer would be shipping
+      # a test account's credentials inside the exe. Android's release
+      # workflow already builds clean (android-release.yml); Windows now
+      # does the same, in this job, by rebuilding without the gate defines
+      # and packaging only what this step and the installer step below
+      # produce. tools/check_installer.py asserts this ordering and that no
+      # gate define reaches the distribution build (D-75).
+      - name: Build the clean release binary for distribution
+        shell: pwsh
+        env:
+          GOYE_API_URL: ${{ vars.GOYE_API_URL }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $line = Select-String -Path pubspec.yaml -Pattern '^version:\s*([0-9.]+)(?:\+([0-9]+))?' |
+                  Select-Object -First 1
+          $ver = $line.Matches.Groups[1].Value
+          $buildNo = if ($line.Matches.Groups[2].Success) { $line.Matches.Groups[2].Value } else { '0' }
+          $flutterArgs = @(
+            'build', 'windows', '--release',
+            "--build-name=$ver",
+            "--build-number=$buildNo",
+            "--dart-define=GOYE_VERSION=$ver",
+            "--dart-define=GOYE_BUILD=$buildNo"
+          )
+          if ($env:GOYE_API_URL) {
+            $flutterArgs += "--dart-define=GOYE_API_URL=$env:GOYE_API_URL"
+          }
+          Write-Host "building clean distribution binary (no gate account compiled in)"
+          & flutter @flutterArgs 2>&1 | Tee-Object -FilePath build-windows-clean.log
+          if ($LASTEXITCODE -ne 0) {
+            $tail = (Get-Content build-windows-clean.log -Tail 12) -join ' ~ '
+            $tail = $tail -replace '%', '%25' -replace "`r", '' -replace "`n", ' ~ '
+            Write-Host "::error title=clean windows build::$tail"
+            exit $LASTEXITCODE
+          }
+
+      - name: Verify the clean distribution binary
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $exe = "build/windows/x64/runner/Release/goye.exe"
+          if (-not (Test-Path $exe)) { throw "missing $exe" }
+          foreach ($needed in 'flutter_windows.dll','data') {
+            if (-not (Test-Path "build/windows/x64/runner/Release/$needed")) { throw "missing $needed" }
+          }
+          $pubspecLine = Select-String -Path pubspec.yaml -Pattern '^version:\s*([0-9]+\.[0-9]+\.[0-9]+)' |
+                         Select-Object -First 1
+          $expected = $pubspecLine.Matches.Groups[1].Value
+          $actual = (Get-Item $exe).VersionInfo.FileVersion
+          Write-Host "clean exe FileVersion: $actual (pubspec: $expected)"
+          if ($actual -notlike "$expected*") {
+            Write-Host "::error title=wrong exe version::clean goye.exe reports $actual, pubspec.yaml says $expected"
+            exit 1
+          }
+
       - name: Package portable app
         shell: pwsh
         run: |

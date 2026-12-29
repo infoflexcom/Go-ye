@@ -208,6 +208,19 @@ Future<void> _gateSignIn(
     signed = SessionState.signedOut(error: e.toString());
   }
   if (failure == 'none' && signed.error != null) failure = signed.error!;
+  if (signed.status == AuthStatus.restoring) {
+    // The outer timeout above fired while the inner sign-in is still in
+    // flight (or never lands): the session has not left `restoring`, which
+    // is the state that pins the router to the splash screen. Release it to
+    // the sign-in screen explicitly — a gate build on a machine with no
+    // server at its baked-in address must degrade to the login form, not
+    // sit on the spinner. See AuthController.failRestore.
+    container.read(sessionProvider.notifier).failRestore(
+          'Cannot reach the server. Check your connection and try again.',
+        );
+    signed = container.read(sessionProvider);
+    if (failure == 'none') failure = signed.error ?? 'sign-in did not complete';
+  }
   final String line =
       'GOYE_GATE login ok=$ok status=${signed.status.name} '
       'unit=${signed.user?.orgUnitId ?? 'none'} error=$failure';

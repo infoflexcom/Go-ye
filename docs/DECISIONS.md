@@ -1482,3 +1482,41 @@ mis-typed decode yields the same blank page.
 
 **What this does not decide:** fonts. Standard Helvetica only, so non-Latin names
 drop glyphs (A-33).
+
+
+## D-75 — Distributed builds are clean builds; the gate binary is CI-only
+
+**Found on a real PC, 2026-12-29.** The Windows installer and portable zip
+published from `windows.yml` were the CI sign-in-gate binary: built with
+`GOYE_GATE_EMAIL`/`GOYE_GATE_PASSWORD` compiled in and `GOYE_API_URL` pinned
+to loopback. `main.dart` treats a gate build specially — it skips restoring
+the saved session and auto-signs-in at startup, unawaited, keeping the session
+in `restoring` (the state that pins the router to the splash screen) until
+that sign-in settles. On the CI runner a test API answers on that address, so
+the gate passed. On a parish laptop, with nothing listening, the installer
+sat on the splash spinner instead of reaching the Sign in screen — and had
+it proceeded, it would have been carrying a test account's password inside a
+published `.exe`.
+
+**Chosen: the gate proves the code; a second, clean build is what ships.**
+`windows.yml` still builds and gates the gate binary first (the sign-in
+proof is worth keeping exactly as it was), then rebuilds with no gate
+defines — version-stamped, `GOYE_API_URL` taken from the repository variable
+when set, the app default otherwise — verifies that binary's version
+resource, and only then packages the portable zip, the Inno installer and
+the standalone exe. `ios.yml`'s signed-build job had the same defect
+(TestFlight builds carried the gate defines); the defines are removed there
+too. Android's release workflow already built clean and is unchanged.
+
+**The guard is referential, not procedural.** `tools/check_installer.py`
+now asserts the clean-build step exists before packaging, that no gate
+define appears from that step onwards, that the clean build stamps the
+version, and that neither `ios.yml` nor `android-release.yml` passes a gate
+define. A comment asking future editors to remember would not have caught
+this; a failing check does.
+
+**Startup hardening that came with it.** `AuthController.failRestore` lets a
+failed gate sign-in release a still-`restoring` session to the Sign in
+screen instead of leaving the splash up while the timed-out inner future is
+still in flight. `restore()` itself only reads the local store and always
+resolves; the gate path was the one route that could strand the splash.

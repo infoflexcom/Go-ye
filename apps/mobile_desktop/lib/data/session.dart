@@ -387,7 +387,24 @@ class AuthController extends Notifier<SessionState> {
       orgUnitPath: me?.orgUnitPath,
     );
   }
+
+  /// Releases a startup that is still marked [AuthStatus.restoring] to the
+  /// sign-in screen.
+  ///
+  /// `restore()` itself always resolves (it only reads the local store), so
+  /// the one caller that can strand the app on the splash is the release-gate
+  /// auto-sign-in in `main.dart`: it runs without awaiting restore, and its
+  /// outer timeout can fire while the inner sign-in is still in flight. A
+  /// gate build on a machine with no server at its baked-in address then
+  /// sat on the splash spinner instead of reaching the login screen. Giving
+  /// up explicitly — to the same screen a failed sign-in lands on — is what
+  /// keeps that class of hang impossible. A no-op once any real session
+  /// state has been reached.
+  void failRestore(String error) {
+    if (state.status != AuthStatus.restoring) return;
+    state = SessionState.signedOut(error: error);
+  }
 }
 
-final NotifierProvider<AuthController, SessionState> sessionProvider =
+  final NotifierProvider<AuthController, SessionState> sessionProvider =
     NotifierProvider<AuthController, SessionState>(AuthController.new);

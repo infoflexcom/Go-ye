@@ -3,8 +3,8 @@ name: iOS — build, sign and upload
 # Ready to run the moment the owner supplies credentials.
 #
 # This replaces a stub whose only job was to explain itself. The job below is the
-# real pipeline: it compiles, signs, exports a `.ipa`, runs the same sign-in gate the
-# Android and Windows builds run, and can upload to TestFlight.
+# real pipeline: it compiles, signs, exports a `.ipa`, verifies the artefact,
+# and can upload to TestFlight.
 #
 # **It is gated on a secret, not on a human.** `sign-and-upload` runs only when
 # `IOS_TEAM_ID` exists. Until then this workflow reports a short "waiting on owner"
@@ -17,8 +17,11 @@ name: iOS — build, sign and upload
 #
 # What is still NOT proven even when this is green: that the app runs on a device,
 # and that it signs in against a real backend. `ios.yml` has never carried the
-# GOYE_GATE defines the other two clients use — this version passes them, which is
-# what makes the build comparable. A TestFlight install is the human confirmation.
+# The signed .ipa is a CLEAN build: no gate-account defines. A gate binary
+# auto-signs-in with a test account at startup (lib/main.dart), which is what
+# CI smoke builds need and what a distributed build must never carry — the
+# Windows installer once shipped exactly that and sat on its splash screen on
+# a real PC (D-75). A TestFlight install is the human confirmation.
 
 on:
   push:
@@ -117,11 +120,6 @@ jobs:
     defaults:
       run:
         working-directory: apps/mobile_desktop
-    env:
-      # The same gate account Android and Windows use. Without these the build
-      # compiles but never signs in, which is the gap this workflow used to have.
-      GOYE_GATE_EMAIL: ${{ secrets.GOYE_GATE_EMAIL }}
-      GOYE_GATE_PASSWORD: ${{ secrets.GOYE_GATE_PASSWORD }}
     steps:
       - uses: actions/checkout@v4
 
@@ -194,9 +192,7 @@ jobs:
         run: |
           set -euo pipefail
           flutter build ipa --release \
-            --export-options-plist="$RUNNER_TEMP/ExportOptions.plist" \
-            --dart-define=GOYE_GATE_EMAIL="$GOYE_GATE_EMAIL" \
-            --dart-define=GOYE_GATE_PASSWORD="$GOYE_GATE_PASSWORD"
+            --export-options-plist="$RUNNER_TEMP/ExportOptions.plist"
 
       - name: Verify the artefact before uploading it
         # A signed build that produced no .ipa, or one under a megabyte, is not a

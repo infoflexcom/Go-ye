@@ -82,6 +82,7 @@ folder**, which opens Explorer with the file selected.
 | "Windows protected your PC" | unsigned build | **More info → Run anyway** (above) |
 | The app opens to the login screen and says *Cannot reach the server* | the API is unreachable from this machine | check the machine can open `https://<api-host>/health` in a browser; a firewall on the office network is the usual culprit |
 | The window opens blank for a second, then paints | normal first-frame start-up while the saved session is restored | none needed |
+| The splash screen (logo + spinner) stays and does not move on | on an installer built before D-75, a test sign-in baked into that build was timing out against an address where no server runs | wait up to 90 seconds for the Sign in screen; a current installer goes straight there. `%LOCALAPPDATA%\GoYe\gate-status.txt`, if present, records what that old attempt did |
 | "Another version of this product is already installed" | an older installer left registry entries | uninstall **Go-Ye** from *Settings → Apps*, then reinstall |
 | Exports fail with *could not save the file* | Downloads is redirected to a read-only network share by group policy | sign in with an account that can write to its Downloads folder; the app falls back to `%LOCALAPPDATA%\GoYe\exports` when the folder is simply missing |
 | Nothing in Start menu after install | per-user install, but you are looking at the all-users list | search "Go-Ye" in the Start menu search box |
@@ -130,6 +131,9 @@ install directory.
 
 ## What the build does not do yet
 
+- **No test account is built in.** Distributed installers are clean builds
+  (D-75): the CI sign-in-gate account exists only in the throwaway binary CI
+  runs to prove sign-in, never in a packaged installer.
 - **No code signature**, so SmartScreen warns once per installer. (Phase 6.6: a
   certificate is something only the owner can buy; `docs/CREDENTIALS_NEEDED.md` §8.)
 - **No printing** from the app; export to CSV and print from Excel. (Phase 7.)
