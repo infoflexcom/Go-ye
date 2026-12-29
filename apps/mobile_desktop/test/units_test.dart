@@ -236,39 +236,49 @@ void main() {
     expect(find.byKey(UnitEditSheet.saveKey), findsNothing);
   });
 
-  testWidgets('a parish leader can edit their own parish, a worker cannot', (
+  // One pump per test: a second pumpWidget with a fresh ProviderScope does
+  // not replace the first scope's container, so two scenarios in one test
+  // would silently run the first one's session twice.
+  Future<void> pumpParish(
+    WidgetTester tester,
+    String? leaderUserId,
+  ) async {
+    final FakeTransport transport = FakeTransport(
+      <String, Object? Function(ApiRequest)>{
+        'GET /org-units': (ApiRequest _) => <Object?>[
+          unitJson(
+            id: 'p1',
+            name: 'Grace Parish',
+            level: 'parish',
+            path: 'ng.lag.p1',
+            leaderUserId: leaderUserId,
+          ),
+        ],
+        'GET /users': (ApiRequest _) => <Object?>[],
+      },
+    );
+    await tester.pumpWidget(
+      fakeApp(
+        transport: transport,
+        // testSession's default id is 'user-1'.
+        session: testSession(role: 'PARISH_PASTOR_ADMIN'),
+        child: const MaterialApp(home: UnitsScreen()),
+      ),
+    );
+    await tester.pumpAndSettle();
+  }
+
+  testWidgets('a parish leader is offered edit on the parish they lead', (
     tester,
   ) async {
-    Future<void> pumpParish(String? leaderUserId) async {
-      final FakeTransport transport = FakeTransport(
-        <String, Object? Function(ApiRequest)>{
-          'GET /org-units': (ApiRequest _) => <Object?>[
-            unitJson(
-              id: 'p1',
-              name: 'Grace Parish',
-              level: 'parish',
-              path: 'ng.lag.p1',
-              leaderUserId: leaderUserId,
-            ),
-          ],
-          'GET /users': (ApiRequest _) => <Object?>[],
-        },
-      );
-      await tester.pumpWidget(
-        fakeApp(
-          transport: transport,
-          // testSession's default id is 'user-1'.
-          session: testSession(role: 'PARISH_PASTOR_ADMIN'),
-          child: const MaterialApp(home: UnitsScreen()),
-        ),
-      );
-      await tester.pumpAndSettle();
-    }
-
-    await pumpParish('user-1');
+    await pumpParish(tester, 'user-1');
     expect(find.byIcon(Icons.edit_outlined), findsOneWidget);
+  });
 
-    await pumpParish('someone-else');
+  testWidgets('a parish worker is not offered edit on the parish', (
+    tester,
+  ) async {
+    await pumpParish(tester, 'someone-else');
     expect(find.byIcon(Icons.edit_outlined), findsNothing);
   });
 }
