@@ -4,6 +4,7 @@ import 'package:goye_api/goye_api.dart';
 
 import '../../common/error_text.dart';
 import '../../common/language.dart';
+import '../../data/session.dart';
 import '../../theme/app_theme.dart';
 import 'units_screen.dart';
 
