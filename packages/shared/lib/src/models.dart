@@ -3,6 +3,40 @@
 // Regenerate: python3 tools/gen_dart_client.py
 // ignore_for_file: type=lint, unused_field, unnecessary_cast
 
+/// `AssignFollowupDto` from the OpenAPI schema.
+class AssignFollowupDto {
+  final String userId;
+
+  const AssignFollowupDto({
+    required this.userId,
+  });
+
+  factory AssignFollowupDto.fromJson(Map<String, dynamic> json) {
+    return AssignFollowupDto(
+      userId: (json['userId'] ?? json['user_id']) as String,
+    );
+  }
+
+  Map<String, dynamic> toJson() {
+    final map = <String, dynamic>{};
+    map['userId'] = userId;
+    return map;
+  }
+
+  AssignFollowupDto copyWith({
+    String? userId,
+  }) {
+    return AssignFollowupDto(
+      userId: userId ?? this.userId,
+    );
+  }
+
+  static List<AssignFollowupDto> listFromJson(dynamic json) =>
+      (json as List<dynamic>? ?? const <dynamic>[])
+          .map((e) => AssignFollowupDto.fromJson(e as Map<String, dynamic>))
+          .toList();
+}
+
 /// `AuthResultModel` from the OpenAPI schema.
 class AuthResultModel {
   final String accessToken;
@@ -790,6 +824,7 @@ class ConvertModel {
   final String? ownerUnitName;
   final String? registeredByUserId;
   final String? registeredByName;
+  final String? assignedFollowupUserName;
 
   const ConvertModel({
     required this.id,
@@ -813,6 +848,7 @@ class ConvertModel {
     this.ownerUnitName,
     this.registeredByUserId,
     this.registeredByName,
+    this.assignedFollowupUserName,
   });
 
   factory ConvertModel.fromJson(Map<String, dynamic> json) {
@@ -838,6 +874,7 @@ class ConvertModel {
       ownerUnitName: (json['owner_unit_name'] ?? json['ownerUnitName']) as String?,
       registeredByUserId: (json['registered_by_user_id'] ?? json['registeredByUserId']) as String?,
       registeredByName: (json['registered_by_name'] ?? json['registeredByName']) as String?,
+      assignedFollowupUserName: (json['assigned_followup_user_name'] ?? json['assignedFollowupUserName']) as String?,
     );
   }
 
@@ -864,6 +901,7 @@ class ConvertModel {
     if (ownerUnitName != null) map['owner_unit_name'] = ownerUnitName;
     if (registeredByUserId != null) map['registered_by_user_id'] = registeredByUserId;
     if (registeredByName != null) map['registered_by_name'] = registeredByName;
+    if (assignedFollowupUserName != null) map['assigned_followup_user_name'] = assignedFollowupUserName;
     return map;
   }
 
@@ -889,6 +927,7 @@ class ConvertModel {
     String? ownerUnitName,
     String? registeredByUserId,
     String? registeredByName,
+    String? assignedFollowupUserName,
   }) {
     return ConvertModel(
       id: id ?? this.id,
@@ -912,6 +951,7 @@ class ConvertModel {
       ownerUnitName: ownerUnitName ?? this.ownerUnitName,
       registeredByUserId: registeredByUserId ?? this.registeredByUserId,
       registeredByName: registeredByName ?? this.registeredByName,
+      assignedFollowupUserName: assignedFollowupUserName ?? this.assignedFollowupUserName,
     );
   }
 
@@ -2469,6 +2509,58 @@ class FeedbackModel {
   static List<FeedbackModel> listFromJson(dynamic json) =>
       (json as List<dynamic>? ?? const <dynamic>[])
           .map((e) => FeedbackModel.fromJson(e as Map<String, dynamic>))
+          .toList();
+}
+
+/// `FollowupAssigneeModel` from the OpenAPI schema.
+class FollowupAssigneeModel {
+  final String id;
+  final String name;
+  final String role;
+  final String unitName;
+
+  const FollowupAssigneeModel({
+    required this.id,
+    required this.name,
+    required this.role,
+    required this.unitName,
+  });
+
+  factory FollowupAssigneeModel.fromJson(Map<String, dynamic> json) {
+    return FollowupAssigneeModel(
+      id: json['id'] as String,
+      name: json['name'] as String,
+      role: json['role'] as String,
+      unitName: (json['unit_name'] ?? json['unitName']) as String,
+    );
+  }
+
+  Map<String, dynamic> toJson() {
+    final map = <String, dynamic>{};
+    map['id'] = id;
+    map['name'] = name;
+    map['role'] = role;
+    map['unit_name'] = unitName;
+    return map;
+  }
+
+  FollowupAssigneeModel copyWith({
+    String? id,
+    String? name,
+    String? role,
+    String? unitName,
+  }) {
+    return FollowupAssigneeModel(
+      id: id ?? this.id,
+      name: name ?? this.name,
+      role: role ?? this.role,
+      unitName: unitName ?? this.unitName,
+    );
+  }
+
+  static List<FollowupAssigneeModel> listFromJson(dynamic json) =>
+      (json as List<dynamic>? ?? const <dynamic>[])
+          .map((e) => FollowupAssigneeModel.fromJson(e as Map<String, dynamic>))
           .toList();
 }
 

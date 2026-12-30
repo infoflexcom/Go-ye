@@ -1052,6 +1052,52 @@
         ]
       }
     },
+    "/converts/{id}/assign-followup": {
+      "post": {
+        "operationId": "ConvertsController_assignFollowup",
+        "summary": "Assign a person in my subtree to follow this decision up. Any leader may do it for a decision below them; they do not gain edit rights over it.",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AssignFollowupDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConvertModel"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "converts"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
     "/converts/{id}/promote": {
       "post": {
         "operationId": "ConvertsController_promote",
@@ -1168,6 +1214,36 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/FollowupSummaryModel"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "followup"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/followup/assignees": {
+      "get": {
+        "operationId": "FollowupController_assignees",
+        "summary": "People in my scope I may assign to follow a New Decision up (my own subtree; Admin: anyone)",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/FollowupAssigneeModel"
+                  }
                 }
               }
             }
@@ -4388,6 +4464,11 @@
             "type": "string",
             "nullable": true,
             "description": "Display name of the user who added this decision, so every leader in scope can see who registered it"
+          },
+          "assigned_followup_user_name": {
+            "type": "string",
+            "nullable": true,
+            "description": "Name of the person assigned to follow this decision up (visible to the assignee and to everyone above them)"
           }
         },
         "required": [
@@ -4722,6 +4803,19 @@
           }
         }
       },
+      "AssignFollowupDto": {
+        "type": "object",
+        "properties": {
+          "userId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "The person who will follow this decision up"
+          }
+        },
+        "required": [
+          "userId"
+        ]
+      },
       "PromoteConvertDto": {
         "type": "object",
         "properties": {
@@ -4880,6 +4974,33 @@
           "overdue",
           "doneThisWeek",
           "completionRate"
+        ]
+      },
+      "FollowupAssigneeModel": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string",
+            "example": "Grace Adeyemi"
+          },
+          "role": {
+            "type": "string",
+            "example": "SOUL_WINNER"
+          },
+          "unit_name": {
+            "type": "string",
+            "example": "Grace Parish"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "role",
+          "unit_name"
         ]
       },
       "CompleteTaskDto": {

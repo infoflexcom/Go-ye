@@ -84,6 +84,13 @@ export class ConvertModel {
       'Display name of the user who added this decision, so every leader in scope can see who registered it',
   })
   registered_by_name?: string | null;
+
+  @ApiPropertyOptional({
+    nullable: true,
+    description:
+      'Name of the person assigned to follow this decision up (visible to the assignee and to everyone above them)',
+  })
+  assigned_followup_user_name?: string | null;
 }
 
 export class MemberModel {
@@ -712,6 +719,20 @@ export class UnitRollupModel {
 
   @ApiProperty({ type: 'integer', example: 74 })
   totalMembers: number;
+}
+
+export class FollowupAssigneeModel {
+  @ApiProperty({ format: 'uuid' })
+  id: string;
+
+  @ApiProperty({ example: 'Grace Adeyemi' })
+  name: string;
+
+  @ApiProperty({ example: 'SOUL_WINNER' })
+  role: string;
+
+  @ApiProperty({ example: 'Grace Parish' })
+  unit_name: string;
 }
 
 export class FollowupTaskModel {

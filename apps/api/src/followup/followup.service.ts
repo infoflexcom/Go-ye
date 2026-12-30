@@ -20,6 +20,13 @@ export type Queryable = {
   ): Promise<R[] | { rows: R[]; rowCount?: number | null }>;
 };
 
+export interface FollowupAssignee {
+  id: string;
+  name: string;
+  role: string;
+  unit_name: string;
+}
+
 export interface FollowupTask {
   id: string;
   convert_id: string;
@@ -94,6 +101,26 @@ export class FollowupService {
       created += Array.isArray(res) ? res.length : res.rows.length;
     }
     return created;
+  }
+
+  /**
+   * People the caller may assign to follow a decision up: active users whose unit
+   * sits inside the caller's own subtree (Admin: anyone with a unit). The same
+   * rule the database enforces on the assignment (migration 023), so the picker
+   * never offers someone the save would refuse.
+   */
+  async assignees(user: RequestUser): Promise<FollowupAssignee[]> {
+    return this.db.asUser(user.id, async (c) => {
+      const res = await c.query<FollowupAssignee>(
+        `SELECT u.id, u.name, u.role::text AS role, o.name AS unit_name
+           FROM users u
+           JOIN org_units o ON o.id = u.org_unit_id
+          WHERE u.is_active
+            AND app_can_assign_followup(u.id)
+          ORDER BY o.path, u.name`,
+      );
+      return res.rows;
+    });
   }
 
   /** "Today" list: due now or overdue, in my scope. */

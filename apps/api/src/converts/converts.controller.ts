@@ -2,6 +2,7 @@ import {
   Body,
   Controller,
   Get,
+  HttpCode,
   Param,
   ParseUUIDPipe,
   Patch,
@@ -28,6 +29,7 @@ import {
   SyncBatchResultModel,
 } from '../common/api-models';
 import {
+  AssignFollowupDto,
   BatchConvertsDto,
   CreateConvertDto,
   ListConvertsQuery,
@@ -114,6 +116,21 @@ export class ConvertsController {
     @Body() dto: UpdateConvertDto,
   ): Promise<ConvertModel> {
     return this.service.update(callerOf(req), id, dto);
+  }
+
+  @Post(':id/assign-followup')
+  @HttpCode(200)
+  @ApiOperation({
+    summary:
+      'Assign a person in my subtree to follow this decision up. Any leader may do it for a decision below them; they do not gain edit rights over it.',
+  })
+  @ApiOkResponse({ type: ConvertModel })
+  assignFollowup(
+    @Req() req: AuthedRequest,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: AssignFollowupDto,
+  ): Promise<ConvertModel> {
+    return this.service.assignFollowup(callerOf(req), id, dto.userId);
   }
 
   @Post(':id/promote')

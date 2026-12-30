@@ -324,6 +324,29 @@ extension GoYeApi on ApiClient {
     );
   }
 
+  /// Assign a person in my subtree to follow this decision up. Any leader may do it for a decision below them; they do not gain edit rights over it.
+  Future<ApiResponse<ConvertModel>> convertsControllerAssignFollowup({
+    required String id, // path
+    required AssignFollowupDto body,
+    String? bearerToken,
+  }) {
+    return call<ConvertModel>((
+      String baseUrl,
+      Map<String, String> headers,
+    ) => ApiRequest(
+      method: 'POST',
+      url: '/converts/$id/assign-followup',
+      baseUrl: baseUrl,
+      headers: headers,
+      query: null,
+      body: body.toJson(),
+      expectStatus: 200,
+    ),
+      bearerToken: bearerToken,
+      decode: (json) => ConvertModel.fromJson(json as Map<String, dynamic>),
+    );
+  }
+
   /// Stage pipeline history
   Future<ApiResponse<List<StageHistoryModel>>> convertsControllerHistory({
     required String id, // path
@@ -734,6 +757,27 @@ extension GoYeApi on ApiClient {
     ),
       bearerToken: bearerToken,
       decode: (json) => FeedbackModel.fromJson(json as Map<String, dynamic>),
+    );
+  }
+
+  /// People in my scope I may assign to follow a New Decision up (my own subtree; Admin: anyone)
+  Future<ApiResponse<List<FollowupAssigneeModel>>> followupControllerAssignees({
+    String? bearerToken,
+  }) {
+    return call<List<FollowupAssigneeModel>>((
+      String baseUrl,
+      Map<String, String> headers,
+    ) => ApiRequest(
+      method: 'GET',
+      url: '/followup/assignees',
+      baseUrl: baseUrl,
+      headers: headers,
+      query: null,
+      body: null,
+      expectStatus: 200,
+    ),
+      bearerToken: bearerToken,
+      decode: (json) => FollowupAssigneeModel.listFromJson(json),
     );
   }
 

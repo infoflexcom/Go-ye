@@ -1,5 +1,6 @@
 import {
   BadRequestException,
+  ForbiddenException,
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
@@ -71,6 +72,31 @@ function batchError(err: unknown): string {
   return 'Could not store this record.';
 }
 
+/**
+ * Refuses an assignee outside the caller's own subtree, with a message that says
+ * why. The database trigger (migration 023) enforces the same rule as a backstop;
+ * this runs first so the user sees a sentence rather than "outside your scope".
+ */
+async function assertCanAssignFollowup(
+  c: {
+    query: (
+      sql: string,
+      params: unknown[],
+    ) => Promise<{ rows: Array<{ ok: boolean }> }>;
+  },
+  assigneeId: string | null | undefined,
+): Promise<void> {
+  if (!assigneeId) return;
+  const res = await c.query('SELECT app_can_assign_followup($1::uuid) AS ok', [
+    assigneeId,
+  ]);
+  if (!res.rows[0]?.ok) {
+    throw new ForbiddenException(
+      'That person is outside your scope, so they cannot follow up this decision.',
+    );
+  }
+}
+
 export interface ConvertRow {
   id: string;
   full_name: string;
@@ -89,6 +115,8 @@ export interface ConvertRow {
   registered_by_user_id: string | null;
   /** Recorder's display name: snapshot first, live join as fallback. */
   registered_by_name?: string | null;
+  /** Name of the person assigned to follow this decision up, when visible to the caller. */
+  assigned_followup_user_name?: string | null;
   assigned_parish_id: string | null;
   assigned_followup_user_id: string | null;
   stage: string;
@@ -112,6 +140,7 @@ const selectColumns = (alias: string) => `
   ${alias}.registered_by_user_id,
   COALESCE(${alias}.registered_by_name, ru.name) AS registered_by_name,
   ${alias}.assigned_parish_id, ${alias}.assigned_followup_user_id,
+  fu.name AS assigned_followup_user_name,
   ${alias}.stage, ${alias}.status, ${alias}.version, ${alias}.created_at,
   ${alias}.updated_at
 `;
@@ -150,6 +179,7 @@ export class ConvertsService {
            FROM converts c
            JOIN org_units o ON o.id = c.owner_org_unit_id
            LEFT JOIN users ru ON ru.id = c.registered_by_user_id
+           LEFT JOIN users fu ON fu.id = c.assigned_followup_user_id
           WHERE ($1::uuid IS NULL OR c.owner_org_unit_id = $1::uuid)
             AND ($2::convert_stage IS NULL OR c.stage = $2::convert_stage)
             AND ($3::text IS NULL OR c.full_name ILIKE '%' || $3 || '%' OR c.phone ILIKE '%' || $3 || '%')
@@ -194,7 +224,7 @@ export class ConvertsService {
   async get(user: RequestUser, id: string): Promise<ConvertRow> {
     return this.db.asUser(user.id, async (c) => {
       const res = await c.query(
-        `SELECT ${selectColumns('c')} FROM converts c JOIN org_units o ON o.id = c.owner_org_unit_id LEFT JOIN users ru ON ru.id = c.registered_by_user_id WHERE c.id = $1`,
+        `SELECT ${selectColumns('c')} FROM converts c JOIN org_units o ON o.id = c.owner_org_unit_id LEFT JOIN users ru ON ru.id = c.registered_by_user_id LEFT JOIN users fu ON fu.id = c.assigned_followup_user_id WHERE c.id = $1`,
         [id],
       );
       if (!res.rows[0])
@@ -358,6 +388,7 @@ export class ConvertsService {
     dto: CreateConvertDto,
     c: PoolClient,
   ): Promise<ConvertRow> {
+    await assertCanAssignFollowup(c, dto.assignedFollowupUserId);
     // One statement: insert (idempotent on client_uuid) and return the joined
     // row. Reading back in a second transaction would not see the new row.
     const res = await c.query(
@@ -374,7 +405,8 @@ export class ConvertsService {
        SELECT ${selectColumns('i')}
          FROM inserted i
          JOIN org_units o ON o.id = i.owner_org_unit_id
-         LEFT JOIN users ru ON ru.id = i.registered_by_user_id`,
+         LEFT JOIN users ru ON ru.id = i.registered_by_user_id
+         LEFT JOIN users fu ON fu.id = i.assigned_followup_user_id`,
       [
         dto.fullName,
         dto.phone ?? null,
@@ -408,6 +440,29 @@ export class ConvertsService {
   }
 
   /**
+   * Assign a follow-up person to a decision anywhere in the caller's subtree.
+   *
+   * Narrower than update(): a leader may not edit a decision owned by a unit below
+   * them, but may choose who follows it up. The write goes through
+   * assign_convert_followup (migration 023), which changes only that column after
+   * checking both the decision and the person are in the caller's scope.
+   */
+  async assignFollowup(
+    user: RequestUser,
+    id: string,
+    assigneeId: string,
+  ): Promise<ConvertRow> {
+    await this.db.asUser(user.id, async (c) => {
+      await assertCanAssignFollowup(c, assigneeId);
+      await c.query('SELECT assign_convert_followup($1::uuid, $2::uuid)', [
+        id,
+        assigneeId,
+      ]);
+    });
+    return this.get(user, id);
+  }
+
+  /**
    * Update. RLS only permits rows owned by the caller's own unit (Admin: any),
    * so a leader viewing a parish below can read but not edit it.
    */
@@ -417,6 +472,7 @@ export class ConvertsService {
     dto: UpdateConvertDto,
   ): Promise<ConvertRow> {
     return this.db.asUser(user.id, async (c) => {
+      await assertCanAssignFollowup(c, dto.assignedFollowupUserId);
       // Pre-image first: the conflict record has to describe the row the device
       // overwrote, and by the time the UPDATE returns that row is gone.
       const before = await c.query<
@@ -442,7 +498,8 @@ export class ConvertsService {
          SELECT ${selectColumns('u')}
            FROM updated u
            JOIN org_units o ON o.id = u.owner_org_unit_id
-           LEFT JOIN users ru ON ru.id = u.registered_by_user_id`,
+           LEFT JOIN users ru ON ru.id = u.registered_by_user_id
+           LEFT JOIN users fu ON fu.id = u.assigned_followup_user_id`,
         [
           id,
           dto.fullName ?? null,

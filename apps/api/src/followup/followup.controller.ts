@@ -27,7 +27,11 @@ import {
 } from 'class-validator';
 import { RolesGuard } from '../auth/guards';
 import { AuthedRequest, callerOf } from '../auth/authed-request';
-import { FollowupSummaryModel, FollowupTaskModel } from '../common/api-models';
+import {
+  FollowupAssigneeModel,
+  FollowupSummaryModel,
+  FollowupTaskModel,
+} from '../common/api-models';
 import { FollowupService } from './followup.service';
 
 class ListTasksQuery {
@@ -85,6 +89,16 @@ export class FollowupController {
   @ApiOkResponse({ type: FollowupSummaryModel })
   summary(@Req() req: AuthedRequest): Promise<FollowupSummaryModel> {
     return this.service.summary(callerOf(req));
+  }
+
+  @Get('assignees')
+  @ApiOperation({
+    summary:
+      'People in my scope I may assign to follow a New Decision up (my own subtree; Admin: anyone)',
+  })
+  @ApiOkResponse({ type: [FollowupAssigneeModel] })
+  assignees(@Req() req: AuthedRequest): Promise<FollowupAssigneeModel[]> {
+    return this.service.assignees(callerOf(req));
   }
 
   @Post('tasks/:id/complete')

@@ -241,3 +241,12 @@ export class PromoteConvertDto {
   @IsString()
   maritalStatus?: string;
 }
+
+export class AssignFollowupDto {
+  @ApiProperty({
+    format: 'uuid',
+    description: 'The person who will follow this decision up',
+  })
+  @IsUUID()
+  userId: string;
+}
