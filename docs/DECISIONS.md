@@ -1606,3 +1606,24 @@ It is read-only; the server sets it from the token, never from the payload.
 
 **Shown in** the convert list row ("Added by: …") and the detail screen
 ("Added by" line). Pending offline rows show "—" until they sync.
+
+## D-79 — A signed-in person's data is forgotten when the person changes
+
+**Context.** An Area leader's app showed a Zone and Province dashboard, which
+sit above their level. The API scopes every dashboard query through row-level
+security on `org_units` and `unit_stats`, so an area leader's own requests
+cannot return a zone. The stale figures therefore came from the app: Riverpod
+keeps each `FutureProvider` result for the life of the process, and nothing
+cleared them on sign-out or sign-in. The next person on the same machine saw
+the previous person's dashboard, levels-below and lists.
+
+**Chosen: clear user-scoped data when the signed-in user id changes.**
+`forgetUserScopedData` invalidates every provider that holds server data for a
+person (dashboards, levels-below, units, converts, members, follow-up, tracts,
+feedback, inbox, message usage). A listener watches the session and calls it
+only when the user id changes, so a token refresh does not clear anything.
+
+**Not changed.** The server scope. The RLS policies in migrations 003, 008 and
+010 limit an area leader to their own subtree, and the hierarchy suite checks
+that. Explicit path checks in the dashboard service would be a second layer;
+they are not needed to fix this report.

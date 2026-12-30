@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'app_strings.dart';
 import 'common/language.dart';
+import 'data/user_scoped_providers.dart';
 import 'router/app_router.dart';
 import 'theme/app_theme.dart';
 
@@ -13,6 +14,8 @@ class GoYeApp extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    // Clears the previous person's data when the signed-in user changes.
+    ref.watch(userScopeWatcherProvider);
     final router = ref.watch(appRouterProvider);
     final GoYeLanguage language = ref.watch(languageProvider);
     return MaterialApp.router(
