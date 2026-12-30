@@ -9,6 +9,7 @@ import '../features/members/members_repository.dart';
 import '../features/tracts/tracts_repository.dart';
 import '../features/units/units_screen.dart';
 import 'dashboard_repository.dart';
+import 'kpi_repository.dart';
 import 'session.dart';
 
 /// Forgets every server-fetched value that belongs to one person's scope.
@@ -37,7 +38,8 @@ void forgetUserScopedData(Ref ref) {
     ..invalidate(myFeedbackProvider)
     ..invalidate(adminInboxProvider)
     ..invalidate(featureRequestsProvider)
-    ..invalidate(messageUsageProvider);
+    ..invalidate(messageUsageProvider)
+    ..invalidate(kpiReportProvider);
 }
 
 /// Keeps the app's user-scoped data in step with the signed-in person.

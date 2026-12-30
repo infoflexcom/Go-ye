@@ -1627,3 +1627,16 @@ only when the user id changes, so a token refresh does not clear anything.
 010 limit an area leader to their own subtree, and the hierarchy suite checks
 that. Explicit path checks in the dashboard service would be a second layer;
 they are not needed to fix this report.
+
+## D-80 — KPI report is cleared with the rest of a person's data; count columns are spaced
+
+**KPI cache.** The sign-in reset from D-79 missed the KPI report provider. A
+parish leader who signed in after an Admin saw the Admin's global report
+(252 converts, Ghana and Nigeria rows). The reset now includes it. The server
+already limits a parish report to its own unit: the by-country and by-region
+lists stay empty below the country level, and the figures use the caller's
+subtree. No server change was needed.
+
+**Spacing.** The Converts and Members counts in every drill-down row (the
+levels-below table, its grouped deeper levels, and the country rows) had no gap
+between them. `_row` now puts a 16 px gap between the two columns.

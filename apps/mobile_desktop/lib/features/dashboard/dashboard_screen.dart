@@ -617,6 +617,9 @@ class DrilldownTable extends ConsumerWidget {
               bold,
             ),
           ),
+          // A real gap between the two counts: without it "Converts" and
+          // "Members" touched on every drill-down row, the same on each level.
+          const SizedBox(width: 16),
           Flexible(child: _cell('$members', context.strings.get('members'), bold)),
           const SizedBox(width: 8),
         ],
