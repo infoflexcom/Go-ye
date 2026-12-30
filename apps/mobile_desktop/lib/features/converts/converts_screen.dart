@@ -221,6 +221,8 @@ class _ConvertCard extends ConsumerWidget {
                           [
                             if (row.phone != null) row.phone!,
                             if (row.ownerUnitName != null) row.ownerUnitName!,
+                            if (row.registeredByName != null)
+                              '${context.strings.get('addedBy')}: ${row.registeredByName}',
                             formatDate(row.decisionDate),
                           ].join(' · '),
                           style: const TextStyle(

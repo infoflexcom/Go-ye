@@ -4377,6 +4377,17 @@
             "type": "string",
             "nullable": true,
             "description": "Owning unit name"
+          },
+          "registered_by_user_id": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "description": "User who added this decision (set server-side at creation)"
+          },
+          "registered_by_name": {
+            "type": "string",
+            "nullable": true,
+            "description": "Display name of the user who added this decision, so every leader in scope can see who registered it"
           }
         },
         "required": [

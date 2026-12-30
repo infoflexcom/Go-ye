@@ -1702,6 +1702,22 @@ class Strings {
           GoYeLanguage.fr: 'Date de la décision',
           GoYeLanguage.pcm: 'Decision date',
         },
+        'addedBy': <GoYeLanguage, String>{
+          GoYeLanguage.en: 'Added by',
+          GoYeLanguage.yo: 'Ẹni tó fi kun',
+          GoYeLanguage.ha: 'Wanda ya ƙara',
+          GoYeLanguage.ig: 'Onye tinyere ya',
+          GoYeLanguage.fr: 'Ajouté par',
+          GoYeLanguage.pcm: 'Na im add am',
+        },
+        'addedByYou': <GoYeLanguage, String>{
+          GoYeLanguage.en: 'You',
+          GoYeLanguage.yo: 'Ìwọ',
+          GoYeLanguage.ha: 'Kai',
+          GoYeLanguage.ig: 'Gị',
+          GoYeLanguage.fr: 'Vous',
+          GoYeLanguage.pcm: 'Na you',
+        },
         'nearestParish': <GoYeLanguage, String>{
           GoYeLanguage.en: 'Nearest parish: ',
           GoYeLanguage.yo: 'Parish tó súnmọ́: ',

@@ -85,6 +85,10 @@ export interface ConvertRow {
   consent_timestamp: string;
   owner_org_unit_id: string;
   owner_unit_name?: string;
+  /** Who added this decision (migration 001's column, surfaced read-only). */
+  registered_by_user_id: string | null;
+  /** Recorder's display name: snapshot first, live join as fallback. */
+  registered_by_name?: string | null;
   assigned_parish_id: string | null;
   assigned_followup_user_id: string | null;
   stage: string;
@@ -105,6 +109,8 @@ const selectColumns = (alias: string) => `
   ${alias}.address, ${alias}.decision_date, ${alias}.language, ${alias}.notes,
   ${alias}.consent_given, ${alias}.consent_timestamp,
   ${alias}.owner_org_unit_id, o.name AS owner_unit_name,
+  ${alias}.registered_by_user_id,
+  COALESCE(${alias}.registered_by_name, ru.name) AS registered_by_name,
   ${alias}.assigned_parish_id, ${alias}.assigned_followup_user_id,
   ${alias}.stage, ${alias}.status, ${alias}.version, ${alias}.created_at,
   ${alias}.updated_at
@@ -143,6 +149,7 @@ export class ConvertsService {
         `SELECT ${selectColumns('c')}
            FROM converts c
            JOIN org_units o ON o.id = c.owner_org_unit_id
+           LEFT JOIN users ru ON ru.id = c.registered_by_user_id
           WHERE ($1::uuid IS NULL OR c.owner_org_unit_id = $1::uuid)
             AND ($2::convert_stage IS NULL OR c.stage = $2::convert_stage)
             AND ($3::text IS NULL OR c.full_name ILIKE '%' || $3 || '%' OR c.phone ILIKE '%' || $3 || '%')
@@ -187,7 +194,7 @@ export class ConvertsService {
   async get(user: RequestUser, id: string): Promise<ConvertRow> {
     return this.db.asUser(user.id, async (c) => {
       const res = await c.query(
-        `SELECT ${selectColumns('c')} FROM converts c JOIN org_units o ON o.id = c.owner_org_unit_id WHERE c.id = $1`,
+        `SELECT ${selectColumns('c')} FROM converts c JOIN org_units o ON o.id = c.owner_org_unit_id LEFT JOIN users ru ON ru.id = c.registered_by_user_id WHERE c.id = $1`,
         [id],
       );
       if (!res.rows[0])
@@ -357,15 +364,17 @@ export class ConvertsService {
       `WITH inserted AS (
          INSERT INTO converts
            (full_name, phone, gender, age_range, address, decision_date, language, notes,
-            consent_given, consent_timestamp, registered_by_user_id, owner_org_unit_id,
-            assigned_parish_id, assigned_followup_user_id, client_uuid)
-         VALUES ($1,$2,$3,$4,$5,COALESCE($6::date, CURRENT_DATE),$7,$8,true,now(),$9,$10,$11,$12,$13)
+            consent_given, consent_timestamp, registered_by_user_id, registered_by_name,
+            owner_org_unit_id, assigned_parish_id, assigned_followup_user_id, client_uuid)
+         VALUES ($1,$2,$3,$4,$5,COALESCE($6::date, CURRENT_DATE),$7,$8,true,now(),$9,
+                 (SELECT name FROM users WHERE id = $9),$10,$11,$12,$13)
          ON CONFLICT (client_uuid) DO UPDATE SET updated_at = now()
          RETURNING *
        )
        SELECT ${selectColumns('i')}
          FROM inserted i
-         JOIN org_units o ON o.id = i.owner_org_unit_id`,
+         JOIN org_units o ON o.id = i.owner_org_unit_id
+         LEFT JOIN users ru ON ru.id = i.registered_by_user_id`,
       [
         dto.fullName,
         dto.phone ?? null,
@@ -432,7 +441,8 @@ export class ConvertsService {
          )
          SELECT ${selectColumns('u')}
            FROM updated u
-           JOIN org_units o ON o.id = u.owner_org_unit_id`,
+           JOIN org_units o ON o.id = u.owner_org_unit_id
+           LEFT JOIN users ru ON ru.id = u.registered_by_user_id`,
         [
           id,
           dto.fullName ?? null,

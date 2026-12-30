@@ -788,6 +788,8 @@ class ConvertModel {
   final String createdAt;
   final String updatedAt;
   final String? ownerUnitName;
+  final String? registeredByUserId;
+  final String? registeredByName;
 
   const ConvertModel({
     required this.id,
@@ -809,6 +811,8 @@ class ConvertModel {
     required this.createdAt,
     required this.updatedAt,
     this.ownerUnitName,
+    this.registeredByUserId,
+    this.registeredByName,
   });
 
   factory ConvertModel.fromJson(Map<String, dynamic> json) {
@@ -832,6 +836,8 @@ class ConvertModel {
       createdAt: (json['created_at'] ?? json['createdAt']) as String,
       updatedAt: (json['updated_at'] ?? json['updatedAt']) as String,
       ownerUnitName: (json['owner_unit_name'] ?? json['ownerUnitName']) as String?,
+      registeredByUserId: (json['registered_by_user_id'] ?? json['registeredByUserId']) as String?,
+      registeredByName: (json['registered_by_name'] ?? json['registeredByName']) as String?,
     );
   }
 
@@ -856,6 +862,8 @@ class ConvertModel {
     map['created_at'] = createdAt;
     map['updated_at'] = updatedAt;
     if (ownerUnitName != null) map['owner_unit_name'] = ownerUnitName;
+    if (registeredByUserId != null) map['registered_by_user_id'] = registeredByUserId;
+    if (registeredByName != null) map['registered_by_name'] = registeredByName;
     return map;
   }
 
@@ -879,6 +887,8 @@ class ConvertModel {
     String? createdAt,
     String? updatedAt,
     String? ownerUnitName,
+    String? registeredByUserId,
+    String? registeredByName,
   }) {
     return ConvertModel(
       id: id ?? this.id,
@@ -900,6 +910,8 @@ class ConvertModel {
       createdAt: createdAt ?? this.createdAt,
       updatedAt: updatedAt ?? this.updatedAt,
       ownerUnitName: ownerUnitName ?? this.ownerUnitName,
+      registeredByUserId: registeredByUserId ?? this.registeredByUserId,
+      registeredByName: registeredByName ?? this.registeredByName,
     );
   }
 

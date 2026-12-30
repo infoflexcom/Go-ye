@@ -1582,3 +1582,27 @@ gets Parishes under its Areas; Area's Parishes are already its direct table.
 Every row, direct or deeper, drills into that unit. The hierarchy suite
 asserts the level set per role (countryA/regionA1/provinceA1/zoneA1/areaA1/
 parish1) and that every returned path is strictly under the caller's root.
+
+## D-78 — The recorder of a decision is shown to every leader who can see it
+
+**Context.** Every convert stores `registered_by_user_id` (migration 001), but
+the API never returned it. A leader could see a decision in their subtree
+without knowing who added it, and the Admin of each level had no way to ask.
+
+**Chosen: surface the recorder, with a name snapshot.** Converts now return
+`registered_by_user_id` and `registered_by_name`. Migration 022 adds
+`converts.registered_by_name`, written at insert from the signed-in user. The
+read COALESCEs it with a live join to `users`.
+
+**Why a snapshot.** A live join alone fails in two cases. An HQ Admin has no
+unit, so a parish leader's `users` RLS hides the Admin row and the name comes
+back null. A deleted recorder would also lose attribution, since the foreign
+key is `SET NULL`. The snapshot is taken while the recorder can always read
+their own row.
+
+**Who sees what.** The field rides on the convert row, so it has the same
+scope as the convert: Admin all, each leader their subtree, nobody outside.
+It is read-only; the server sets it from the token, never from the payload.
+
+**Shown in** the convert list row ("Added by: …") and the detail screen
+("Added by" line). Pending offline rows show "—" until they sync.

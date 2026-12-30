@@ -22,6 +22,7 @@ class ConvertDetailScreen extends ConsumerStatefulWidget {
   static const Key historyKey = Key('convert-detail-history');
   static const Key promoteKey = Key('convert-detail-promote');
   static const Key privacyKey = Key('convert-detail-privacy');
+  static const Key addedByKey = Key('convert-detail-added-by');
 
   @override
   ConsumerState<ConvertDetailScreen> createState() =>
@@ -176,6 +177,11 @@ class _ConvertDetailScreenState extends ConsumerState<ConvertDetailScreen> {
                     context.strings.get('unit'),
                     _convert.ownerUnitName ?? _convert.ownerOrgUnitId,
                   ),
+                  _detail(
+                    context.strings.get('addedBy'),
+                    _convert.registeredByName ?? '—',
+                    key: ConvertDetailScreen.addedByKey,
+                  ),
                   if (_convert.pending)
                     Padding(
                       padding: const EdgeInsets.only(top: 8),
@@ -281,7 +287,8 @@ class _ConvertDetailScreenState extends ConsumerState<ConvertDetailScreen> {
     );
   }
 
-  Widget _detail(String label, String value) => Padding(
+  Widget _detail(String label, String value, {Key? key}) => Padding(
+    key: key,
     padding: const EdgeInsets.symmetric(vertical: 3),
     child: Row(
       crossAxisAlignment: CrossAxisAlignment.start,

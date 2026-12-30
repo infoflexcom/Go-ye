@@ -36,6 +36,8 @@ class ConvertRow {
     this.ownerUnitName,
     this.assignedParishId,
     this.assignedFollowupUserId,
+    this.registeredByUserId,
+    this.registeredByName,
     this.pending = false,
     this.version,
   });
@@ -56,6 +58,13 @@ class ConvertRow {
   /// Who owns the Day 1/3/7 reminders for this decision, when the server row
   /// named one. Null on rows read before the assignment was recorded.
   final String? assignedFollowupUserId;
+
+  /// Who added this decision — set by the server from the signed-in user at
+  /// creation, never from the payload. Shown so every leader in scope can see
+  /// who registered it. Null on locally-queued rows (their recorder is the
+  /// signed-in user) and on rows recorded before attribution was surfaced.
+  final String? registeredByUserId;
+  final String? registeredByName;
 
   /// Saved on this device, not yet acknowledged by the server.
   final bool pending;
@@ -81,6 +90,8 @@ class ConvertRow {
     ownerUnitName: m.ownerUnitName,
     assignedParishId: m.assignedParishId,
     assignedFollowupUserId: m.assignedFollowupUserId,
+    registeredByUserId: m.registeredByUserId,
+    registeredByName: m.registeredByName,
   );
 }
 
@@ -272,6 +283,8 @@ class ConvertsRepository {
     'owner_unit_name': c.ownerUnitName,
     'assigned_parish_id': c.assignedParishId,
     'assigned_followup_user_id': c.assignedFollowupUserId,
+    'registered_by_user_id': c.registeredByUserId,
+    'registered_by_name': c.registeredByName,
     'pending': c.pending,
     'version': c.version,
   };
@@ -293,6 +306,8 @@ class ConvertsRepository {
     ownerUnitName: json['owner_unit_name'] as String?,
     assignedParishId: json['assigned_parish_id'] as String?,
     assignedFollowupUserId: json['assigned_followup_user_id'] as String?,
+    registeredByUserId: json['registered_by_user_id'] as String?,
+    registeredByName: json['registered_by_name'] as String?,
     pending: json['pending'] as bool? ?? false,
   );
 

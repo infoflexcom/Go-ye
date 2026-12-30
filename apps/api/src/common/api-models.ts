@@ -70,6 +70,20 @@ export class ConvertModel {
 
   @ApiPropertyOptional({ nullable: true, description: 'Owning unit name' })
   owner_unit_name?: string | null;
+
+  @ApiPropertyOptional({
+    format: 'uuid',
+    nullable: true,
+    description: 'User who added this decision (set server-side at creation)',
+  })
+  registered_by_user_id?: string | null;
+
+  @ApiPropertyOptional({
+    nullable: true,
+    description:
+      'Display name of the user who added this decision, so every leader in scope can see who registered it',
+  })
+  registered_by_name?: string | null;
 }
 
 export class MemberModel {
@@ -1484,7 +1498,8 @@ export class KpiReportModel {
   @ApiPropertyOptional({
     format: 'uuid',
     nullable: true,
-    description: 'The caller’s own unit for a unit-scoped report; null for Admin scopes.',
+    description:
+      'The caller’s own unit for a unit-scoped report; null for Admin scopes.',
   })
   unitId?: string | null;
 

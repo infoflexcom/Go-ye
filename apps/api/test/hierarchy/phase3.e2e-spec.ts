@@ -191,6 +191,9 @@ describe('Core modules (real Postgres)', () => {
           .set(auth(token))
           .expect(200);
         expect(seen.body.full_name).toBe('Phase Three Convert');
+        // Who added the decision is visible to every leader in scope.
+        expect(seen.body.registered_by_user_id).toBe(fixture.users.parish1.id);
+        expect(seen.body.registered_by_name).toBe('parish1 user');
       }
 
       // the sibling parish cannot see it
