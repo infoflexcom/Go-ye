@@ -166,15 +166,19 @@ void main() {
         unitJson(id: 'ng', name: 'Nigeria', level: 'country', path: 'ng'),
       ],
       extra: <String, Object? Function(ApiRequest)>{
+        // The shape the server actually sent when tapping Abuja Region did
+        // nothing: bare `id` plus snake_case counts. The fake used to answer
+        // camelCase (`unitId`), which is why green tests hid a dead tap.
         'GET /org-units/ng/stats': (ApiRequest _) => <String, Object?>{
-          'unitId': 'ng',
+          'id': 'ng',
           'level': 'country',
           'name': 'Nigeria',
           'path': 'ng',
-          'directConverts': 4,
-          'totalConverts': 252,
-          'directMembers': 4,
-          'totalMembers': 252,
+          'direct_converts': 4,
+          'total_converts': 252,
+          'direct_members': 4,
+          'total_members': 252,
+          'by_stage': null,
         },
       },
     );

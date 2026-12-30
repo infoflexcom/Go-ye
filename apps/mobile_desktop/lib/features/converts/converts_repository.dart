@@ -35,6 +35,7 @@ class ConvertRow {
     this.language,
     this.ownerUnitName,
     this.assignedParishId,
+    this.assignedFollowupUserId,
     this.pending = false,
     this.version,
   });
@@ -51,6 +52,10 @@ class ConvertRow {
   final String? language;
   final String? ownerUnitName;
   final String? assignedParishId;
+
+  /// Who owns the Day 1/3/7 reminders for this decision, when the server row
+  /// named one. Null on rows read before the assignment was recorded.
+  final String? assignedFollowupUserId;
 
   /// Saved on this device, not yet acknowledged by the server.
   final bool pending;
@@ -75,6 +80,7 @@ class ConvertRow {
     language: m.language,
     ownerUnitName: m.ownerUnitName,
     assignedParishId: m.assignedParishId,
+    assignedFollowupUserId: m.assignedFollowupUserId,
   );
 }
 
@@ -157,6 +163,7 @@ class ConvertsRepository {
     String? notes,
     DateTime? decisionDate,
     String? assignedParishId,
+    String? assignedFollowupUserId,
   }) async {
     final String clientUuid = newClientUuid();
     final String decision =
@@ -173,6 +180,8 @@ class ConvertsRepository {
       if (notes != null && notes.isNotEmpty) 'notes': notes,
       'decisionDate': decision,
       if (assignedParishId != null) 'assignedParishId': assignedParishId,
+      if (assignedFollowupUserId != null && assignedFollowupUserId.isNotEmpty)
+        'assignedFollowupUserId': assignedFollowupUserId,
       'clientUuid': clientUuid,
     };
 
@@ -188,6 +197,7 @@ class ConvertsRepository {
       address: address,
       language: language,
       assignedParishId: assignedParishId,
+      assignedFollowupUserId: assignedFollowupUserId,
       pending: true,
     );
 
@@ -261,6 +271,7 @@ class ConvertsRepository {
     'language': c.language,
     'owner_unit_name': c.ownerUnitName,
     'assigned_parish_id': c.assignedParishId,
+    'assigned_followup_user_id': c.assignedFollowupUserId,
     'pending': c.pending,
     'version': c.version,
   };
@@ -281,6 +292,7 @@ class ConvertsRepository {
     language: json['language'] as String?,
     ownerUnitName: json['owner_unit_name'] as String?,
     assignedParishId: json['assigned_parish_id'] as String?,
+    assignedFollowupUserId: json['assigned_followup_user_id'] as String?,
     pending: json['pending'] as bool? ?? false,
   );
 

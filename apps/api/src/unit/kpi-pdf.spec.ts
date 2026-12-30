@@ -49,6 +49,9 @@ const baseReport = (over: Partial<KpiReport['totals']> = {}): KpiReport => {
     scope: 'global',
     countryId: null,
     countryName: null,
+    unitId: null,
+    unitName: null,
+    unitLevel: null,
     totals,
     countries: [
       {
@@ -178,6 +181,21 @@ describe('KPI report PDF', () => {
     expect(text).toContain('Nigeria');
     expect(text).toContain('Ghana');
     expect(text).toContain('Lagos');
+  });
+
+  it('names the caller’s own unit on a unit-scoped report', async () => {
+    const unit = {
+      ...baseReport(),
+      scope: 'unit' as const,
+      unitId: 'r-1',
+      unitName: 'Lagos Region',
+      unitLevel: 'region',
+      countries: [] as KpiReport['countries'],
+    };
+    const { text } = await render(unit);
+    expect(text).toContain('Lagos Region');
+    expect(text).toContain('and below');
+    expect(text).not.toContain('All countries');
   });
 
   it('judges the 60% target when it is met', async () => {

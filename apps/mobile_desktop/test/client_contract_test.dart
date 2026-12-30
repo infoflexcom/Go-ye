@@ -118,4 +118,37 @@ void main() {
     expect(d.totalConverts, 16);
     expect(d.byStage.single.stage, 'New Convert');
   });
+
+  test('unit stats decode from the server’s bare id and from unit_id', () {
+    // Regression for the inert Abuja Region tap: the stats SQL selected
+    // `o.id` while the model only read `unitId`/`unit_id`, so parsing threw
+    // on every real response. The server now aliases to `unit_id`; the client
+    // accepts all three spellings so either side can move first.
+    final UnitStatsModel bare = UnitStatsModel.fromJson(<String, dynamic>{
+      'id': 'abuja-1',
+      'level': 'region',
+      'name': 'Abuja Region',
+      'path': 'ng.abuja',
+      'direct_converts': 2,
+      'total_converts': 126,
+      'direct_members': 3,
+      'total_members': 126,
+      'by_stage': null,
+    });
+    expect(bare.unitId, 'abuja-1');
+    expect(bare.totalConverts, 126);
+
+    final UnitStatsModel aliased = UnitStatsModel.fromJson(<String, dynamic>{
+      'unit_id': 'abuja-1',
+      'level': 'region',
+      'name': 'Abuja Region',
+      'path': 'ng.abuja',
+      'direct_converts': 2,
+      'total_converts': 126,
+      'direct_members': 3,
+      'total_members': 126,
+    });
+    expect(aliased.unitId, 'abuja-1');
+    expect(aliased.directMembers, 3);
+  });
 }

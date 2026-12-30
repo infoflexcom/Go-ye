@@ -20,6 +20,9 @@ const REPORT: KpiReport = {
   scope: 'global',
   countryId: null,
   countryName: null,
+  unitId: null,
+  unitName: null,
+  unitLevel: null,
   totals: {
     tractsShared: 40,
     tractsOpened: 12,

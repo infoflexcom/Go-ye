@@ -108,7 +108,7 @@ export class OrgUnitsService {
         );
 
       const res = await c.query(
-        `SELECT o.id, o.level, o.name, o.path::text AS path,
+        `SELECT o.id AS unit_id, o.level, o.name, o.path::text AS path,
                 s.direct_converts, s.total_converts, s.direct_members, s.total_members, s.by_stage
            FROM org_units o
            LEFT JOIN unit_stats s ON s.unit_id = o.id

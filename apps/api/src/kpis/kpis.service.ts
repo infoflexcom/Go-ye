@@ -1,4 +1,8 @@
-import { BadRequestException, Injectable } from '@nestjs/common';
+import {
+  BadRequestException,
+  ForbiddenException,
+  Injectable,
+} from '@nestjs/common';
 import { DbService, RequestUser } from '../db/db.service';
 
 /**
@@ -15,7 +19,9 @@ import { DbService, RequestUser } from '../db/db.service';
  *     activity timestamps, and the window is always returned with the numbers so
  *     a printed page says which window it is.
  *  2. **Roll-ups by country and region**, the two shapes the Directorate asks for.
- *     There is no "my unit" here: an Admin reads a country, then a region.
+ *     A non-Admin never receives that global shape: the service scopes the whole
+ *     report to the caller's own unit (`scope: 'unit'`) and below, so a region
+ *     leader sees their region's quarter, not the church's.
  *  3. **A target and a verdict.** The spec names one number with a target attached
  *     — follow-up completion at 60% or more — so the report says whether each
  *     figure met it rather than leaving a reader to remember which is which.
@@ -86,9 +92,13 @@ export interface RegionKpi extends KpiTotals {
 
 export interface KpiReport {
   period: Period;
-  scope: 'global' | 'country';
+  scope: 'global' | 'country' | 'unit';
   countryId: string | null;
   countryName: string | null;
+  /** The caller's own unit on a unit-scoped report; null for Admin scopes. */
+  unitId: string | null;
+  unitName: string | null;
+  unitLevel: string | null;
   totals: KpiTotals;
   countries: CountryKpi[];
   targets: Record<string, KpiTarget>;
@@ -141,8 +151,10 @@ const num = (value: unknown): number => {
  * Written as one statement with CTEs rather than a dozen round trips: a report
  * that takes eleven queries can disagree with itself when a convert is added
  * between the third and the fourth. `$1`/`$2` are the period, `$3` is an optional
- * country id, and RLS narrows everything again to what the caller may see — the
- * report never widens a user's visibility.
+ * Admin country id, and `$4` is the non-Admin caller's own unit id. RLS narrows
+ * everything again to what the caller may see — the explicit scope predicates
+ * here are the first line, RLS the second, so the report never widens a user's
+ * visibility even if a policy is later loosened.
  *
  * `direct` figures are deliberately absent. The Directorate's report is about
  * results in a country, and "converts head office registered itself" is a detail
@@ -152,43 +164,45 @@ const num = (value: unknown): number => {
 const REPORT_SQL = `
 WITH bounds AS (
   SELECT $1::date AS from_date, $2::date AS to_date
-), scope_units AS (
-  -- The units in scope: every country, or one country's subtree.
+), scope_roots AS (
+  -- The unit(s) whose cached total columns already roll up the whole scope: the
+  -- caller's own unit for a unit report, one country for an Admin country
+  -- report, or every country root for a global report. Summing total columns over
+  -- every descendant would count the same converts once per ancestor.
   SELECT u.id, u.level, u.path, u.name
     FROM org_units u
-   WHERE ($3::uuid IS NULL AND u.level = 'country')
-      OR ($3::uuid IS NOT NULL AND u.path <@ (SELECT path FROM org_units WHERE id = $3))
-), country_root AS (
-  SELECT u.id, u.name, u.path
+   WHERE ($4::uuid IS NOT NULL AND u.id = $4)
+      OR ($4::uuid IS NULL AND $3::uuid IS NOT NULL AND u.id = $3)
+      OR ($4::uuid IS NULL AND $3::uuid IS NULL AND u.level = 'country')
+), scope_units AS (
+  -- Every unit whose rows belong to the scope: the roots and all below them.
+  SELECT u.id, u.level, u.path, u.name
     FROM org_units u
-   WHERE u.level = 'country'
-     AND ($3::uuid IS NULL OR u.id = $3)
-), region_root AS (
-  SELECT u.id, u.name, u.path, u.parent_id
-    FROM org_units u
-   WHERE u.level = 'region'
-     AND EXISTS (SELECT 1 FROM country_root cr WHERE u.path <@ cr.path)
+    JOIN scope_roots r ON u.path <@ r.path
 ), period_converts AS (
   SELECT c.id, c.decision_date, c.owner_org_unit_id, c.assigned_parish_id, c.stage
     FROM converts c, bounds b
    WHERE c.status = 'active'
      AND c.decision_date >= b.from_date
      AND c.decision_date <= b.to_date
+     AND c.owner_org_unit_id IN (SELECT id FROM scope_units)
 ), s AS (
-  -- The per-unit cached statistics, joined to the units in scope. This is the same
+  -- The per-unit cached statistics for the scope roots only. This is the same
   -- cache the dashboards read, refreshed by triggers, so the report and the screen
   -- agree by construction.
   SELECT su.id, su.level, su.path, st.*
-    FROM scope_units su
+    FROM scope_roots su
     JOIN unit_stats st ON st.unit_id = su.id
 )
 SELECT
   (SELECT COALESCE(sum(tracts_shared), 0) FROM (
      SELECT count(*)::int AS tracts_shared FROM tract_shares ts, bounds b
       WHERE ts.created_at::date >= b.from_date AND ts.created_at::date <= b.to_date
+        AND ts.org_unit_id IN (SELECT id FROM scope_units)
    ) x) AS "tractsShared",
   (SELECT COALESCE(sum(opens), 0) FROM tract_shares ts, bounds b
-    WHERE ts.created_at::date >= b.from_date AND ts.created_at::date <= b.to_date) AS "tractsOpened",
+    WHERE ts.created_at::date >= b.from_date AND ts.created_at::date <= b.to_date
+      AND ts.org_unit_id IN (SELECT id FROM scope_units)) AS "tractsOpened",
   (SELECT count(*) FROM period_converts) AS "decisions",
   (SELECT COALESCE(round(100.0 * count(*) FILTER (WHERE EXISTS (
             SELECT 1 FROM followup_logs fl
@@ -207,7 +221,10 @@ SELECT
   (SELECT COALESCE(round(100.0 * count(*) FILTER (WHERE ft.status = 'done')
             / NULLIF(count(*), 0))::int, 0)
      FROM followup_tasks ft, bounds b
-    WHERE ft.due_at::date >= b.from_date AND ft.due_at::date <= b.to_date) AS "followupCompletionPct",
+    WHERE ft.due_at::date >= b.from_date AND ft.due_at::date <= b.to_date
+      AND EXISTS (SELECT 1 FROM converts c
+                   WHERE c.id = ft.convert_id
+                     AND c.owner_org_unit_id IN (SELECT id FROM scope_units))) AS "followupCompletionPct",
   (SELECT COALESCE(round(100.0 * count(DISTINCT sh.convert_id)
             / NULLIF((SELECT count(*) FROM period_converts), 0))::int, 0)
      FROM stage_history sh
@@ -239,10 +256,14 @@ SELECT
     WHERE u.is_active
       AND (
         EXISTS (SELECT 1 FROM tract_shares ts WHERE ts.shared_by_user_id = u.id
-                 AND ts.created_at::date >= b.from_date AND ts.created_at::date <= b.to_date)
-        OR EXISTS (SELECT 1 FROM followup_tasks ft WHERE ft.assigned_user_id = u.id
-                    AND ft.status = 'done'
-                    AND ft.completed_at::date >= b.from_date AND ft.completed_at::date <= b.to_date)
+                 AND ts.created_at::date >= b.from_date AND ts.created_at::date <= b.to_date
+                 AND ts.org_unit_id IN (SELECT id FROM scope_units))
+        OR EXISTS (SELECT 1 FROM followup_tasks ft
+                    JOIN converts c ON c.id = ft.convert_id
+                   WHERE ft.assigned_user_id = u.id
+                     AND ft.status = 'done'
+                     AND ft.completed_at::date >= b.from_date AND ft.completed_at::date <= b.to_date
+                     AND c.owner_org_unit_id IN (SELECT id FROM scope_units))
       )) AS "activeSoulWinners",
   -- A parish "onboarded" in the period means it registered somebody itself. A
   -- convert registered by an area leader is that area's, not a parish's, so this
@@ -250,7 +271,9 @@ SELECT
   (SELECT count(DISTINCT c.owner_org_unit_id)
      FROM period_converts c
      JOIN org_units u ON u.id = c.owner_org_unit_id AND u.level = 'parish') AS "parishesOnboarded",
-  (SELECT count(*) FROM org_units WHERE level = 'parish' AND is_active) AS "parishesTotal",
+  (SELECT count(*) FROM org_units u
+    WHERE u.level = 'parish' AND u.is_active
+      AND u.id IN (SELECT id FROM scope_units)) AS "parishesTotal",
   (SELECT COALESCE(sum(total_converts), 0) FROM s) AS "totalConverts",
   (SELECT COALESCE(sum(total_members), 0) FROM s) AS "totalMembers"
 `;
@@ -259,8 +282,14 @@ SELECT
 const BY_COUNTRY_SQL = `
 WITH bounds AS (SELECT $1::date AS from_date, $2::date AS to_date),
  countries AS (
+   -- Admin scopes list countries. A unit-scoped caller gets a row only when
+   -- their own unit IS the country; below that, a country total would be a
+   -- wider scope than the one they asked for, so the list stays empty and the
+   -- report's totals carry their unit's figures.
    SELECT u.id, u.name, u.path FROM org_units u
-    WHERE u.level = 'country' AND ($3::uuid IS NULL OR u.id = $3)
+    WHERE u.level = 'country'
+      AND (($4::uuid IS NULL AND ($3::uuid IS NULL OR u.id = $3))
+           OR ($4::uuid IS NOT NULL AND u.id = $4))
  )
 SELECT co.id AS country_id, co.name AS country_name,
   (SELECT count(*) FROM tract_shares ts, bounds b
@@ -272,10 +301,11 @@ SELECT co.id AS country_id, co.name AS country_name,
   (SELECT count(*) FROM converts c, bounds b
     WHERE c.status = 'active' AND c.decision_date >= b.from_date AND c.decision_date <= b.to_date
       AND c.owner_org_unit_id IN (SELECT id FROM org_units o WHERE o.path <@ co.path)) AS "decisions",
-  (SELECT COALESCE(sum(st.total_converts), 0) FROM org_units o JOIN unit_stats st ON st.unit_id = o.id
-    WHERE o.path <@ co.path) AS "totalConverts",
-  (SELECT COALESCE(sum(st.total_members), 0) FROM org_units o JOIN unit_stats st ON st.unit_id = o.id
-    WHERE o.path <@ co.path) AS "totalMembers"
+  -- The country root's cached totals already include everything below it;
+  -- summing every descendant's total columns would count each convert once per
+  -- ancestor (the probe fixture makes the difference visible: 10, not 40).
+  (SELECT COALESCE(st.total_converts, 0) FROM unit_stats st WHERE st.unit_id = co.id) AS "totalConverts",
+  (SELECT COALESCE(st.total_members, 0) FROM unit_stats st WHERE st.unit_id = co.id) AS "totalMembers"
   FROM countries co ORDER BY co.name
 `;
 
@@ -287,14 +317,14 @@ SELECT r.id AS region_id, r.name AS region_name,
   (SELECT count(*) FROM converts c, bounds b
     WHERE c.status = 'active' AND c.decision_date >= b.from_date AND c.decision_date <= b.to_date
       AND c.owner_org_unit_id IN (SELECT id FROM org_units o WHERE o.path <@ r.path)) AS "decisions",
-  (SELECT COALESCE(sum(st.total_converts), 0) FROM org_units o JOIN unit_stats st ON st.unit_id = o.id
-    WHERE o.path <@ r.path) AS "totalConverts",
-  (SELECT COALESCE(sum(st.total_members), 0) FROM org_units o JOIN unit_stats st ON st.unit_id = o.id
-    WHERE o.path <@ r.path) AS "totalMembers",
+  (SELECT COALESCE(st.total_converts, 0) FROM unit_stats st WHERE st.unit_id = r.id) AS "totalConverts",
+  (SELECT COALESCE(st.total_members, 0) FROM unit_stats st WHERE st.unit_id = r.id) AS "totalMembers",
   (SELECT count(*) FROM org_units o WHERE o.level = 'province' AND o.path <@ r.path) AS province_count
   FROM org_units r
   JOIN org_units p ON p.id = r.parent_id AND p.level = 'country'
- WHERE r.level = 'region' AND ($3::uuid IS NULL OR p.id = $3)
+ WHERE r.level = 'region'
+   AND (($4::uuid IS NULL AND ($3::uuid IS NULL OR p.id = $3))
+        OR ($4::uuid IS NOT NULL AND (r.id = $4 OR p.id = $4)))
  ORDER BY p.name, r.name
 `;
 
@@ -370,22 +400,46 @@ export class KpisService {
     period: Period,
     countryId?: string,
   ): Promise<KpiReport> {
+    // Scope is decided by WHO is asking, not by a query parameter a caller can
+    // widen. Admin keeps the Directorate shapes (global, or one country). Every
+    // other signed-in user is pinned to their own unit and below: a `countryId`
+    // in their request is ignored, because honouring it could only ever widen
+    // the report past the unit they lead.
+    const isAdmin = user.role === 'ADMIN';
+    const unitId = isAdmin ? null : (user.orgUnitId ?? null);
+    if (!isAdmin && !unitId) {
+      throw new ForbiddenException(
+        'This account is not attached to an org unit, so it has no unit KPI report.',
+      );
+    }
+    const effectiveCountryId = isAdmin ? (countryId ?? null) : null;
+    const params: Array<string | null> = [
+      period.from,
+      period.to,
+      effectiveCountryId,
+      unitId,
+    ];
+
     return this.db.asUser(user.id, async (c) => {
-      const totals = await c.query(REPORT_SQL, [
-        period.from,
-        period.to,
-        countryId ?? null,
-      ]);
-      const byCountry = await c.query(BY_COUNTRY_SQL, [
-        period.from,
-        period.to,
-        countryId ?? null,
-      ]);
-      const byRegion = await c.query(BY_REGION_SQL, [
-        period.from,
-        period.to,
-        countryId ?? null,
-      ]);
+      let unitName: string | null = null;
+      let unitLevel: string | null = null;
+      if (unitId) {
+        const unit = await c.query<{ name: string; level: string }>(
+          'SELECT name, level::text AS level FROM org_units WHERE id = $1',
+          [unitId],
+        );
+        if (!unit.rows[0]) {
+          throw new ForbiddenException(
+            'Your org unit could not be found, so there is no unit KPI report to show.',
+          );
+        }
+        unitName = String(unit.rows[0].name);
+        unitLevel = String(unit.rows[0].level);
+      }
+
+      const totals = await c.query(REPORT_SQL, params);
+      const byCountry = await c.query(BY_COUNTRY_SQL, params);
+      const byRegion = await c.query(BY_REGION_SQL, params);
 
       const t = totals.rows[0] as Row;
       const countries: CountryKpi[] = byCountry.rows.map((raw) => {
@@ -410,11 +464,29 @@ export class KpisService {
       });
 
       const figure: KpiTotals = this.totalsFrom(t);
+      const isCountryUnit = unitLevel === 'country';
       return {
         period,
-        scope: countryId ? 'country' : 'global',
-        countryId: countryId ?? null,
-        countryName: countryId ? (countries[0]?.countryName ?? null) : null,
+        scope: isAdmin
+          ? effectiveCountryId
+            ? 'country'
+            : 'global'
+          : 'unit',
+        countryId: isAdmin
+          ? effectiveCountryId
+          : isCountryUnit
+            ? unitId
+            : null,
+        countryName: isAdmin
+          ? effectiveCountryId
+            ? (countries[0]?.countryName ?? null)
+            : null
+          : isCountryUnit
+            ? unitName
+            : null,
+        unitId: isAdmin ? null : unitId,
+        unitName: isAdmin ? null : unitName,
+        unitLevel: isAdmin ? null : unitLevel,
         totals: figure,
         countries,
         targets: this.verdicts(figure),
@@ -466,6 +538,17 @@ export class KpisService {
 
   // ------------------------------------------------------------------ export
 
+  /** What the report covers, in words a forwarded file can carry on its face. */
+  private scopeLabel(report: KpiReport): string {
+    if (report.unitId) {
+      const name = report.unitName ?? report.unitId;
+      return report.unitLevel
+        ? `own unit: ${name} (${report.unitLevel}) and below`
+        : `own unit: ${name} and below`;
+    }
+    return report.countryName ?? 'all countries (global)';
+  }
+
   /** A CSV of the country/region table, for a Directorate pack. */
   toCsv(report: KpiReport): string {
     const rows: string[][] = [
@@ -498,9 +581,23 @@ export class KpisService {
         ]);
       }
     }
+    // A unit report below country level has no country rows to print; without
+    // this row the download would be a header over nothing, with the real
+    // figures only in the comment lines. The totals row is the report.
+    if (report.unitId && report.countries.length === 0) {
+      rows.push([
+        report.unitName ?? report.unitId,
+        '(unit total)',
+        String(report.totals.decisions),
+        String(report.totals.totalConverts),
+        String(report.totals.totalMembers),
+        '',
+      ]);
+    }
     const head = [
       `# Go-Ye KPI report — ${report.period.label}`,
       `# ${report.period.from} to ${report.period.to}; generated ${report.generatedAt}`,
+      `# Scope: ${this.scopeLabel(report)}`,
       `# Follow-up completion target: ${TARGETS.followupCompletionPct.target}% ` +
         `(actual ${report.totals.followupCompletionPct}%)`,
     ];
@@ -527,6 +624,18 @@ export class KpisService {
         .join('');
 
     const body: string[] = [];
+    if (report.unitId && report.countries.length === 0) {
+      body.push(
+        `<Row>${cells([
+          report.unitName ?? report.unitId,
+          '(unit total)',
+          report.totals.decisions,
+          report.totals.totalConverts,
+          report.totals.totalMembers,
+          '',
+        ])}</Row>`,
+      );
+    }
     for (const country of report.countries) {
       body.push(
         `<Row>${cells([

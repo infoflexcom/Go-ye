@@ -51,6 +51,25 @@ EXPECTED_Q1 = {
 EXPECTED_COUNTRIES = {"Nigeria": 10, "Ghana": 3}
 EXPECTED_REGIONS = {"Lagos Region": 10, "Accra Region": 3}
 
+# The same quarter scoped to Lagos Region ($4): every Nigeria row, no Ghana row.
+# Contacted is 5 of 10 (not 5 of 13), baptised 2 of 10, planted 1 of 10.
+EXPECTED_LAGOS_Q1 = {
+    "tractsShared": 2,
+    "tractsOpened": 3,
+    "decisions": 10,
+    "contactedWithin24hPct": 50,
+    "followupCompletionPct": 75,
+    "baptisedWithin6MonthsPct": 20,
+    "plantedWithin6MonthsPct": 10,
+    "neglectedConverts": 0,
+    "activeSoulWinners": 1,
+    "parishesOnboarded": 1,
+    "parishesTotal": 1,
+    "totalConverts": 10,
+    "totalMembers": 12,
+}
+LAGOS_REGION_ID = "a0000000-0000-4000-8000-000000000002"
+
 
 def extract(name: str) -> str:
     source = SERVICE.read_text(encoding="utf-8")
@@ -120,7 +139,9 @@ def main() -> int:
             print(f"{script} failed:\n{proc.stderr}", file=sys.stderr)
             return 1
 
-    period = ["2026-01-01", "2026-03-31", ""]
+    # $3 is the Admin country pin (empty = all countries); $4 is a non-Admin
+    # caller's own-unit pin. Exactly one of them is set for a given scope.
+    period = ["2026-01-01", "2026-03-31", "", ""]
 
     print("global totals, 2026 Q1:")
     out = run_sql(url, extract("REPORT_SQL"), period)
@@ -168,13 +189,32 @@ def main() -> int:
 
     # The quarter must exclude May's convert; the year must include it.
     print("\nthe period is real (2026 full year includes the May convert):")
-    out = run_sql(url, extract("REPORT_SQL"), ["2026-01-01", "2026-12-31", ""])
+    out = run_sql(url, extract("REPORT_SQL"), ["2026-01-01", "2026-12-31", "", ""])
     decisions = int(out.splitlines()[0].split("\t")[2])
     if decisions != 14:
         problems += 1
         print(f"  FAIL decisions got {decisions} want 14")
     else:
         print(f"  ok   decisions got {decisions} want 14")
+
+    # A non-Admin's report: pinned to their own unit ($4), never global.
+    print("\nscoped to Lagos Region, 2026 Q1 (own unit and below):")
+    out = run_sql(url, extract("REPORT_SQL"), ["2026-01-01", "2026-03-31", "", LAGOS_REGION_ID])
+    values = out.splitlines()[0].split("\t") if out else []
+    scoped = dict(zip(keys, [int(v) for v in values]))
+    for key, want in EXPECTED_LAGOS_Q1.items():
+        got = scoped.get(key)
+        status = "ok  " if got == want else "FAIL"
+        if got != want:
+            problems += 1
+        print(f"  {status} {key:28} got {got!s:>4}  want {want:>4}")
+
+    out = run_sql(url, extract("BY_COUNTRY_SQL"), ["2026-01-01", "2026-03-31", "", LAGOS_REGION_ID])
+    if out.strip():
+        problems += 1
+        print(f"  FAIL a below-country unit report must list no countries, got: {out!r}")
+    else:
+        print("  ok   no country rows leak into a below-country unit report")
 
     print()
     if problems:

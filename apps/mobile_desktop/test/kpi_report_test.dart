@@ -204,17 +204,22 @@ void main() {
     return transport;
   }
 
-  test('the report is offered to Admin only', () {
-    // The endpoint is Admin-only, so the destination is too. Hiding it is
-    // courtesy rather than security — the API refuses everyone else — but a
-    // destination nobody can use is still a broken menu item.
+  test('the report is offered to Admin and to every unit member', () {
+    // The API pins each caller to their scope server-side (Admin: global or a
+    // country; anyone else: their own unit and below), so the destination is
+    // offered wherever a report can actually be served. An account attached
+    // to no unit and not Admin has no scoped report, so it is not offered.
     List<String> keys(String role) => goYeDestinations(testSession(role: role))
         .map((GoYeDestination d) => d.key)
         .toList();
 
     expect(keys('ADMIN'), contains('kpiReport'));
-    expect(keys('PARISH_PASTOR_ADMIN'), isNot(contains('kpiReport')));
-    expect(keys('COUNTRY_LEADER'), isNot(contains('kpiReport')));
+    expect(keys('PARISH_PASTOR_ADMIN'), contains('kpiReport'));
+    expect(keys('COUNTRY_LEADER'), contains('kpiReport'));
+    final List<String> noUnit = goYeDestinations(
+      testSession(role: 'SOUL_WINNER', unitId: null, path: null),
+    ).map((GoYeDestination d) => d.key).toList();
+    expect(noUnit, isNot(contains('kpiReport')));
   });
 
   test('the report does not push a fifth item onto the phone bottom bar', () {
@@ -246,6 +251,51 @@ void main() {
     // and it must read "31", not "31.0": the API sends JSON numbers, which Dart
     // reads as double, and an unrounded note is what a Directorate would see.
     expect(find.text('31 opened'), findsOneWidget);
+  });
+
+  testWidgets('a unit leader sees their own scoped report, with no country comparison', (
+    WidgetTester tester,
+  ) async {
+    KpiReportScreen.writer = (String name, String content) async =>
+        SavedExport(path: '/tmp/$name', bytes: content.length);
+    addTearDown(() => KpiReportScreen.writer = saveExport);
+
+    final Map<String, Object?> body = reportJson();
+    body['scope'] = 'unit';
+    body['unitId'] = 'unit-parish';
+    body['unitName'] = 'Lagos Region';
+    body['unitLevel'] = 'region';
+    body['countryId'] = null;
+    body['countryName'] = null;
+    body['countries'] = <Object?>[];
+
+    final FakeTransport transport = await pumpReport(
+      tester,
+      body: body,
+      role: 'REGION_LEADER',
+      extra: <String, Object? Function(ApiRequest)>{
+        'GET /kpis/report/export': (ApiRequest _) => '# scoped\n',
+      },
+    );
+
+    // The scope is named on the report itself, and there is no country table
+    // or country filter to widen it with: the totals above ARE the report.
+    expect(find.textContaining('Lagos Region'), findsOneWidget);
+    expect(find.textContaining('own and including everything below'), findsOneWidget);
+    expect(find.byKey(KpiReportScreen.countriesKey), findsNothing);
+    expect(find.byIcon(Icons.filter_alt_outlined), findsNothing);
+    expect(find.text('Nigeria'), findsNothing);
+    expect(find.text('Ghana'), findsNothing);
+
+    // Downloading still works, and never asks the API for a country scope.
+    await tester.tap(find.byKey(KpiReportScreen.exportKey));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('kpi-export-csv')));
+    await tester.pumpAndSettle();
+    final ApiRequest export = transport.requests.lastWhere(
+      (ApiRequest r) => r.url == '/kpis/report/export',
+    );
+    expect(export.query?['countryId'], isNull);
   });
 
   testWidgets('judges the 60% follow-up target on the tile', (

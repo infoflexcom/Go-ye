@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:goye/data/local_store.dart';
@@ -140,6 +142,15 @@ void main() {
     expect(find.text('Offline Ada'), findsOneWidget);
     expect(find.text('to sync'), findsOneWidget);
     expect(store.rows.keys, contains('converts_cache'));
+
+    // "I will follow up this decision" defaults on, and the queued payload
+    // carries the recorder's own id so the server schedules the Day 1/3/7
+    // ladder to them explicitly (testSession's id is 'user-1').
+    final List<dynamic> queued =
+        jsonDecode(store.rows['sync_queue']!) as List<dynamic>;
+    final Map<String, dynamic> payload =
+        (queued.single as Map)['payload'] as Map<String, dynamic>;
+    expect(payload['assignedFollowupUserId'], 'user-1');
   });
 
   testWidgets('the detail screen advances the stage through the API', (

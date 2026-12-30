@@ -198,9 +198,11 @@ List<GoYeDestination> goYeDestinations(SessionState session) {
         // "feedbackInbox". Caught by check_i18n once it learned to read these.
         key: 'messageInbox',
       ),
-    // Phase 8.1. Admin-only for the same reason as the messages screen: the
-    // endpoint refuses everyone else, so hiding it is courtesy, not security.
-    if (session.isAdmin)
+    // Phase 8.1, widened: Admin reads the global/country report; everyone
+    // attached to a unit reads their own unit-and-below report from the same
+    // screen. The API pins the scope server-side, so offering the destination
+    // to unit members is safe — hiding it was the only thing stopping them.
+    if (session.isAdmin || session.user?.orgUnitId != null)
       const GoYeDestination(
         path: GoYeRoutes.kpiReportPath,
         icon: Icons.insights_outlined,

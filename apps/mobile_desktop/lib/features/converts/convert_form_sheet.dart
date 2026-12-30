@@ -24,6 +24,7 @@ class ConvertFormSheet extends ConsumerStatefulWidget {
   static const Key saveKey = Key('convert-form-save');
   static const Key unitPickerKey = Key('convert-form-unit');
   static const Key nearestParishKey = Key('convert-form-nearest');
+  static const Key followUpSelfKey = Key('convert-form-followup-self');
   static const Key errorKey = Key('convert-form-error');
 
   @override
@@ -35,6 +36,12 @@ class _ConvertFormSheetState extends ConsumerState<ConvertFormSheet> {
   final TextEditingController _phone = TextEditingController();
   final TextEditingController _address = TextEditingController();
   bool _consent = false;
+
+  /// The recorder takes the follow-up by default — the person who won the
+  /// decision is rarely the wrong person to make the first call. Turning it
+  /// off hands the reminders to the leader of the unit the decision is
+  /// registered in (see [_followUpAssigneeId]).
+  bool _followUpMyself = true;
   bool _busy = false;
   String? _error;
   String? _language;
@@ -82,6 +89,28 @@ class _ConvertFormSheetState extends ConsumerState<ConvertFormSheet> {
     return parishes.first.id;
   }
 
+  /// Who the server should assign the Day 1/3/7 ladder to.
+  ///
+  /// "Myself" sends the signed-in user's own id explicitly, so the assignment
+  /// is a choice the form made rather than a default nobody noticed. Turning
+  /// it off names the leader of the registering unit, falling back to the
+  /// nearest parish's leader; with neither named the field is omitted and the
+  /// server's creator default applies.
+  String? _followUpAssigneeId(SessionState session, List<UnitNode> units) {
+    if (_followUpMyself) {
+      final String? me = session.user?.id;
+      return (me == null || me.isEmpty) ? null : me;
+    }
+    for (final UnitNode u in units) {
+      if (u.id == _unitId && u.leaderUserId != null) return u.leaderUserId;
+    }
+    final String? suggested = nearestParish(units);
+    for (final UnitNode u in units) {
+      if (u.id == suggested && u.leaderUserId != null) return u.leaderUserId;
+    }
+    return null;
+  }
+
   Future<void> _save() async {
     final String name = _name.text.trim();
     if (name.length < 2) {
@@ -104,6 +133,9 @@ class _ConvertFormSheetState extends ConsumerState<ConvertFormSheet> {
       _error = null;
     });
     try {
+      final SessionState session = ref.read(sessionProvider);
+      final List<UnitNode> units =
+          ref.read(unitsProvider).value ?? const <UnitNode>[];
       await ref
           .read(convertsRepositoryProvider)
           .create(
@@ -114,6 +146,7 @@ class _ConvertFormSheetState extends ConsumerState<ConvertFormSheet> {
             address: _address.text.trim(),
             language: _language,
             decisionDate: _decisionDate,
+            assignedFollowupUserId: _followUpAssigneeId(session, units),
           );
       ref.invalidate(convertsProvider);
       if (mounted) Navigator.of(context).pop(true);
@@ -298,6 +331,19 @@ class _ConvertFormSheetState extends ConsumerState<ConvertFormSheet> {
                   ],
                 );
               },
+            ),
+            const SizedBox(height: 12),
+            SwitchListTile(
+              key: ConvertFormSheet.followUpSelfKey,
+              value: _followUpMyself,
+              title: Text(strings.get('followUpMyself')),
+              subtitle: Text(
+                strings.get(
+                  _followUpMyself ? 'followUpMyselfHint' : 'followUpLeaderHint',
+                ),
+              ),
+              onChanged: (bool v) => setState(() => _followUpMyself = v),
+              contentPadding: EdgeInsets.zero,
             ),
             const SizedBox(height: 12),
             CheckboxListTile(

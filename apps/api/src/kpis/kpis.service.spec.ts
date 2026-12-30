@@ -14,13 +14,25 @@
  *  - the exporters' escaping, because a parish called `St. John's, Ikeja` must not
  *    become two CSV columns.
  */
-import { BadRequestException } from '@nestjs/common';
+import { BadRequestException, ForbiddenException } from '@nestjs/common';
 import { RequestUser } from '../db/db.service';
 import { KpisService, KpiTotals } from './kpis.service';
 
 const ADMIN: RequestUser = {
   id: '33333333-3333-4333-8333-333333333333',
   role: 'ADMIN',
+  orgUnitId: null,
+};
+
+const REGION_LEADER: RequestUser = {
+  id: '22222222-2222-4222-8222-222222222222',
+  role: 'REGION_LEADER',
+  orgUnitId: '22222222-2222-4222-8222-222222222201',
+};
+
+const NO_UNIT: RequestUser = {
+  id: '11111111-1111-4111-8111-111111111111',
+  role: 'SOUL_WINNER',
   orgUnitId: null,
 };
 
@@ -257,6 +269,8 @@ describe('KpisService report assembly', () => {
     for (const call of kpiCalls) {
       expect(call.params.slice(0, 2)).toEqual(['2026-04-01', '2026-06-30']);
       expect(call.params[2]).toBe('c1');
+      // Admin scopes carry no own-unit pin; `$4` is the non-Admin slot.
+      expect(call.params[3]).toBeNull();
     }
   });
 
@@ -268,6 +282,55 @@ describe('KpisService report assembly', () => {
     );
     expect(global.scope).toBe('global');
     expect(global.countryId).toBeNull();
+    expect(global.unitId).toBeNull();
+    expect(global.unitName).toBeNull();
+    expect(global.unitLevel).toBeNull();
+  });
+
+  it('pins a non-admin report to their own unit and ignores countryId', async () => {
+    const { db, calls } = dbFor((sql) => {
+      if (sql.includes('SELECT name, level::text AS level FROM org_units')) {
+        return [{ name: 'Lagos Region', level: 'region' }];
+      }
+      if (sql.includes('region_id') || sql.includes('country_name')) return [];
+      return [TOTALS_ROW];
+    });
+    const report = await new KpisService(db as never).report(
+      REGION_LEADER,
+      service.period({ quarter: '2026-Q1' }),
+      // A non-Admin asking for another country must not widen their scope.
+      'c2',
+    );
+
+    expect(report.scope).toBe('unit');
+    expect(report.unitId).toBe(REGION_LEADER.orgUnitId);
+    expect(report.unitName).toBe('Lagos Region');
+    expect(report.unitLevel).toBe('region');
+    expect(report.countryId).toBeNull();
+    expect(report.countryName).toBeNull();
+    expect(report.countries).toEqual([]);
+
+    const kpiCalls = calls.filter(
+      (c) =>
+        !c.sql.includes('SET LOCAL') &&
+        !c.sql.includes('SELECT name, level::text AS level FROM org_units'),
+    );
+    expect(kpiCalls).toHaveLength(3);
+    for (const call of kpiCalls) {
+      expect(call.params.slice(0, 2)).toEqual(['2026-01-01', '2026-03-31']);
+      expect(call.params[2]).toBeNull();
+      expect(call.params[3]).toBe(REGION_LEADER.orgUnitId);
+    }
+  });
+
+  it('refuses a unit report for an account attached to no unit', async () => {
+    const { db } = assembled();
+    await expect(
+      new KpisService(db as never).report(
+        NO_UNIT,
+        service.period({ year: '2026' }),
+      ),
+    ).rejects.toThrow(ForbiddenException);
   });
 });
 
@@ -297,6 +360,9 @@ describe('KpisService export', () => {
     scope: 'global' as const,
     countryId: null,
     countryName: null,
+    unitId: null,
+    unitName: null,
+    unitLevel: null,
     totals: TOTALS_ROW_GUESS(),
     countries: [
       {
@@ -347,6 +413,27 @@ describe('KpisService export', () => {
     expect(xml).toContain('<Row>');
     // A parser must find the same number of rows we wrote.
     expect((xml.match(/<Row>/g) ?? []).length).toBe(1 + 2);
+  });
+
+  it('prints the unit scope and a unit-total row when there are no countries', () => {
+    const unitReport = {
+      ...report,
+      scope: 'unit' as const,
+      unitId: 'r1',
+      unitName: 'Lagos Region',
+      unitLevel: 'region',
+      countries: [],
+    };
+
+    const csv = service.toCsv(unitReport);
+    expect(csv).toContain('# Scope: own unit: Lagos Region (region) and below');
+    expect(csv).toContain('Lagos Region,(unit total),52,252,252,');
+
+    const xml = service.toSpreadsheetXml(unitReport);
+    expect(xml).toContain('(unit total)');
+    expect(xml).toContain('Lagos Region');
+    // Header plus the one unit row: a unit download must not be an empty sheet.
+    expect((xml.match(/<Row>/g) ?? []).length).toBe(2);
   });
 });
 

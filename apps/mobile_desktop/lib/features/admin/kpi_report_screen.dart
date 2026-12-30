@@ -9,6 +9,7 @@ import '../../common/language.dart';
 import '../../common/ui_states.dart';
 import '../../data/export_files.dart';
 import '../../data/kpi_repository.dart';
+import '../../data/session.dart';
 import '../../theme/app_theme.dart';
 import '../dashboard/kpi_widgets.dart';
 
@@ -21,11 +22,11 @@ String _n(num value) => '${value.round()}';
 
 /// 8.1 — the Directorate's quarterly and annual report.
 ///
-/// Admin-only, like the endpoint it reads. The screen answers the question the
-/// brief asks ("how is the work going this quarter, country by country") and
-/// deliberately does not try to be the per-unit dashboard: that one answers "how
-/// is *my* unit doing" and is reachable by every leader. Two screens because they
-/// answer two questions, not because the same numbers are drawn twice.
+/// One screen, two scopes decided by the API: Admin reads the Directorate
+/// question ("how is the work going this quarter, country by country"); every
+/// other signed-in user reads the same figures pinned to their own unit and
+/// below. The screen never widens that scope itself — there is no country
+/// filter for a unit report, because the server would ignore it anyway.
 class KpiReportScreen extends ConsumerStatefulWidget {
   const KpiReportScreen({super.key});
 
@@ -66,6 +67,7 @@ class _KpiReportScreenState extends ConsumerState<KpiReportScreen> {
   @override
   Widget build(BuildContext context) {
     final Strings strings = context.strings;
+    final SessionState session = ref.watch(sessionProvider);
     // One watch: watching the same provider twice builds two subscriptions and
     // makes it possible for the export button to disagree with the body about
     // whether there is a report.
@@ -134,6 +136,7 @@ class _KpiReportScreenState extends ConsumerState<KpiReportScreen> {
                 ),
                 data: (KpiReportModel data) => _ReportBody(
                   report: data,
+                  allowCountryFilter: session.isAdmin,
                   onCountry: (String? id) => setState(() {
                     _period = _period.inCountry(id);
                   }),
@@ -151,7 +154,10 @@ class _KpiReportScreenState extends ConsumerState<KpiReportScreen> {
   /// widget so the two stay honest about who owns the choice.
   void _setPeriod(KpiPeriod next) {
     setState(() {
-      _period = next.inCountry(_period.countryId);
+      // Only Admin narrowing survives a period change; a unit report has no
+      // country to preserve, and carrying one would imply a wider scope.
+      final bool isAdmin = ref.read(sessionProvider).isAdmin;
+      _period = next.inCountry(isAdmin ? _period.countryId : null);
       _exported = null;
       _exportError = null;
     });
@@ -393,11 +399,16 @@ class _PeriodPicker extends StatelessWidget {
 class _ReportBody extends StatelessWidget {
   const _ReportBody({
     required this.report,
+    required this.allowCountryFilter,
     required this.onCountry,
     required this.onTarget,
   });
 
   final KpiReportModel report;
+
+  /// False for a unit-scoped report: the country list, when shown at all (a
+  /// country leader's own country), is read-only context, not a filter.
+  final bool allowCountryFilter;
   final ValueChanged<String?> onCountry;
   final VoidCallback onTarget;
 
@@ -412,10 +423,21 @@ class _ReportBody extends StatelessWidget {
       children: <Widget>[
         Text(
           '${report.period.label}'
-          '${report.countryName == null ? '' : ' · ${report.countryName}'}',
+          // A country leader's unit IS the country, and the API names both:
+          // print the name once, not "Nigeria · Nigeria".
+          '${report.countryName == null || report.countryName == report.unitName ? '' : ' · ${report.countryName}'}'
+          '${report.unitName == null ? '' : ' · ${report.unitName}'}',
           style: Theme.of(context).textTheme.titleLarge,
         ),
-        if (report.countryName != null)
+        if (report.unitLevel != null)
+          Text(
+            strings.get(
+              'ownAndBelow',
+              <String, Object?>{'level': report.unitLevel},
+            ),
+            style: Theme.of(context).textTheme.labelMedium,
+          ),
+        if (allowCountryFilter && report.countryName != null)
           Align(
             alignment: Alignment.centerLeft,
             child: TextButton.icon(
@@ -516,27 +538,42 @@ class _ReportBody extends StatelessWidget {
           ],
         ),
         const SizedBox(height: 18),
-        Row(
-          children: <Widget>[
-            Expanded(
-              child: Text(
-                strings.get('byCountryAndRegion'),
-                style: Theme.of(context).textTheme.titleMedium,
+        // The country section is Admin's comparison view. A unit report below
+        // country level has no countries to compare, and showing an empty
+        // "by country" table under a unit's own totals would read as missing
+        // data rather than as a scope. The targets button stays either way.
+        if (allowCountryFilter || report.countries.isNotEmpty) ...<Widget>[
+          Row(
+            children: <Widget>[
+              Expanded(
+                child: Text(
+                  strings.get('byCountryAndRegion'),
+                  style: Theme.of(context).textTheme.titleMedium,
+                ),
               ),
-            ),
-            TextButton(
+              TextButton(
+                key: KpiReportScreen.targetKey,
+                onPressed: onTarget,
+                child: Text(strings.get('targetsExplained')),
+              ),
+            ],
+          ),
+          const SizedBox(height: 6),
+          _CountryTable(
+            key: KpiReportScreen.countriesKey,
+            countries: report.countries,
+            allowCountryFilter: allowCountryFilter,
+            onCountry: onCountry,
+          ),
+        ] else
+          Align(
+            alignment: Alignment.centerRight,
+            child: TextButton(
               key: KpiReportScreen.targetKey,
               onPressed: onTarget,
               child: Text(strings.get('targetsExplained')),
             ),
-          ],
-        ),
-        const SizedBox(height: 6),
-        _CountryTable(
-          key: KpiReportScreen.countriesKey,
-          countries: report.countries,
-          onCountry: onCountry,
-        ),
+          ),
         const SizedBox(height: 24),
         Center(
           child: Text(
@@ -560,10 +597,16 @@ class _CountryTable extends StatelessWidget {
     super.key,
     required this.countries,
     required this.onCountry,
+    this.allowCountryFilter = true,
   });
 
   final List<CountryKpiModel> countries;
   final ValueChanged<String?> onCountry;
+
+  /// Whether a country row may narrow the report. Only Admin narrows; a
+  /// country leader already sees exactly their own country, so the affordance
+  /// would promise a choice the API rightly refuses to honour.
+  final bool allowCountryFilter;
 
   @override
   Widget build(BuildContext context) {
@@ -592,11 +635,13 @@ class _CountryTable extends StatelessWidget {
                 }),
                 style: const TextStyle(fontSize: 12),
               ),
-              trailing: IconButton(
-                tooltip: strings.get('countryOnly'),
-                icon: const Icon(Icons.filter_alt_outlined, size: 18),
-                onPressed: () => onCountry(country.countryId),
-              ),
+              trailing: allowCountryFilter
+                  ? IconButton(
+                      tooltip: strings.get('countryOnly'),
+                      icon: const Icon(Icons.filter_alt_outlined, size: 18),
+                      onPressed: () => onCountry(country.countryId),
+                    )
+                  : null,
               children: <Widget>[
                 for (final RegionKpiModel region in country.regions)
                   ListTile(

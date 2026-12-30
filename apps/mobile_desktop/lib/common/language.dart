@@ -1624,6 +1624,36 @@ class Strings {
           GoYeLanguage.fr: 'Enregistrer la décision',
           GoYeLanguage.pcm: 'Save decision',
         },
+        'followUpMyself': <GoYeLanguage, String>{
+          GoYeLanguage.en: 'I will follow up this decision',
+          GoYeLanguage.yo: 'Èmi ni yóò tọ́jú ìpinnu yìí',
+          GoYeLanguage.ha: 'Zan bibiyar wannan shawara',
+          GoYeLanguage.ig: 'Mụ onwe m ga soro mkpebi a',
+          GoYeLanguage.fr: 'Je suivrai cette décision',
+          GoYeLanguage.pcm: 'Na me go follow up dis decision',
+        },
+        'followUpMyselfHint': <GoYeLanguage, String>{
+          GoYeLanguage.en: 'The Day 1/3/7 reminders will be assigned to you.',
+          GoYeLanguage.yo: 'A ó fi ìránnití Ọjọ́ 1/3/7 lé ọ lọ́wọ́.',
+          GoYeLanguage.ha: 'Za a ba ka ayyukan tunatarwa na Rana 1/3/7.',
+          GoYeLanguage.ig: 'A ga ekenye ọrụ ncheta ụbọchị 1/3/7 gị.',
+          GoYeLanguage.fr: 'Les rappels des jours 1/3/7 vous seront assignés.',
+          GoYeLanguage.pcm: 'Di Day 1/3/7 reminders go dey your hand.',
+        },
+        'followUpLeaderHint': <GoYeLanguage, String>{
+          GoYeLanguage.en:
+              'The reminders will be assigned to the unit leader, where one is named.',
+          GoYeLanguage.yo:
+              'A ó fi àwọn ìránnití lé olórí ẹ̀ka lọ́wọ́, níbi tí a bá ti dárúkọ rẹ̀.',
+          GoYeLanguage.ha:
+              'Za a ba shugaban sashen ayyukan tunatarwa, inda aka ambaci shi.',
+          GoYeLanguage.ig:
+              'A ga ekenye ọrụ ncheta ahụ nye onye ndu nkeji, ọ bụrụ na akpọrọ ya aha.',
+          GoYeLanguage.fr:
+              'Les rappels seront assignés au responsable de l’unité, lorsqu’il est nommé.',
+          GoYeLanguage.pcm:
+              'Di reminders go dey di unit leader hand, if dem name am.',
+        },
         'fullName': <GoYeLanguage, String>{
           GoYeLanguage.en: 'Full name',
           GoYeLanguage.yo: 'Orúkọ kíkún',

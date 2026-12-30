@@ -343,6 +343,13 @@ class _UnitTile extends ConsumerWidget {
       messenger.showSnackBar(
         SnackBar(content: Text(strings.errorText(e))),
       );
+    } catch (_) {
+      // A decode failure is not an ApiException, and swallowing it here is what
+      // made a tapped unit look inert when the stats shape changed underneath
+      // the client. Say the load failed; the detail is in the error text.
+      messenger.showSnackBar(
+        SnackBar(content: Text(strings.get('couldNotLoadUnit'))),
+      );
     }
   }
 

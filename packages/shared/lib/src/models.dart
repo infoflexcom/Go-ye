@@ -2798,6 +2798,9 @@ class KpiReportModel {
   final String scope;
   final String? countryId;
   final String? countryName;
+  final String? unitId;
+  final String? unitName;
+  final String? unitLevel;
   final KpiTotalsModel totals;
   final List<CountryKpiModel> countries;
   final KpiTargetsModel targets;
@@ -2808,6 +2811,9 @@ class KpiReportModel {
     required this.scope,
     required this.countryId,
     required this.countryName,
+    this.unitId,
+    this.unitName,
+    this.unitLevel,
     required this.totals,
     required this.countries,
     required this.targets,
@@ -2820,6 +2826,9 @@ class KpiReportModel {
       scope: json['scope'] as String,
       countryId: (json['countryId'] ?? json['country_id']) as String?,
       countryName: (json['countryName'] ?? json['country_name']) as String?,
+      unitId: (json['unitId'] ?? json['unit_id']) as String?,
+      unitName: (json['unitName'] ?? json['unit_name']) as String?,
+      unitLevel: (json['unitLevel'] ?? json['unit_level']) as String?,
       totals: KpiTotalsModel.fromJson(json['totals'] as Map<String, dynamic>),
       countries: (json['countries'] as List<dynamic>).map((e) => CountryKpiModel.fromJson(e as Map<String, dynamic>)).toList(),
       targets: KpiTargetsModel.fromJson(json['targets'] as Map<String, dynamic>),
@@ -2833,6 +2842,9 @@ class KpiReportModel {
     map['scope'] = scope;
     map['countryId'] = countryId;
     map['countryName'] = countryName;
+    if (unitId != null) map['unitId'] = unitId;
+    if (unitName != null) map['unitName'] = unitName;
+    if (unitLevel != null) map['unitLevel'] = unitLevel;
     map['totals'] = totals.toJson();
     map['countries'] = countries.map((e) => e.toJson()).toList();
     map['targets'] = targets.toJson();
@@ -2845,6 +2857,9 @@ class KpiReportModel {
     String? scope,
     String? countryId,
     String? countryName,
+    String? unitId,
+    String? unitName,
+    String? unitLevel,
     KpiTotalsModel? totals,
     List<CountryKpiModel>? countries,
     KpiTargetsModel? targets,
@@ -2855,6 +2870,9 @@ class KpiReportModel {
       scope: scope ?? this.scope,
       countryId: countryId ?? this.countryId,
       countryName: countryName ?? this.countryName,
+      unitId: unitId ?? this.unitId,
+      unitName: unitName ?? this.unitName,
+      unitLevel: unitLevel ?? this.unitLevel,
       totals: totals ?? this.totals,
       countries: countries ?? this.countries,
       targets: targets ?? this.targets,
@@ -5436,7 +5454,7 @@ class UnitStatsModel {
 
   factory UnitStatsModel.fromJson(Map<String, dynamic> json) {
     return UnitStatsModel(
-      unitId: (json['unitId'] ?? json['unit_id']) as String,
+      unitId: (json['unitId'] ?? json['unit_id'] ?? json['id']) as String,
       level: json['level'] as String,
       name: json['name'] as String,
       path: json['path'] as String,

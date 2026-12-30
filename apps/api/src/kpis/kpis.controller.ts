@@ -10,7 +10,7 @@ import {
 import { IsIn, IsOptional, IsUUID, Matches } from 'class-validator';
 import { Response } from 'express';
 import { AuthedRequest, callerOf } from '../auth/authed-request';
-import { Roles, RolesGuard } from '../auth/guards';
+import { RolesGuard } from '../auth/guards';
 import { KpiReportModel } from '../common/api-models';
 import { renderKpiReportPdf } from './kpi-pdf';
 import { KpiReport, KpisService } from './kpis.service';
@@ -59,7 +59,8 @@ class PeriodQuery {
 
   @ApiPropertyOptional({
     format: 'uuid',
-    description: 'Limit the report to one country; omit for all countries.',
+    description:
+      'Admin only: limit the report to one country. Ignored for non-Admin callers, whose report is always their own unit and below.',
   })
   @IsOptional()
   @IsUUID()
@@ -82,24 +83,24 @@ class ExportQuery extends PeriodQuery {
 /**
  * Phase 8.1 — the Directorate's quarterly and annual report.
  *
- * Admin-only, like the rest of the administrative surface. The Directorate is
- * read by an Admin account, and a leader's numbers arrive through their own
- * dashboard, which is scoped by RLS. There is deliberately no "my unit" variant
- * here: a report that is printed should be about the church, not about the
- * person printing it.
+ * Scope is enforced in the service, not by excluding non-Admins outright.
+ * Admin reads the Directorate shapes (global, or one country). Every other
+ * signed-in user gets the same report pinned to their own org unit and below
+ * (`scope: 'unit'`), so a leader can print their quarter without ever being
+ * handed the church-wide totals. A `countryId` from a non-Admin is ignored
+ * rather than honoured, because honouring it could only widen their scope.
  */
 @ApiTags('kpis')
 @ApiBearerAuth()
 @Controller('kpis')
 @UseGuards(RolesGuard)
-@Roles('ADMIN')
 export class KpisController {
   constructor(private readonly service: KpisService) {}
 
   @Get('report')
   @ApiOperation({
     summary:
-      'Quarterly or annual KPI report: totals, per country, and per region, with the 60% follow-up target stated and judged',
+      'Quarterly or annual KPI report: Admin sees totals by country and region; other users see their own unit and below. The 60% follow-up target is stated and judged',
   })
   @ApiOkResponse({ type: KpiReportModel })
   report(

@@ -1520,3 +1520,39 @@ failed gate sign-in release a still-`restoring` session to the Sign in
 screen instead of leaving the splash up while the timed-out inner future is
 still in flight. `restore()` itself only reads the local store and always
 resolves; the gate path was the one route that could strand the splash.
+
+---
+
+## D-76 — The KPI report is scoped by the caller; unit-stats names its id
+
+**Found on a real PC, 2026-12-30.** Two defects arrived together. Tapping
+**Abuja Region** in Units did nothing in the installed app: `GET
+/org-units/:id/stats` selected `o.id`, while `UnitStatsModel.fromJson` read
+only `unitId`/`unit_id` and threw — and the tap handler caught only
+`ApiException`, so the failure was silent. The widget test had faked the
+camelCase shape, which is why green tests shipped a dead tap.
+
+And the KPI report was Admin-only by a deliberate earlier decision ("a report
+that is printed should be about the church, not about the person printing
+it"). The owner reversed that: each level reads its own unit downward, in the
+Dashboard and in its KPI download — never the global totals.
+
+**Chosen: scope is a server fact, not a role gate.** The endpoint is open to
+every signed-in user; the service pins non-Admins to `user.orgUnitId`
+(`scope: 'unit'`, `$4`), ignores any `countryId` they send, and refuses an
+account attached to no unit. Admin keeps `global`/`country`. The SQL gained
+explicit scope predicates on every figure (RLS remains the second line), and
+cached totals are read from the scope root's `unit_stats` row only — summing
+`total_converts` over every descendant counts each convert once per ancestor,
+which the KPI probe fixture now proves (10, not 40).
+
+**The stats shape is fixed on both sides.** The server aliases `o.id AS
+unit_id` to match its own OpenAPI model, and the client generator accepts
+`id` as well (`MODEL_ALIASES`), so an older server against a newer app — the
+exact pairing that broke — parses instead of throwing. The tap handler also
+now reports non-API failures instead of swallowing them.
+
+**New Decision follow-up.** The convert form's "I will follow up this
+decision" switch defaults on and sends `assignedFollowupUserId` explicitly:
+the assignment is a recorded choice, not an unnoticed server default. Off
+names the registering unit's leader where one is recorded.

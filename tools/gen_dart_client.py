@@ -49,6 +49,14 @@ TYPE_MAP = {
 # generated Dart honest about what is required and what the JSON key is.
 # Response models are *not* listed here: they mirror the SQL columns.
 # ---------------------------------------------------------------------------
+# Response-model key aliases beyond camelCase/snake_case. `UnitStatsModel.unitId`
+# is the one case where the SQL column is simply `id`: older servers return that
+# bare `id`, newer ones alias it to `unit_id`, and the client must read both or a
+# unit tap silently fails to parse (the Abuja Region bug, 2026-12-30).
+MODEL_ALIASES: dict[str, dict[str, list[str]]] = {
+    "UnitStatsModel": {"unitId": ["unitId", "unit_id", "id"]},
+}
+
 REQUEST_KEYS: dict[str, dict] = {
     "CreateConvertDto": {
         "keys": [
@@ -305,6 +313,9 @@ def render_model(name: str, schema: dict) -> str:
             camel_prop = camel(prop)
             if camel_prop != prop:
                 aliases.append(camel_prop)
+            for extra in MODEL_ALIASES.get(cls, {}).get(prop, []):
+                if extra not in aliases:
+                    aliases.append(extra)
             if len(aliases) == 1:
                 src_expr = json_src
             else:

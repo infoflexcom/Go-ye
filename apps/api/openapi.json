@@ -1667,7 +1667,7 @@
     "/kpis/report": {
       "get": {
         "operationId": "KpisController_report",
-        "summary": "Quarterly or annual KPI report: totals, per country, and per region, with the 60% follow-up target stated and judged",
+        "summary": "Quarterly or annual KPI report: Admin sees totals by country and region; other users see their own unit and below. The 60% follow-up target is stated and judged",
         "parameters": [
           {
             "name": "from",
@@ -1713,7 +1713,7 @@
             "name": "countryId",
             "required": false,
             "in": "query",
-            "description": "Limit the report to one country; omit for all countries.",
+            "description": "Admin only: limit the report to one country. Ignored for non-Admin callers, whose report is always their own unit and below.",
             "schema": {
               "format": "uuid",
               "type": "string"
@@ -1791,7 +1791,7 @@
             "name": "countryId",
             "required": false,
             "in": "query",
-            "description": "Limit the report to one country; omit for all countries.",
+            "description": "Admin only: limit the report to one country. Ignored for non-Admin callers, whose report is always their own unit and below.",
             "schema": {
               "format": "uuid",
               "type": "string"
@@ -5483,8 +5483,10 @@
             "example": "global",
             "enum": [
               "global",
-              "country"
-            ]
+              "country",
+              "unit"
+            ],
+            "description": "global/country for Admin; unit means the caller’s own org unit and everything below it."
           },
           "countryId": {
             "type": "string",
@@ -5495,6 +5497,24 @@
             "type": "string",
             "example": null,
             "nullable": true
+          },
+          "unitId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "description": "The caller’s own unit for a unit-scoped report; null for Admin scopes."
+          },
+          "unitName": {
+            "type": "string",
+            "example": "Lagos Region",
+            "nullable": true,
+            "description": "Name of the caller’s own unit on a unit-scoped report."
+          },
+          "unitLevel": {
+            "type": "string",
+            "example": "region",
+            "nullable": true,
+            "description": "Level of the caller’s own unit on a unit-scoped report."
           },
           "totals": {
             "$ref": "#/components/schemas/KpiTotalsModel"

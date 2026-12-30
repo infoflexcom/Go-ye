@@ -66,7 +66,15 @@ export function renderKpiReportPdf(report: KpiReport): PDFKit.PDFDocument {
     .fontSize(9)
     .fillColor(muted)
     .text(`${report.period.from} to ${report.period.to}`);
-  doc.text(`Scope: ${report.countryName ?? 'All countries (global)'}`);
+  doc.text(
+    `Scope: ${
+      report.unitId
+        ? `${report.unitName ?? report.unitId}${
+            report.unitLevel ? ` (${report.unitLevel})` : ''
+          } and below`
+        : (report.countryName ?? 'All countries (global)')
+    }`,
+  );
   doc.text(`Generated: ${report.generatedAt}`);
   doc.moveDown(1);
 

@@ -5,14 +5,29 @@ code and this document disagree, one of them is a defect: the definitions below
 are the ones the automated probe in `apps/api/test/kpi-probe/` measures against a
 real PostgreSQL on every run.
 
-**Who sees it.** `GET /kpis/report` and `GET /kpis/report/export` are Admin-only
-(`@Roles('ADMIN')`), which is how the Directorate reaches them. Non-Admin callers
-are refused by the controller, and the underlying queries run under the
-requester's RLS context like every other read in the API.
+**Who sees it.** `GET /kpis/report` and `GET /kpis/report/export` are reachable
+by every signed-in user, but the scope is decided by the caller, never by a
+query parameter they can widen. Admin gets the Directorate shapes below.
+Everyone else gets `scope: 'unit'` — their own org unit and everything below
+it — and a `?countryId=` from them is ignored. An account attached to no unit
+and not Admin is refused (403): it has no unit to report on. The underlying
+queries also run under the requester's RLS context like every other read.
 
-**Scope.** A report is either global (all countries) or narrowed to one country
-with `?countryId=`. Regions are always grouped under their country, so a region
-can never appear twice or under the wrong country.
+**Scope.**
+
+| Caller | `scope` | Covers |
+|---|---|---|
+| Admin, no `countryId` | `global` | Every country root and below |
+| Admin, `?countryId=` | `country` | That country and below |
+| Any other signed-in user | `unit` | Their own unit (returned as `unitId`/`unitName`/`unitLevel`) and below |
+
+Regions are always grouped under their country, so a region can never appear
+twice or under the wrong country. A unit report below country level lists no
+countries at all — its totals are the unit's, and a country row would be a
+wider scope than the one requested. Cached `total_converts`/`total_members`
+are read from the scope root's row only: those columns already roll up the
+subtree, so summing them over every descendant would count each person once
+per ancestor.
 
 ---
 
@@ -114,7 +129,7 @@ Distinct users who shared a tract or completed a follow-up task in the period.
 ### Parishes onboarded / parishes total
 
 Parishes that registered a convert themselves in the period, against the number
-of active parishes.
+of active parishes **in the report's scope**.
 
 - **Source:** `org_units` (`level = 'parish'`, `is_active`), `converts.owner_org_unit_id`
 - "Onboarded" means the parish registered somebody **itself**. A convert
@@ -152,8 +167,9 @@ touching a query.
 ## Exports
 
 `GET /kpis/report/export?format=csv|xlsx` returns the same numbers as the screen,
-with three `#` header lines stating the period, the window and generation time,
-and the target beside its actual. The `.xlsx` is SpreadsheetML 2003 per
+with `#` header lines stating the period, the window, the scope and generation
+time, and the target beside its actual. A unit report with no country rows
+carries a `(unit total)` row instead of an empty table. The `.xlsx` is SpreadsheetML 2003 per
 [DECISIONS.md](DECISIONS.md) D-20, matching the existing dashboard export.
 
 A file leaves the app and gets forwarded, so it carries its own context: period,

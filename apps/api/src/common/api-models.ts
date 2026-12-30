@@ -1467,14 +1467,40 @@ export class KpiReportModel {
   @ApiProperty({ type: KpiPeriodModel })
   period: KpiPeriodModel;
 
-  @ApiProperty({ example: 'global', enum: ['global', 'country'] })
-  scope: 'global' | 'country';
+  @ApiProperty({
+    example: 'global',
+    enum: ['global', 'country', 'unit'],
+    description:
+      'global/country for Admin; unit means the caller’s own org unit and everything below it.',
+  })
+  scope: 'global' | 'country' | 'unit';
 
   @ApiProperty({ example: null, nullable: true })
   countryId: string | null;
 
   @ApiProperty({ example: null, nullable: true })
   countryName: string | null;
+
+  @ApiPropertyOptional({
+    format: 'uuid',
+    nullable: true,
+    description: 'The caller’s own unit for a unit-scoped report; null for Admin scopes.',
+  })
+  unitId?: string | null;
+
+  @ApiPropertyOptional({
+    example: 'Lagos Region',
+    nullable: true,
+    description: 'Name of the caller’s own unit on a unit-scoped report.',
+  })
+  unitName?: string | null;
+
+  @ApiPropertyOptional({
+    example: 'region',
+    nullable: true,
+    description: 'Level of the caller’s own unit on a unit-scoped report.',
+  })
+  unitLevel?: string | null;
 
   @ApiProperty({ type: KpiTotalsModel })
   totals: KpiTotalsModel;

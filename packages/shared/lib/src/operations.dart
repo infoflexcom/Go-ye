@@ -806,7 +806,7 @@ extension GoYeApi on ApiClient {
     );
   }
 
-  /// Quarterly or annual KPI report: totals, per country, and per region, with the 60% follow-up target stated and judged
+  /// Quarterly or annual KPI report: Admin sees totals by country and region; other users see their own unit and below. The 60% follow-up target is stated and judged
   Future<ApiResponse<KpiReportModel>> kpisControllerReport({
     String? from, // query
     String? to, // query
