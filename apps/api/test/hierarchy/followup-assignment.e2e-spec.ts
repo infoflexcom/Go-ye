@@ -130,9 +130,7 @@ describe('Follow-up assignment (real Postgres)', () => {
       const id = await registerConvert(parish, 'A1P1Z1A1PA1', 'Backstop');
       // Run the same write as the app role, bypassing the service check.
       const appDb = new Client({
-        connectionString:
-          process.env.TEST_DATABASE_URL ??
-          'postgresql://goye_app:goye_app@127.0.0.1:5544/goye_test',
+        connectionString: process.env.DATABASE_URL as string,
       });
       await appDb.connect();
       try {
