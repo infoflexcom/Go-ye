@@ -85,6 +85,106 @@ class _ConvertDetailScreenState extends ConsumerState<ConvertDetailScreen> {
     }
   }
 
+  /// Pick someone in scope to follow this decision up. The list comes from the
+  /// server, which already limits it to the caller's own branch (Admin: anyone).
+  Future<void> _pickFollowUp() async {
+    if (_convert.pending) return;
+    final ApiClient api = ref.read(apiClientProvider);
+    List<FollowupAssigneeModel> people;
+    try {
+      people = (await api.followupControllerAssignees()).data;
+    } on ApiException catch (e) {
+      if (mounted) setState(() => _message = context.strings.errorText(e));
+      return;
+    }
+    if (!mounted) return;
+    final FollowupAssigneeModel? chosen =
+        await showModalBottomSheet<FollowupAssigneeModel>(
+          context: context,
+          builder: (BuildContext sheet) => SafeArea(
+            child: ListView(
+              shrinkWrap: true,
+              padding: const EdgeInsets.all(16),
+              children: <Widget>[
+                Text(
+                  sheet.strings.get('chooseFollowUp'),
+                  style: const TextStyle(
+                    fontSize: 16,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+                const SizedBox(height: 8),
+                if (people.isEmpty)
+                  Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 12),
+                    child: Text(sheet.strings.get('noAssignable')),
+                  ),
+                for (final FollowupAssigneeModel p in people)
+                  ListTile(
+                    key: Key('assignee-${p.id}'),
+                    title: Text(p.name),
+                    subtitle: Text('${p.role} · ${p.unitName}'),
+                    onTap: () => Navigator.of(sheet).pop(p),
+                  ),
+              ],
+            ),
+          ),
+        );
+    if (chosen == null || !mounted) return;
+    setState(() {
+      _busy = true;
+      _message = null;
+    });
+    try {
+      final ConvertRow fresh = await ref
+          .read(convertsRepositoryProvider)
+          .assignFollowup(_convert.id, chosen.id);
+      if (!mounted) return;
+      setState(() {
+        _convert = fresh;
+        _busy = false;
+      });
+      ref.invalidate(convertsProvider);
+    } on ApiException catch (e) {
+      if (mounted) {
+        setState(() {
+          _busy = false;
+          _message = e.statusCode == 403
+              ? context.strings.get('readOnlyOtherUnit')
+              : context.strings.errorText(e);
+        });
+      }
+    }
+  }
+
+  Widget _followUpRow(BuildContext context) => Padding(
+    padding: const EdgeInsets.symmetric(vertical: 3),
+    child: Row(
+      crossAxisAlignment: CrossAxisAlignment.center,
+      children: <Widget>[
+        SizedBox(
+          width: 110,
+          child: Text(
+            context.strings.get('followUpBy'),
+            style: const TextStyle(fontSize: 12.5, color: GoYeColors.textMuted),
+          ),
+        ),
+        Expanded(
+          child: Text(
+            _convert.assignedFollowupUserName ?? '—',
+            style: const TextStyle(fontSize: 14),
+          ),
+        ),
+        if (!_convert.pending)
+          TextButton(
+            key: const Key('convert-detail-assign-followup'),
+            onPressed: _busy ? null : _pickFollowUp,
+            child: Text(context.strings.get('assignFollowUp')),
+          ),
+      ],
+    ),
+  );
+
   Future<void> _promote() async {
     setState(() => _busy = true);
     try {
@@ -182,6 +282,7 @@ class _ConvertDetailScreenState extends ConsumerState<ConvertDetailScreen> {
                     _convert.registeredByName ?? '—',
                     key: ConvertDetailScreen.addedByKey,
                   ),
+                  _followUpRow(context),
                   if (_convert.pending)
                     Padding(
                       padding: const EdgeInsets.only(top: 8),

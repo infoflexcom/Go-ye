@@ -38,6 +38,7 @@ class ConvertRow {
     this.assignedFollowupUserId,
     this.registeredByUserId,
     this.registeredByName,
+    this.assignedFollowupUserName,
     this.pending = false,
     this.version,
   });
@@ -66,6 +67,9 @@ class ConvertRow {
   final String? registeredByUserId;
   final String? registeredByName;
 
+  /// Who follows this decision up, by name, as the server read it.
+  final String? assignedFollowupUserName;
+
   /// Saved on this device, not yet acknowledged by the server.
   final bool pending;
 
@@ -92,6 +96,7 @@ class ConvertRow {
     assignedFollowupUserId: m.assignedFollowupUserId,
     registeredByUserId: m.registeredByUserId,
     registeredByName: m.registeredByName,
+    assignedFollowupUserName: m.assignedFollowupUserName,
   );
 }
 
@@ -230,6 +235,18 @@ class ConvertsRepository {
 
   /// Advances a convert along the pipeline. The server owns stage_history, so a
   /// stage change is a PATCH with the new stage.
+  /// Hand the follow-up of a decision to someone in the caller's scope. The
+  /// server refuses anyone outside it (403), so the picker only offers people
+  /// it has already listed as assignable.
+  Future<ConvertRow> assignFollowup(String convertId, String userId) async {
+    final ApiResponse<ConvertModel> res = await _api
+        .convertsControllerAssignFollowup(
+          id: convertId,
+          body: AssignFollowupDto(userId: userId),
+        );
+    return ConvertRow.fromModel(res.data);
+  }
+
   Future<void> changeStage(ConvertRow convert, String newStage) async {
     // `version` is the row's version when the screen drew it. Sending it is what
     // lets the server record an overwritten edit instead of silently losing it.
@@ -285,6 +302,7 @@ class ConvertsRepository {
     'assigned_followup_user_id': c.assignedFollowupUserId,
     'registered_by_user_id': c.registeredByUserId,
     'registered_by_name': c.registeredByName,
+    'assigned_followup_user_name': c.assignedFollowupUserName,
     'pending': c.pending,
     'version': c.version,
   };
@@ -308,6 +326,8 @@ class ConvertsRepository {
     assignedFollowupUserId: json['assigned_followup_user_id'] as String?,
     registeredByUserId: json['registered_by_user_id'] as String?,
     registeredByName: json['registered_by_name'] as String?,
+    assignedFollowupUserName:
+        json['assigned_followup_user_name'] as String?,
     pending: json['pending'] as bool? ?? false,
   );
 
