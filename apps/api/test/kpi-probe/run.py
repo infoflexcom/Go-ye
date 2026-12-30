@@ -39,7 +39,12 @@ EXPECTED_Q1 = {
     "followupCompletionPct": 75,
     "baptisedWithin6MonthsPct": 15,
     "plantedWithin6MonthsPct": 8,
-    "neglectedConverts": 0,
+    # Neglected = decided more than 7 days ago, with no follow-up log and no
+    # completed task. By the time this probe runs (the fixture dates are in
+    # 2026, months past): Nigeria converts 6, 8, 9, 10 and the May convert
+    # (11), plus all three Ghana converts — 8 in all. Convert 7 escapes only
+    # because its pray task is marked done.
+    "neglectedConverts": 8,
     "activeSoulWinners": 1,
     "parishesOnboarded": 2,
     "parishesTotal": 2,
@@ -53,6 +58,9 @@ EXPECTED_REGIONS = {"Lagos Region": 10, "Accra Region": 3}
 
 # The same quarter scoped to Lagos Region ($4): every Nigeria row, no Ghana row.
 # Contacted is 5 of 10 (not 5 of 13), baptised 2 of 10, planted 1 of 10.
+# Neglected drops the three Ghana converts from the global 8, leaving the
+# five Nigeria converts named above (the May convert included: the neglected
+# figure is not bounded by the period).
 EXPECTED_LAGOS_Q1 = {
     "tractsShared": 2,
     "tractsOpened": 3,
@@ -61,7 +69,7 @@ EXPECTED_LAGOS_Q1 = {
     "followupCompletionPct": 75,
     "baptisedWithin6MonthsPct": 20,
     "plantedWithin6MonthsPct": 10,
-    "neglectedConverts": 0,
+    "neglectedConverts": 5,
     "activeSoulWinners": 1,
     "parishesOnboarded": 1,
     "parishesTotal": 1,
