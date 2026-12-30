@@ -140,6 +140,19 @@ class DashboardRepository {
     return res.data.map(UnitTotal.fromModel).toList();
   }
 
+  /// Every unit below the scope, all levels down — a country sees its
+  /// regions, provinces, zones, areas and parishes; an area sees its parishes.
+  ///
+  /// The server scopes this to the caller's subtree (RLS plus an explicit path
+  /// predicate), so the client can render it as-is. A null [unitId] asks for
+  /// everything below the caller's own scope, like [childrenOf].
+  Future<List<UnitTotal>> descendantsOf(String? unitId) async {
+    final ApiResponse<List<UnitChildRowModel>> res = unitId == null
+        ? await _api.dashboardsControllerMyDescendants()
+        : await _api.dashboardsControllerDescendants(id: unitId);
+    return res.data.map(UnitTotal.fromModel).toList();
+  }
+
   /// The raw URL for a download; the app opens it in the platform browser so
   /// the file lands in the user's Downloads folder with the right name.
   String exportUrl({String format = 'csv', String? unitId}) {
@@ -172,4 +185,14 @@ final unitChildrenProvider =
       String? unitId,
     ) async {
       return ref.watch(dashboardRepositoryProvider).childrenOf(unitId);
+    });
+
+/// Every level below a unit (all descendants), for the grouped drill-down.
+final unitDescendantsProvider =
+    FutureProvider.family<List<UnitTotal>, String?>((
+      // ignore: unnecessary_underscores
+      Ref ref,
+      String? unitId,
+    ) async {
+      return ref.watch(dashboardRepositoryProvider).descendantsOf(unitId);
     });

@@ -2579,6 +2579,75 @@
         ]
       }
     },
+    "/dashboards/descendants": {
+      "get": {
+        "operationId": "DashboardsController_myDescendants",
+        "summary": "Every unit below my own scope, all levels down (Country sees Region…Parish; Area sees Parish)",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/UnitChildRowModel"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "dashboards"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/dashboards/unit/{id}/descendants": {
+      "get": {
+        "operationId": "DashboardsController_descendants",
+        "summary": "Every unit below one unit in my scope, all levels down, with totals",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/UnitChildRowModel"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "dashboards"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
     "/dashboards/export": {
       "get": {
         "operationId": "DashboardsController_export",

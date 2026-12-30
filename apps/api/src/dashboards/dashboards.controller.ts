@@ -113,6 +113,29 @@ export class DashboardsController {
     return this.service.childrenOf(callerOf(req), id);
   }
 
+  @Get('descendants')
+  @ApiOperation({
+    summary:
+      'Every unit below my own scope, all levels down (Country sees Region…Parish; Area sees Parish)',
+  })
+  @ApiOkResponse({ type: [UnitChildRowModel] })
+  myDescendants(@Req() req: AuthedRequest): Promise<UnitChildRowModel[]> {
+    return this.service.descendantsOf(callerOf(req), null);
+  }
+
+  @Get('unit/:id/descendants')
+  @ApiOperation({
+    summary:
+      'Every unit below one unit in my scope, all levels down, with totals',
+  })
+  @ApiOkResponse({ type: [UnitChildRowModel] })
+  descendants(
+    @Req() req: AuthedRequest,
+    @Param('id', ParseUUIDPipe) id: string,
+  ): Promise<UnitChildRowModel[]> {
+    return this.service.descendantsOf(callerOf(req), id);
+  }
+
   @Get('export')
   @ApiOperation({
     summary:

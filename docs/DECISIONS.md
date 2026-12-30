@@ -1556,3 +1556,29 @@ now reports non-API failures instead of swallowing them.
 decision" switch defaults on and sends `assignedFollowupUserId` explicitly:
 the assignment is a recorded choice, not an unnoticed server default. Off
 names the registering unit's leader where one is recorded.
+
+---
+
+## D-77 — Every level sees every level below it, in one place
+
+**Stated by the owner, 2026-12-30.** "Country will see Region, Province,
+Zone, Area and Parish; Region will see Province, Zone, Area and Parish;
+Zone will see Area and Parish; Area will see Parish."
+
+The dashboard totals already rolled up the whole subtree, and the
+drill-down table listed direct children — so every level was *reachable* by
+repeated taps, but a country leader's screen showed only regions, with the
+provinces and below one tap (×4) away. Reachable is not the same as visible.
+
+**Chosen: a descendants read, grouped by level.** `GET
+/dashboards/descendants` and `GET /dashboards/unit/:id/descendants` return
+every unit strictly below the scope (path-containment in SQL, RLS behind it),
+path-ordered, in the same row shape as `/children`. The direct-children
+table stays exactly as it was — its rows are the ones that sum to the
+parent's total (D-76's arithmetic) — and below it a "Deeper levels below"
+card groups the remaining levels: Country gets Provinces/Zones/Areas/
+Parishes under its Regions table; Region gets Zones/Areas/Parishes; Zone
+gets Parishes under its Areas; Area's Parishes are already its direct table.
+Every row, direct or deeper, drills into that unit. The hierarchy suite
+asserts the level set per role (countryA/regionA1/provinceA1/zoneA1/areaA1/
+parish1) and that every returned path is strictly under the caller's root.

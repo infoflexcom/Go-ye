@@ -166,6 +166,41 @@ export class DashboardsService {
     });
   }
 
+  /**
+   * Every unit strictly below the scope — not just the direct children.
+   *
+   * The drill-down table lists direct children because their totals add up to
+   * the parent's dashboard. But a country leader also needs to see the
+   * provinces, zones, areas and parishes under them in one place, and a region
+   * leader the provinces/zones/areas/parishes below the region, and so on
+   * down: each level sees every level beneath it, and nothing outside its
+   * subtree. RLS already narrows the rows; the explicit path predicate is the
+   * second line, so this can never widen a caller's scope.
+   *
+   * Ordered by path, so a parent always precedes its children and the client
+   * can group by level without re-sorting. A null [unitId] is Admin's global
+   * scope: every unit in the church, countries first.
+   */
+  async descendantsOf(
+    user: RequestUser,
+    unitId: string | null,
+  ): Promise<RollupRow[]> {
+    return this.db.asUser(user.id, async (c) => {
+      const targetId = unitId ?? user.orgUnitId;
+      if (targetId === null) {
+        const res = await c.query<RollupRow>(ALL_UNITS_SQL, []);
+        return res.rows;
+      }
+      const parent = await c.query<{ path: string }>(
+        'SELECT path::text AS path FROM org_units WHERE id = $1',
+        [targetId],
+      );
+      if (!parent.rows[0]) throw new NotFoundException('Unit not found.');
+      const res = await c.query<RollupRow>(DESCENDANTS_SQL, [targetId]);
+      return res.rows;
+    });
+  }
+
   /** Rows for the export: the unit and everything below it. */
   async exportRows(
     user: RequestUser,
@@ -431,6 +466,27 @@ const ROOT_CHILDREN_SQL = `${ROLLUP_SELECT}, FALSE AS "isSelf"
   LEFT JOIN unit_stats s ON s.unit_id = o.id
  WHERE o.level = 'country'
  ORDER BY o.name
+`;
+
+/**
+ * Every descendant of one unit (strictly below it), path-ordered. The ltree
+ * containment is the scope rule in SQL: a region's descendants are its
+ * provinces, zones, areas and parishes — never its country, a sibling region,
+ * or another country.
+ */
+const DESCENDANTS_SQL = `${ROLLUP_SELECT}, FALSE AS "isSelf"
+  FROM org_units o
+  LEFT JOIN unit_stats s ON s.unit_id = o.id
+ WHERE o.id <> $1
+   AND o.path <@ (SELECT path FROM org_units WHERE id = $1)
+ ORDER BY o.path
+`;
+
+/** Admin's global scope: the whole tree, countries first (path order). */
+const ALL_UNITS_SQL = `${ROLLUP_SELECT}, FALSE AS "isSelf"
+  FROM org_units o
+  LEFT JOIN unit_stats s ON s.unit_id = o.id
+ ORDER BY o.path
 `;
 
 /**

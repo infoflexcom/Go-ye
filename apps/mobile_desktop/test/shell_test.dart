@@ -69,6 +69,9 @@ Widget _shell({
       unitChildrenProvider.overrideWith(
         (Ref ref, String? unitId) async => const <UnitTotal>[],
       ),
+      unitDescendantsProvider.overrideWith(
+        (Ref ref, String? unitId) async => const <UnitTotal>[],
+      ),
     ],
     child: MaterialApp(
       // The window size is set per test through `tester.view`, which is how the

@@ -313,6 +313,9 @@ class DrilldownTable extends ConsumerWidget {
     final AsyncValue<List<UnitTotal>> children = ref.watch(
       unitChildrenProvider(scopeId),
     );
+    final AsyncValue<List<UnitTotal>> descendants = ref.watch(
+      unitDescendantsProvider(scopeId),
+    );
     return children.when(
       loading: () => Padding(
         padding: const EdgeInsets.all(24),
@@ -349,7 +352,7 @@ class DrilldownTable extends ConsumerWidget {
           0,
           (int s, UnitTotal r) => s + r.totalMembers,
         );
-        return Card(
+        final Widget primary = Card(
           key: DashboardScreen.drillKey,
           elevation: 0,
           shape: RoundedRectangleBorder(
@@ -424,9 +427,130 @@ class DrilldownTable extends ConsumerWidget {
             ),
           ),
         );
+        // Below the direct-children table, every deeper level in the subtree:
+        // a country sees provinces/zones/areas/parishes under its regions, a
+        // region sees zones/areas/parishes under its provinces, a zone sees
+        // parishes under its areas. Direct children are already listed above,
+        // so their level is filtered out rather than printed twice.
+        final Set<String> directLevels = rows
+            .map((UnitTotal r) => r.level)
+            .toSet();
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: <Widget>[
+            primary,
+            _deeperSection(context, descendants, directLevels),
+          ],
+        );
       },
     );
   }
+
+  /// The deeper-than-direct levels below this unit, grouped by level.
+  ///
+  /// Country → Provinces, Zones, Areas, Parishes (Regions are the direct
+  /// table above); Region → Zones, Areas, Parishes; Zone → Parishes;
+  /// Area → nothing extra (Parishes are its direct table). Each row is a
+  /// drill-down target, exactly like a direct child.
+  Widget _deeperSection(
+    BuildContext context,
+    AsyncValue<List<UnitTotal>> descendants,
+    Set<String> directLevels,
+  ) {
+    return descendants.when(
+      loading: () => const SizedBox.shrink(),
+      error: (Object e, StackTrace _) => Padding(
+        padding: const EdgeInsets.all(16),
+        child: Text(
+          e is ApiException
+              ? context.strings.errorText(e)
+              : context.strings.get('couldNotLoadChildUnits'),
+          style: const TextStyle(color: GoYeColors.red),
+        ),
+      ),
+      data: (List<UnitTotal> all) {
+        final List<UnitTotal> deeper = all
+            .where(
+              (UnitTotal r) => !r.isSelf && !directLevels.contains(r.level),
+            )
+            .toList();
+        if (deeper.isEmpty) return const SizedBox.shrink();
+        const List<String> order = <String>[
+          'country',
+          'region',
+          'province',
+          'zone',
+          'area',
+          'parish',
+        ];
+        return Padding(
+          padding: const EdgeInsets.only(top: 12),
+          child: Card(
+            elevation: 0,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(14),
+              side: const BorderSide(color: Color(0xFFE3E6EB)),
+            ),
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(14, 14, 8, 8),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: <Widget>[
+                  Text(
+                    context.strings.get('deeperLevelsBelow'),
+                    style: Theme.of(context).textTheme.titleLarge,
+                  ),
+                  const SizedBox(height: 8),
+                  for (final String lvl in order)
+                    if (deeper.any((UnitTotal r) => r.level == lvl)) ...<Widget>[
+                      Padding(
+                        padding: const EdgeInsets.only(top: 10, bottom: 2),
+                        child: Text(
+                          '${deeper.where((UnitTotal r) => r.level == lvl).length} ${_levelLabel(lvl, context.strings)}',
+                          style: Theme.of(context).textTheme.titleSmall,
+                        ),
+                      ),
+                      for (final UnitTotal row in deeper.where(
+                        (UnitTotal r) => r.level == lvl,
+                      ))
+                        InkWell(
+                          onTap: () => Navigator.of(context).push(
+                            MaterialPageRoute<void>(
+                              builder: (BuildContext context) =>
+                                  DrilldownScreen(unit: row),
+                            ),
+                          ),
+                          child: _row(
+                            context,
+                            name: row.name,
+                            level: row.level,
+                            converts: row.totalConverts,
+                            members: row.totalMembers,
+                            direct: row.directConverts,
+                          ),
+                        ),
+                    ],
+                ],
+              ),
+            ),
+          ),
+        );
+      },
+    );
+  }
+
+  /// The plural a level itself is called, in the reader's language.
+  static String _levelLabel(String level, Strings strings) => strings.get(
+    switch (level) {
+      'country' => 'levelCountries',
+      'region' => 'levelRegions',
+      'province' => 'levelProvinces',
+      'zone' => 'levelZones',
+      'area' => 'levelAreas',
+      'parish' => 'levelParishes',
+      _ => 'levelUnits',
+    },
+  );
 
   /// The plural a level's children are called, in the reader's language.
   static String _childLabel(String level, Strings strings) => strings.get(

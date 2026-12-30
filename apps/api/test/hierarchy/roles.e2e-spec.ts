@@ -495,5 +495,84 @@ describe('Phase 5.1 — every role, read scope and write scope (real Postgres)',
         'Region A2',
       ]);
     });
+
+    it('each leader sees every level below them — and nothing above or beside', async () => {
+      // The direct-children table only ever shows ONE level down. This is the
+      // rule the owner stated: Country sees Region, Province, Zone, Area and
+      // Parish; Region sees Province, Zone, Area and Parish; Zone sees Area
+      // and Parish; Area sees Parish. `/descendants` is that statement as an
+      // endpoint, checked level by level against the fixture's known tree.
+      const cases: Array<{
+        who: string;
+        rootKey: string;
+        levels: string[];
+      }> = [
+        {
+          who: 'countryA',
+          rootKey: 'A',
+          levels: ['area', 'parish', 'province', 'region', 'zone'],
+        },
+        {
+          who: 'regionA1',
+          rootKey: 'A1',
+          levels: ['area', 'parish', 'province', 'zone'],
+        },
+        {
+          who: 'provinceA1',
+          rootKey: 'A1P1',
+          levels: ['area', 'parish', 'zone'],
+        },
+        { who: 'zoneA1', rootKey: 'A1P1Z1', levels: ['area', 'parish'] },
+        { who: 'areaA1', rootKey: 'A1P1Z1A1', levels: ['parish'] },
+      ];
+
+      for (const { who, rootKey, levels } of cases) {
+        const root = findUnit(rootKey);
+        const mine = await http()
+          .get('/dashboards/descendants')
+          .set(auth(tokens[who]))
+          .expect(200);
+        const byUnit = await http()
+          .get(`/dashboards/unit/${root.id}/descendants`)
+          .set(auth(tokens[who]))
+          .expect(200);
+        // "My scope" and "my root unit" are the same question.
+        expect(byUnit.body).toEqual(mine.body);
+
+        const rows = mine.body as Array<{
+          unitId: string;
+          level: string;
+          path: string;
+        }>;
+        expect([...new Set(rows.map((r) => r.level))].sort()).toEqual(levels);
+        // Strictly below the root: no self row, no ancestor, no sibling
+        // subtree, no Country B — every path sits under the root's path.
+        for (const r of rows) {
+          expect(r.unitId).not.toBe(root.id);
+          expect(r.path.startsWith(`${root.path}.`)).toBe(true);
+        }
+        // Path order: a parent is always listed before its children.
+        const paths = rows.map((r) => r.path);
+        expect(paths).toEqual([...paths].sort());
+      }
+
+      // A parish has nothing below it: an empty list, not an error.
+      const none = await http()
+        .get('/dashboards/descendants')
+        .set(auth(tokens.parish1))
+        .expect(200);
+      expect(none.body).toEqual([]);
+
+      // Admin's global scope sees the whole tree, countries first.
+      const all = await http()
+        .get('/dashboards/descendants')
+        .set(auth(tokens.admin))
+        .expect(200);
+      const allRows = all.body as Array<{ level: string }>;
+      expect(allRows[0].level).toBe('country');
+      expect(new Set(allRows.map((r) => r.level))).toEqual(
+        new Set(['country', 'region', 'province', 'zone', 'area', 'parish']),
+      );
+    });
   });
 });

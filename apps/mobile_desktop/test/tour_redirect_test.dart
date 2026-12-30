@@ -95,6 +95,9 @@ Future<void> _pump(
         unitChildrenProvider.overrideWith(
           (Ref ref, String? unitId) async => const <UnitTotal>[],
         ),
+        unitDescendantsProvider.overrideWith(
+          (Ref ref, String? unitId) async => const <UnitTotal>[],
+        ),
       ],
       child: const _Harness(),
     ),

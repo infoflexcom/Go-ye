@@ -113,6 +113,9 @@ void main() {
             ),
           ],
         ),
+        unitDescendantsProvider.overrideWith(
+          (Ref ref, String? unitId) async => const <UnitTotal>[],
+        ),
       ],
       child: MaterialApp(
         // Taller text is how a user with small eyes or a cheap screen actually

@@ -1518,6 +1518,14 @@ class Strings {
           GoYeLanguage.pcm:
               'Your unit and everything under am — no be another person own or bigger one.',
         },
+        'levelCountries': <GoYeLanguage, String>{
+          GoYeLanguage.en: 'countries',
+          GoYeLanguage.yo: 'àwọn orílẹ̀-èdè',
+          GoYeLanguage.ha: 'ƙasashe',
+          GoYeLanguage.ig: 'mba',
+          GoYeLanguage.fr: 'pays',
+          GoYeLanguage.pcm: 'countries',
+        },
         'levelRegions': <GoYeLanguage, String>{
           GoYeLanguage.en: 'regions',
           GoYeLanguage.yo: 'àwọn ẹ̀kùn',
@@ -3196,6 +3204,14 @@ class Strings {
           GoYeLanguage.ig: 'Ọkwa ndị dị n’okpuru',
           GoYeLanguage.fr: 'Les niveaux inférieurs',
           GoYeLanguage.pcm: 'The levels below',
+        },
+        'deeperLevelsBelow': <GoYeLanguage, String>{
+          GoYeLanguage.en: 'Deeper levels below',
+          GoYeLanguage.yo: 'Àwọn ìpele tí ó jinlẹ̀ sí i nísàlẹ̀',
+          GoYeLanguage.ha: 'Matakai masu zurfi a ƙasa',
+          GoYeLanguage.ig: 'Ọkwa ndị dị n’okpuru',
+          GoYeLanguage.fr: 'Niveaux inférieurs plus profonds',
+          GoYeLanguage.pcm: 'Deeper levels wey dey below',
         },
         'totalOfLevelsBelow': <GoYeLanguage, String>{
           GoYeLanguage.en: 'Total of the levels below',

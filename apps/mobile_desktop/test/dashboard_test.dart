@@ -60,6 +60,7 @@ void main() {
     WidgetTester tester, {
     String role = 'AREA_LEADER',
     List<Map<String, Object?>> children = const <Map<String, Object?>>[],
+    List<Map<String, Object?>> descendants = const <Map<String, Object?>>[],
     Map<String, Object? Function(ApiRequest)> extra =
         const <String, Object? Function(ApiRequest)>{},
     /// The unit the dashboard reports as its scope. Defaults to the parish the
@@ -82,6 +83,9 @@ void main() {
       ),
       'GET /dashboards/children': (ApiRequest _) => children,
       'GET /dashboards/unit/$scopeUnitId/children': (ApiRequest _) => children,
+      'GET /dashboards/descendants': (ApiRequest _) => descendants,
+      'GET /dashboards/unit/$scopeUnitId/descendants': (ApiRequest _) =>
+          descendants,
       // Tapping a child opens a drill-down for THAT unit, which fetches its own
       // KPIs. Registering one per child means a test cannot tap a unit it forgot
       // to route — the omission that made the isSelf test unreachable.
@@ -94,6 +98,20 @@ void main() {
               directConverts: child['directConverts'] as int? ?? 0,
               totalConverts: child['totalConverts'] as int? ?? 0,
             ),
+      // Deeper descendants are tappable too, so they need the same route —
+      // unless they are also direct children, already registered above.
+      for (final Map<String, Object?> d in descendants)
+        if (!children.any(
+          (Map<String, Object?> c) => c['unitId'] == d['unitId'],
+        ))
+          'GET /dashboards/unit/${d['unitId']}': (ApiRequest _) =>
+              dashboardJson(
+                unitId: '${d['unitId']}',
+                level: '${d['level']}',
+                name: '${d['name']}',
+                directConverts: d['directConverts'] as int? ?? 0,
+                totalConverts: d['totalConverts'] as int? ?? 0,
+              ),
       ...extra,
     });
     await tester.pumpWidget(
@@ -188,6 +206,68 @@ void main() {
     expect(find.text('20'), findsOneWidget); // 16 + 4 rolled up
     expect(find.text('Grace Parish'), findsWidgets);
     expect(find.text('Faith Parish'), findsOneWidget);
+  });
+
+  testWidgets('a country sees every level below it, not only its regions', (
+    tester,
+  ) async {
+    // The direct-children table is the regions (their totals add up to the
+    // country). Below it, grouped by level, must sit every deeper level in
+    // the subtree — provinces, zones, areas, parishes — each tappable. This
+    // is the "each level sees the levels under them" rule made visible:
+    // Country → Region/Province/Zone/Area/Parish all on one dashboard.
+    Map<String, Object?> row(
+      String id,
+      String name,
+      String level,
+      int converts,
+    ) => <String, Object?>{
+      'unitId': id,
+      'name': name,
+      'level': level,
+      'path': id,
+      'isSelf': false,
+      'directConverts': converts,
+      'totalConverts': converts,
+      'directMembers': 0,
+      'totalMembers': converts,
+    };
+    final Map<String, Object?> region = row('unit-region', 'Region A1', 'region', 13);
+    await pumpDashboard(
+      tester,
+      role: 'COUNTRY_LEADER',
+      scopeUnitId: 'unit-country',
+      scopeName: 'Country A',
+      scopeLevel: 'country',
+      children: <Map<String, Object?>>[region],
+      descendants: <Map<String, Object?>>[
+        region,
+        row('unit-province', 'Province A1P1', 'province', 12),
+        row('unit-zone', 'Zone A1P1Z1', 'zone', 11),
+        row('unit-area', 'Area A1P1Z1A1', 'area', 10),
+        row('unit-parish1', 'Parish ONE', 'parish', 3),
+      ],
+    );
+
+    // Direct table: the region, once (not repeated in the deeper card).
+    expect(find.text('Region A1'), findsOneWidget);
+    // Deeper card: every remaining level, grouped and counted.
+    expect(find.text('Deeper levels below'), findsOneWidget);
+    expect(find.text('1 provinces'), findsOneWidget);
+    expect(find.text('1 zones'), findsOneWidget);
+    expect(find.text('1 areas'), findsOneWidget);
+    expect(find.text('1 parishes'), findsOneWidget);
+    expect(find.text('Province A1P1'), findsOneWidget);
+    expect(find.text('Zone A1P1Z1'), findsOneWidget);
+    expect(find.text('Area A1P1Z1A1'), findsOneWidget);
+    expect(find.text('Parish ONE'), findsOneWidget);
+
+    // A deeper row drills down exactly like a direct child.
+    await tester.ensureVisible(find.text('Parish ONE'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Parish ONE'));
+    await tester.pumpAndSettle();
+    expect(find.byType(DrilldownScreen), findsOneWidget);
   });
 
   testWidgets('the unit\'s own registrations are shown, and are not a child', (

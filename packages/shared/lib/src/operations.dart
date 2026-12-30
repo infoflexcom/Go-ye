@@ -390,6 +390,27 @@ extension GoYeApi on ApiClient {
     );
   }
 
+  /// Every unit below my own scope, all levels down (Country sees Region…Parish; Area sees Parish)
+  Future<ApiResponse<List<UnitChildRowModel>>> dashboardsControllerMyDescendants({
+    String? bearerToken,
+  }) {
+    return call<List<UnitChildRowModel>>((
+      String baseUrl,
+      Map<String, String> headers,
+    ) => ApiRequest(
+      method: 'GET',
+      url: '/dashboards/descendants',
+      baseUrl: baseUrl,
+      headers: headers,
+      query: null,
+      body: null,
+      expectStatus: 200,
+    ),
+      bearerToken: bearerToken,
+      decode: (json) => UnitChildRowModel.listFromJson(json),
+    );
+  }
+
   /// Export the unit table (own + below) as CSV or Excel-compatible spreadsheet
   Future<ApiResponse<dynamic>> dashboardsControllerExport({
     String? unitId, // query
@@ -476,6 +497,28 @@ extension GoYeApi on ApiClient {
     ) => ApiRequest(
       method: 'GET',
       url: '/dashboards/unit/$id/children',
+      baseUrl: baseUrl,
+      headers: headers,
+      query: null,
+      body: null,
+      expectStatus: 200,
+    ),
+      bearerToken: bearerToken,
+      decode: (json) => UnitChildRowModel.listFromJson(json),
+    );
+  }
+
+  /// Every unit below one unit in my scope, all levels down, with totals
+  Future<ApiResponse<List<UnitChildRowModel>>> dashboardsControllerDescendants({
+    required String id, // path
+    String? bearerToken,
+  }) {
+    return call<List<UnitChildRowModel>>((
+      String baseUrl,
+      Map<String, String> headers,
+    ) => ApiRequest(
+      method: 'GET',
+      url: '/dashboards/unit/$id/descendants',
       baseUrl: baseUrl,
       headers: headers,
       query: null,
