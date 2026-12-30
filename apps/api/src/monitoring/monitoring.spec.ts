@@ -327,34 +327,43 @@ describe('OperationsService cost monitor', () => {
   });
 
   it('projects exhaustion from the pace, so the same spend means two things', async () => {
-    // 1800 of 2000 is 90% whenever it happens. The projection is what tells a
-    // budget-holder whether that is the month ending or the budget failing.
-    const svc = new OperationsService(
-      {} as never,
-      quota(
-        [
-          {
-            channel: 'sms',
-            kind: 'otp',
-            month: '2026-12',
-            used: 1800,
-            rejected: 0,
-          },
-        ],
-        { sms: 2000, whatsapp: 500, push: 20000, email: 5000 },
-      ),
-    );
-    const cost = await svc.cost();
-    const sms = cost.channels.find((c) => c.channel === 'sms')!;
-    const today = new Date().getUTCDate();
-    // At this pace (1800 / today) the last 200 run out within days of today, and
-    // the day named is always after today and never past the month's end.
-    expect(sms.projectedExhaustionDay).not.toBeNull();
-    expect(sms.projectedExhaustionDay!).toBeGreaterThanOrEqual(today);
-    const daysInMonth = new Date(
-      Date.UTC(new Date().getUTCFullYear(), new Date().getUTCMonth() + 1, 0),
-    ).getUTCDate();
-    expect(sms.projectedExhaustionDay!).toBeLessThanOrEqual(daysInMonth);
+    // Pin the 9th: this assertion is about pace, not the calendar. On the
+    // 30th the same 1800/2000 pace honestly projects past month-end, so the
+    // service correctly returns null and a date-dependent test would fail.
+    jest.useFakeTimers();
+    jest.setSystemTime(new Date(Date.UTC(2026, 11, 9)));
+    try {
+      // 1800 of 2000 is 90% whenever it happens. The projection is what tells a
+      // budget-holder whether that is the month ending or the budget failing.
+      const svc = new OperationsService(
+        {} as never,
+        quota(
+          [
+            {
+              channel: 'sms',
+              kind: 'otp',
+              month: '2026-12',
+              used: 1800,
+              rejected: 0,
+            },
+          ],
+          { sms: 2000, whatsapp: 500, push: 20000, email: 5000 },
+        ),
+      );
+      const cost = await svc.cost();
+      const sms = cost.channels.find((c) => c.channel === 'sms')!;
+      const today = new Date().getUTCDate();
+      // At this pace (1800 / 9 = 200 a day) the last 200 run out the next day.
+      expect(sms.projectedExhaustionDay).not.toBeNull();
+      expect(sms.projectedExhaustionDay!).toBeGreaterThanOrEqual(today);
+      const daysInMonth = new Date(
+        Date.UTC(new Date().getUTCFullYear(), new Date().getUTCMonth() + 1, 0),
+      ).getUTCDate();
+      expect(sms.projectedExhaustionDay!).toBeLessThanOrEqual(daysInMonth);
+      expect(sms.projectedExhaustionDay).toBe(10);
+    } finally {
+      jest.useRealTimers();
+    }
   });
 
   it('gives no exhaustion day when the remaining budget outlasts the month', async () => {
