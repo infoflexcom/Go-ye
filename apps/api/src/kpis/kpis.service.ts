@@ -328,6 +328,30 @@ SELECT r.id AS region_id, r.name AS region_name,
  ORDER BY p.name, r.name
 `;
 
+/**
+ * What is registered DIRECTLY to a country (owner is the country unit itself,
+ * not one of its regions). The country total already contains these; no region
+ * row does, so without this line the regions would not add up to the country.
+ */
+const DIRECT_COUNTRY_SQL = `
+WITH bounds AS (SELECT $1::date AS from_date, $2::date AS to_date),
+ countries AS (
+   SELECT u.id, u.name FROM org_units u
+    WHERE u.level = 'country'
+      AND (($4::uuid IS NULL AND ($3::uuid IS NULL OR u.id = $3))
+           OR ($4::uuid IS NOT NULL AND u.id = $4))
+ )
+SELECT co.id AS country_id,
+  (SELECT count(*) FROM converts c, bounds b
+    WHERE c.status = 'active' AND c.decision_date >= b.from_date AND c.decision_date <= b.to_date
+      AND c.owner_org_unit_id = co.id) AS "decisions",
+  (SELECT count(*) FROM converts c
+    WHERE c.status = 'active' AND c.owner_org_unit_id = co.id) AS "totalConverts",
+  (SELECT count(*) FROM members m
+    WHERE m.is_active AND m.org_unit_id = co.id) AS "totalMembers"
+  FROM countries co
+`;
+
 @Injectable()
 export class KpisService {
   constructor(private readonly db: DbService) {}
@@ -440,6 +464,10 @@ export class KpisService {
       const totals = await c.query(REPORT_SQL, params);
       const byCountry = await c.query(BY_COUNTRY_SQL, params);
       const byRegion = await c.query(BY_REGION_SQL, params);
+      const direct = await c.query(DIRECT_COUNTRY_SQL, params);
+      const directByCountry = new Map<string, Row>(
+        direct.rows.map((r) => [String((r as Row).country_id), r as Row]),
+      );
 
       const t = totals.rows[0] as Row;
       const countries: CountryKpi[] = byCountry.rows.map((raw) => {
@@ -455,6 +483,22 @@ export class KpisService {
               ...this.totalsFrom(reg),
             };
           });
+        // The country's own registrations, as one more line, so the regions add
+        // up to the country. Counts only: the percentage columns have no meaning
+        // for a slice that is not a unit.
+        const own = directByCountry.get(String(row.country_id));
+        if (own && (num(own.decisions) > 0 || num(own.totalConverts) > 0)) {
+          regions.unshift({
+            regionId: String(row.country_id),
+            regionName: `${String(row.country_name)} (registered at country level)`,
+            provinces: 0,
+            ...this.totalsFrom({
+              decisions: own.decisions,
+              totalConverts: own.totalConverts,
+              totalMembers: own.totalMembers,
+            }),
+          });
+        }
         return {
           countryId: String(row.country_id),
           countryName: String(row.country_name),
@@ -467,16 +511,8 @@ export class KpisService {
       const isCountryUnit = unitLevel === 'country';
       return {
         period,
-        scope: isAdmin
-          ? effectiveCountryId
-            ? 'country'
-            : 'global'
-          : 'unit',
-        countryId: isAdmin
-          ? effectiveCountryId
-          : isCountryUnit
-            ? unitId
-            : null,
+        scope: isAdmin ? (effectiveCountryId ? 'country' : 'global') : 'unit',
+        countryId: isAdmin ? effectiveCountryId : isCountryUnit ? unitId : null,
         countryName: isAdmin
           ? effectiveCountryId
             ? (countries[0]?.countryName ?? null)
