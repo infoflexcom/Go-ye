@@ -192,10 +192,16 @@ export function renderKpiReportPdf(report: KpiReport): PDFKit.PDFDocument {
         true,
       );
       for (const region of country.regions) {
+        // The country's own registrations come back as a region whose id is the
+        // country's (see kpis.service.ts); say so on the printed page.
+        const label =
+          region.regionId === country.countryId
+            ? `${region.regionName} (registered at country level)`
+            : region.regionName;
         row(
           [
             '',
-            region.regionName,
+            label,
             String(region.decisions),
             String(region.totalConverts),
             String(region.totalMembers),

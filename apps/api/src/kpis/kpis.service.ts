@@ -490,7 +490,9 @@ export class KpisService {
         if (own && (num(own.decisions) > 0 || num(own.totalConverts) > 0)) {
           regions.unshift({
             regionId: String(row.country_id),
-            regionName: `${String(row.country_name)} (registered at country level)`,
+            // The name is the country's; the screen labels this row itself, in the
+            // reader's language, by seeing regionId === countryId.
+            regionName: String(row.country_name),
             provinces: 0,
             ...this.totalsFrom({
               decisions: own.decisions,

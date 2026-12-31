@@ -664,6 +664,22 @@ class Strings {
           GoYeLanguage.fr: '{decisions} décisions · {converts} convertis',
           GoYeLanguage.pcm: '{decisions} decisions · {converts} converts',
         },
+        'registeredAtCountry': <GoYeLanguage, String>{
+          GoYeLanguage.en: 'Registered at country level',
+          GoYeLanguage.yo: 'Ti a forúkọsílẹ̀ ní ipele orílẹ̀-èdè',
+          GoYeLanguage.ha: 'An yi rajista a matakin ƙasa',
+          GoYeLanguage.ig: 'Edebanyere n\'ọkwa mba',
+          GoYeLanguage.fr: 'Enregistré au niveau du pays',
+          GoYeLanguage.pcm: 'Register for country level',
+        },
+        'directSummary': <GoYeLanguage, String>{
+          GoYeLanguage.en: '{decisions} decisions · {converts} converts',
+          GoYeLanguage.yo: '{decisions} ìpinnu · {converts} olùyípadà',
+          GoYeLanguage.ha: '{decisions} shawarwari · {converts} masu juyowa',
+          GoYeLanguage.ig: '{decisions} mkpebi · {converts} ndị tụgharịrị',
+          GoYeLanguage.fr: '{decisions} décisions · {converts} convertis',
+          GoYeLanguage.pcm: '{decisions} decisions · {converts} converts',
+        },
         'regionSummary': <GoYeLanguage, String>{
           GoYeLanguage.en: '{decisions} decisions · {converts} converts · {provinces} provinces',
           GoYeLanguage.yo: '{decisions} ìpinnu · {converts} olùyípadà · {provinces} ẹkùn',

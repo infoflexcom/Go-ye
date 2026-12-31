@@ -646,13 +646,24 @@ class _CountryTable extends StatelessWidget {
                 for (final RegionKpiModel region in country.regions)
                   ListTile(
                     dense: true,
-                    title: Text(region.regionName),
+                    // The country's own registrations come back as a row whose
+                    // id is the country's. It has no provinces of its own.
+                    title: Text(
+                      region.regionId == country.countryId
+                          ? strings.get('registeredAtCountry')
+                          : region.regionName,
+                    ),
                     subtitle: Text(
-                      strings.get('regionSummary', <String, Object?>{
-                        'decisions': _n(region.decisions),
-                        'converts': _n(region.totalConverts),
-                        'provinces': _n(region.provinces),
-                      }),
+                      region.regionId == country.countryId
+                          ? strings.get('directSummary', <String, Object?>{
+                              'decisions': _n(region.decisions),
+                              'converts': _n(region.totalConverts),
+                            })
+                          : strings.get('regionSummary', <String, Object?>{
+                              'decisions': _n(region.decisions),
+                              'converts': _n(region.totalConverts),
+                              'provinces': _n(region.provinces),
+                            }),
                     ),
                   ),
                 if (country.regions.isEmpty)
