@@ -265,7 +265,8 @@ describe('KpisService report assembly', () => {
       'c1',
     );
     const kpiCalls = calls.filter((c) => !c.sql.includes('SET LOCAL'));
-    expect(kpiCalls).toHaveLength(3);
+    // totals, by-country, by-region and the country's own registrations.
+    expect(kpiCalls).toHaveLength(4);
     for (const call of kpiCalls) {
       expect(call.params.slice(0, 2)).toEqual(['2026-04-01', '2026-06-30']);
       expect(call.params[2]).toBe('c1');
@@ -315,7 +316,8 @@ describe('KpisService report assembly', () => {
         !c.sql.includes('SET LOCAL') &&
         !c.sql.includes('SELECT name, level::text AS level FROM org_units'),
     );
-    expect(kpiCalls).toHaveLength(3);
+    // totals, by-country, by-region and the country's own registrations.
+    expect(kpiCalls).toHaveLength(4);
     for (const call of kpiCalls) {
       expect(call.params.slice(0, 2)).toEqual(['2026-01-01', '2026-03-31']);
       expect(call.params[2]).toBeNull();
