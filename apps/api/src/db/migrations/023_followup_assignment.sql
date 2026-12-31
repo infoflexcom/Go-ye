@@ -156,11 +156,12 @@ GRANT EXECUTE ON FUNCTION assign_convert_followup(uuid, uuid) TO goye_app;
 
 -- ---------------------------------------------------------------- the owning unit's name
 -- Reading a decision joins its owning unit for the name shown on screen. An
--- assignee in another branch could not see that unit, so the join dropped the
--- row and a decision assigned to them read as "not found". Let the assignee see
--- the owning unit of a decision assigned to them, and nothing else about it.
--- The helper runs as definer with row security off, so this policy never
--- re-enters itself through converts.
+-- assignee in another branch cannot see that unit under org_units RLS, so the
+-- join dropped the row and a decision assigned to them read as "not found".
+-- Widening org_units_select would hand the assignee the whole row, including the
+-- ancestor ids inside its ltree path. Instead, a definer function returns only
+-- the NAME, and only when the caller could see that unit anyway, or when a
+-- decision owned by it is assigned to the caller.
 CREATE OR REPLACE FUNCTION app_is_owner_of_assigned_convert(p_unit uuid) RETURNS boolean
 LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public SET row_security = off AS $$
   SELECT EXISTS (
@@ -169,13 +170,16 @@ LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public SET row_security =
        AND c.assigned_followup_user_id = app_user_id());
 $$;
 
-GRANT EXECUTE ON FUNCTION app_is_owner_of_assigned_convert(uuid) TO goye_app;
+CREATE OR REPLACE FUNCTION app_owner_unit_name(p_unit uuid) RETURNS text
+LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public SET row_security = off AS $$
+  SELECT o.name
+    FROM org_units o
+   WHERE o.id = p_unit
+     AND (app_is_admin()
+          OR o.path <@ app_user_path()
+          OR app_is_in_led_subtree(o.id)
+          OR app_is_owner_of_assigned_convert(o.id));
+$$;
 
-DROP POLICY IF EXISTS org_units_select ON org_units;
-CREATE POLICY org_units_select ON org_units FOR SELECT
-  USING (
-    app_is_admin()
-    OR path <@ app_user_path()
-    OR app_is_in_led_subtree(id)
-    OR app_is_owner_of_assigned_convert(id)
-  );
+GRANT EXECUTE ON FUNCTION app_is_owner_of_assigned_convert(uuid) TO goye_app;
+GRANT EXECUTE ON FUNCTION app_owner_unit_name(uuid) TO goye_app;

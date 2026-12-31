@@ -184,6 +184,8 @@ describe('Follow-up assignment (real Postgres)', () => {
         .set(auth(worker))
         .expect(200);
       expect(res.body.full_name).toBe('Cross Branch');
+      // The owning unit's NAME is what the assignee may see; nothing else of it.
+      expect(typeof res.body.owner_unit_name).toBe('string');
       expect(res.body.assigned_followup_user_id).toBe(userId('soulWinner1'));
     });
 

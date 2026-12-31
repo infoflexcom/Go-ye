@@ -177,7 +177,7 @@ export class ConvertsService {
       const res = await c.query(
         `SELECT ${selectColumns('c')}
            FROM converts c
-           JOIN org_units o ON o.id = c.owner_org_unit_id
+           JOIN LATERAL (SELECT app_owner_unit_name(c.owner_org_unit_id) AS name) o ON o.name IS NOT NULL
            LEFT JOIN users ru ON ru.id = c.registered_by_user_id
            LEFT JOIN users fu ON fu.id = c.assigned_followup_user_id
           WHERE ($1::uuid IS NULL OR c.owner_org_unit_id = $1::uuid)
@@ -224,7 +224,7 @@ export class ConvertsService {
   async get(user: RequestUser, id: string): Promise<ConvertRow> {
     return this.db.asUser(user.id, async (c) => {
       const res = await c.query(
-        `SELECT ${selectColumns('c')} FROM converts c JOIN org_units o ON o.id = c.owner_org_unit_id LEFT JOIN users ru ON ru.id = c.registered_by_user_id LEFT JOIN users fu ON fu.id = c.assigned_followup_user_id WHERE c.id = $1`,
+        `SELECT ${selectColumns('c')} FROM converts c JOIN LATERAL (SELECT app_owner_unit_name(c.owner_org_unit_id) AS name) o ON o.name IS NOT NULL LEFT JOIN users ru ON ru.id = c.registered_by_user_id LEFT JOIN users fu ON fu.id = c.assigned_followup_user_id WHERE c.id = $1`,
         [id],
       );
       if (!res.rows[0])
@@ -404,7 +404,7 @@ export class ConvertsService {
        )
        SELECT ${selectColumns('i')}
          FROM inserted i
-         JOIN org_units o ON o.id = i.owner_org_unit_id
+         JOIN LATERAL (SELECT app_owner_unit_name(i.owner_org_unit_id) AS name) o ON o.name IS NOT NULL
          LEFT JOIN users ru ON ru.id = i.registered_by_user_id
          LEFT JOIN users fu ON fu.id = i.assigned_followup_user_id`,
       [
@@ -497,7 +497,7 @@ export class ConvertsService {
          )
          SELECT ${selectColumns('u')}
            FROM updated u
-           JOIN org_units o ON o.id = u.owner_org_unit_id
+           JOIN LATERAL (SELECT app_owner_unit_name(u.owner_org_unit_id) AS name) o ON o.name IS NOT NULL
            LEFT JOIN users ru ON ru.id = u.registered_by_user_id
            LEFT JOIN users fu ON fu.id = u.assigned_followup_user_id`,
         [
