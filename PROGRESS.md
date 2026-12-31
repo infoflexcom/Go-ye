@@ -1559,3 +1559,16 @@ The pattern is the point: **a gated workflow does not protect code, it hides it.
 Getting there took a fourth fix — publishing the step's own output as an annotation —
 because the macOS job log is unreachable from the build environment (`gh api` returns
 EOF from the results storage), so three runs in a row reported only `exit 1`.
+
+## Leader edit and reassign (migration 024)
+
+Each level's admin may edit and reassign converts in their own unit or below. Before this, only the owning unit could update a convert (`converts_update = app_owns_unit`), so the leader's rule was not implemented.
+
+What is in this slice:
+- **RLS (migration 024):** `converts_update` now uses `app_can_edit_convert` (own unit, or any unit below it for a leader role). Soul winners and follow-up workers keep their own unit only.
+- **Reassign scope:** a trigger refuses a parish outside the leader's subtree (42501 → 403) and any reassignment by a soul winner or follow-up worker.
+- **Audit:** `convert_audit`, append-only (the app role has SELECT and INSERT only). One row per edit or reassignment with actor, action, before and after values of the changed fields.
+- **API:** an out-of-scope edit now returns 403 "That decision is outside your scope, so you cannot edit it." (was 404).
+- **Tests:** `test/hierarchy/leader-edit.e2e-spec.ts` (19 tests, real Postgres, app role). Three older expectations that asserted "units above are read-only" were rewritten, and one unit test updated for 403.
+
+Not in this slice (left open, not claimed): the Flutter Edit and Reassign controls on the detail screen; offline edits through the sync queue; notifying a new worker and flagging the old worker's open tasks on reassignment (pending reminders already move, migration 023); member edits by leaders.

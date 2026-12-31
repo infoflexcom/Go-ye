@@ -273,34 +273,30 @@ describe('Phase 5.1 — every role, read scope and write scope (real Postgres)',
         .expect(200);
     });
 
-    it('an area leader may NOT edit a parish convert it can read', async () => {
+    it('an area leader may edit a parish convert below it (leader rule, migration 024)', async () => {
       const below = await deepestConvert('A1P1Z1A1PA1');
-      const before = below.full_name;
-
       const res = await http()
         .patch(`/converts/${below.id}`)
         .set(auth(tokens.areaA1))
-        .send({ fullName: 'Renamed by a unit above' });
-
-      // Either the guard refuses (403) or RLS makes the row invisible (404);
-      // both are correct, and which one happens is an implementation detail.
-      // What must never happen is a 200.
-      expect([403, 404]).toContain(res.status);
-
-      const after = await db.query(
-        'SELECT full_name FROM converts WHERE id = $1',
-        [below.id],
-      );
-      expect(after.rows[0].full_name).toBe(before);
+        .send({ fullName: 'Renamed by the area above' })
+        .expect(200);
+      expect(res.body.full_name).toBe('Renamed by the area above');
     });
 
-    it('a country leader may NOT edit a region convert it can read', async () => {
+    it('a country leader may edit a region convert below it, and a sibling country may not', async () => {
       const below = await deepestConvert('A1');
-      const res = await http()
+      await http()
         .patch(`/converts/${below.id}`)
         .set(auth(tokens.countryA))
-        .send({ notes: 'edited from above' });
-      expect([403, 404]).toContain(res.status);
+        .send({ notes: 'edited from above' })
+        .expect(200);
+      // A sibling country's convert: countryB may not touch countryA's.
+      const other = await deepestConvert('A1P1Z1A1PA2');
+      await http()
+        .patch(`/converts/${other.id}`)
+        .set(auth(tokens.countryB))
+        .send({ notes: 'not mine' })
+        .expect(403);
     });
 
     it('Admin may edit a convert owned by any unit', async () => {

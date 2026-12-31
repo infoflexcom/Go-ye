@@ -517,8 +517,11 @@ export class ConvertsService {
       );
       const updated = res.rows[0] as ConvertRow | undefined;
       if (!updated)
-        throw new NotFoundException(
-          'Convert not found, or not editable by you.',
+        // Outside the caller's subtree (or no such decision): the UPDATE policy
+        // matched nothing. A leader may edit their own unit and everything
+        // below it; anything else is refused.
+        throw new ForbiddenException(
+          'That decision is outside your scope, so you cannot edit it.',
         );
       if (before.rows[0] && this.conflicts) {
         await this.conflicts.recordIfStale(c, {

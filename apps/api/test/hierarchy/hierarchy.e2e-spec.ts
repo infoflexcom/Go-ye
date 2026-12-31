@@ -348,7 +348,8 @@ describe('Hierarchy & access control (real Postgres)', () => {
       .send({ fullName: 'Sibling member', orgUnitId: siblingParish.id })
       .expect(403);
 
-    // and to editing: a leader can READ a parish below but cannot EDIT it
+    // and to editing: a leader may EDIT a decision in a parish below them
+    // (migration 024), but a parish outside their subtree is refused.
     const below = await db.query(
       'SELECT id FROM converts WHERE owner_org_unit_id = $1 LIMIT 1',
       [siblingParish.id],
@@ -356,8 +357,8 @@ describe('Hierarchy & access control (real Postgres)', () => {
     await http()
       .patch(`/converts/${below.rows[0].id}`)
       .set(auth(tokens.areaA1))
-      .send({ notes: 'area leader meddling' })
-      .expect(404); // invisible to the UPDATE policy
+      .send({ notes: 'area leader edit below' })
+      .expect(200);
   });
 
   it('8b. consent is mandatory at the API boundary', async () => {

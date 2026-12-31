@@ -6,7 +6,11 @@
  * block", stage history only on a real stage change, and refusals that must never
  * leak another unit's rows.
  */
-import { BadRequestException, NotFoundException } from '@nestjs/common';
+import {
+  BadRequestException,
+  ForbiddenException,
+  NotFoundException,
+} from '@nestjs/common';
 import { RequestUser } from '../db/db.service';
 import { ConvertsService } from '../converts/converts.service';
 import { MembersService } from '../members/members.service';
@@ -176,11 +180,11 @@ describe('ConvertsService', () => {
     expect(db.calls[1].params).toContain('Baptised');
   });
 
-  it('an update that matches no visible row is a 404', async () => {
+  it('an update that matches no visible row is a 403 (outside your scope)', async () => {
     const service = new ConvertsService(dbFor(() => []));
     await expect(
       service.update(USER, 'c-1', { notes: 'x' } as any),
-    ).rejects.toThrow(NotFoundException);
+    ).rejects.toThrow(ForbiddenException);
   });
 
   it('an Admin may edit anything; a leader only what RLS shows them', async () => {
