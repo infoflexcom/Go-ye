@@ -1765,6 +1765,33 @@
         ]
       }
     },
+    "/notifications/dispatch": {
+      "post": {
+        "operationId": "NotificationsController_dispatch",
+        "summary": "Send pending push notifications (Admin). Reports what was sent and what waits for credentials.",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "notifications"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
     "/stats/me": {
       "get": {
         "operationId": "StatsController_me",

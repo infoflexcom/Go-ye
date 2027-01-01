@@ -12,7 +12,7 @@ Every level (Country, Region, Province, Zone, Area, Parish) can ADD new converts
 - a parish that is neither the owner nor the receiver cannot see it (404 by the API, filtered by RLS);
 - the owner's unit **name** (never its path or ancestor ids) is shown to the receiving parish and the worker.
 
-**Reassignment side effects.** The old worker's open reminders are closed (`cancelled`); done reminders keep their person. A fresh Day 1 call, Day 3 pray and Day 7 visit plan is created for the new worker, dated from the reassignment. The new worker and the receiving parish's pastor each get an **in-app** notification (`GET /notifications`). Push is not sent: no push provider is configured in this codebase.
+**Reassignment side effects.** The old worker's open reminders are closed (`cancelled`); done reminders keep their person. A fresh Day 1 call, Day 3 pray and Day 7 visit plan is created for the new worker, dated from the reassignment. The new worker and the receiving parish's pastor each get an **in-app** notification (`GET /notifications`). Push goes through the messaging door (`MessagingService`) with the monthly push quota. It is **not sent** until Firebase credentials are configured (`docs/OWNER_ACTIONS.md` §5); until then the in-app row is the only delivery. `POST /notifications/dispatch` is Admin-only.
 
 ## Visibility by level (converts and members)
 

@@ -505,6 +505,14 @@ describe('provider selection from configuration', () => {
     expect(channels.get('sms')!.providerName).toBe('mock');
   });
 
+  it('push stays on the mock when FCM has a project but no credentials', () => {
+    const channels = buildChannels(
+      { PUSH_PROVIDER: 'fcm', FCM_PROJECT_ID: 'proj' },
+      quiet,
+    );
+    expect(channels.get('push')!.providerName).toBe('mock');
+  });
+
   it('selects WhatsApp Cloud, FCM and SMTP only when fully configured', () => {
     const channels = buildChannels(
       {
@@ -513,6 +521,8 @@ describe('provider selection from configuration', () => {
         WHATSAPP_PHONE_ID: 'p',
         PUSH_PROVIDER: 'fcm',
         FCM_PROJECT_ID: 'proj',
+        FCM_CLIENT_EMAIL: 'svc@goye.test',
+        FCM_PRIVATE_KEY: 'unused-in-this-test',
         EMAIL_PROVIDER: 'smtp',
         SMTP_URL: 'smtps://u:p@smtp.test:465',
         SMTP_FROM: 'no-reply@goye.app',

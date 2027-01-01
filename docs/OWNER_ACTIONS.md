@@ -8,7 +8,7 @@ credit card, a signature, or a legal decision. None of them is a failure of the 
 — they are the boundary of it. Each has: what to provide, where it goes, the command
 or workflow that proves it, and **what a success looks like**.
 
-Status: **all four are ready, waiting on owner.** Nothing is blocked on code.
+Status: **all four are ready, waiting on owner.** Nothing is blocked on code. Two further items (5 and 6) are added by slice 2.
 
 ---
 
@@ -211,6 +211,62 @@ line "UNSIGNED as of 2026-12-10" with the date.
 
 ---
 
+## 5. PUSH-REQUIRED — Firebase project and credentials
+
+**Status: not required for the pilot. Required before national rollout.**
+
+The in-app notification is the pilot channel (decided, slice 2). Push is built behind
+the same `MessagingService` door as SMS and email, and it is ready: with the three
+settings below the app sends real pushes. Without them every push stays `pending`
+and the in-app row is the only delivery.
+
+### What to provide
+
+1. A Firebase project, with Cloud Messaging enabled.
+2. A service account with the "Firebase Cloud Messaging API Admin" role, and its
+   JSON key.
+
+### Where it goes
+
+Environment variables on the API host (never in Git):
+
+- `PUSH_PROVIDER=fcm`
+- `FCM_PROJECT_ID` — the project id
+- `FCM_CLIENT_EMAIL` — the service account's `client_email`
+- `FCM_PRIVATE_KEY` — its `private_key` (literal `\n` sequences are accepted)
+
+### The command
+
+Then, as Admin: `POST /notifications/dispatch`. It returns `configured: true` and a
+`sent` count once a device is registered.
+
+### What proves it worked
+
+1. `POST /notifications/dispatch` returns `"configured": true` and `"provider": "fcm"`.
+2. A reassignment to a phone with the app installed shows the push on the device, and
+   the row's `push_status` becomes `sent`.
+
+---
+
+## 6. Migration 025 — test on the real production database role before the pilot
+
+**Status: to do before the pilot.** Migration 025 (`reassign_visibility_members`) is
+tested on the test database as the non-superuser app role, with RLS forced. It has
+not been run against the production database role.
+
+### What to do
+
+Run migrations against a copy of production with the production role, then:
+`GET /converts/:id` as a worker, as a pastor of the receiving parish, and as a sibling
+parish (expect 200, 200, 404). Confirm that `convert_audit` is readable only by Admin.
+
+### What proves it worked
+
+The three checks above, and a written note in the parish office log with the date and
+the migration version.
+
+---
+
 ## What "done" means for this file
 
 The four items above are all that stands between the build and a working pilot. None
@@ -224,3 +280,5 @@ same as no checklist.
 | 2 | 10,000-user load test on staging | **Ready, waiting on owner** | `profile : 10,000` + all PASS in `LOAD_TEST_RESULTS.md` |
 | 3 | iOS signed build + TestFlight | **Ready, waiting on owner** | Build installed on a phone, signing in |
 | 4 | COMPLIANCE §9 signature | **Ready, waiting on owner** | Three signed rows, status line dated |
+| 5 | PUSH-REQUIRED: Firebase credentials | **Required before national rollout** | `POST /notifications/dispatch` shows `configured: true`; a push reaches a phone |
+| 6 | Migration 025 on the production role | **To do before the pilot** | The three access checks in section 6 pass on a production copy |

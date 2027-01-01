@@ -16,7 +16,12 @@ export type ChannelKind = 'sms' | 'whatsapp' | 'push' | 'email';
 
 /** Why a message was sent. Kept as a closed set so usage can be reported per kind. */
 export type MessageKind =
-  'otp' | 'followup_reminder' | 'escalation' | 'tract_share' | 'announcement';
+  | 'otp'
+  | 'followup_reminder'
+  | 'escalation'
+  | 'tract_share'
+  | 'announcement'
+  | 'assignment';
 
 export interface OutboundMessage {
   /** E.164 phone for SMS/WhatsApp, device token for push, address for email. */

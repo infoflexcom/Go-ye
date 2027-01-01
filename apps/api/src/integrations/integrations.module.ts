@@ -1,3 +1,4 @@
+import { serviceAccountTokenProvider } from './fcm-auth';
 import { Global, Logger, Module } from '@nestjs/common';
 import { DbService } from '../db/db.service';
 import { FcmPushChannel } from './channels/whatsapp-push-email.channel';
@@ -75,18 +76,26 @@ export function buildChannels(
 
   // ---------------------------------------------------------------- push
   const push = (env.PUSH_PROVIDER ?? 'mock').toLowerCase();
-  if (push === 'fcm' && env.FCM_PROJECT_ID) {
-    channels.set(
-      'push',
-      new FcmPushChannel(env.FCM_PROJECT_ID, async () => {
-        // HTTP v1 wants an OAuth2 access token. A static token is accepted for
-        // CI; minting one from a service account is a deploy-time step and its
-        // absence is reported as a delivery failure, not a crash.
-        const token = env.FCM_ACCESS_TOKEN;
-        if (!token) throw new Error('FCM_ACCESS_TOKEN not set');
-        return token;
-      }),
-    );
+  // Credentials, in order of preference: a service account (production: Go-Ye
+  // mints its own short-lived token), then a static token (CI only). Neither
+  // present means the mock: a mock never counts as delivered.
+  const serviceAccount =
+    env.FCM_CLIENT_EMAIL && env.FCM_PRIVATE_KEY
+      ? { clientEmail: env.FCM_CLIENT_EMAIL, privateKey: env.FCM_PRIVATE_KEY }
+      : null;
+  if (
+    push === 'fcm' &&
+    env.FCM_PROJECT_ID &&
+    (serviceAccount || env.FCM_ACCESS_TOKEN)
+  ) {
+    const tokenProvider = serviceAccount
+      ? serviceAccountTokenProvider(serviceAccount)
+      : async () => {
+          const token = env.FCM_ACCESS_TOKEN;
+          if (!token) throw new Error('FCM_ACCESS_TOKEN not set');
+          return token;
+        };
+    channels.set('push', new FcmPushChannel(env.FCM_PROJECT_ID, tokenProvider));
   } else {
     if (push !== 'mock') {
       logger.warn(

@@ -222,6 +222,7 @@ exceptions.
 | 6.5 | Incident contact tree | Director | Yes |
 | 6.6 | Data-protection training module missing from the pack | Director | No |
 | 6.7 | This sign-off | All three | Yes — it is this table |
+| 10.1 | `audit_logs` access log kept at 7 years (§10, 9.5); 24-month rule covers only the edit trail | Data-protection officer | No — decide before the audit trail is reviewed |
 
 **8 of the 14 block a pilot.** Separately, the two conditional ✅ rows (4.3 TLS, 4.4
 encryption at rest) become real the moment `terraform apply` runs — until then traffic
@@ -272,5 +273,7 @@ Scope: the edit and reassignment trail for converts (`convert_audit`) and the ed
 
 **How the purge runs.** There is no scheduler (see §3.4). The purge is the monthly, human-confirmed run in §7.1: an Admin checks the candidate counts for `convert_audit` and `member_audit`, then runs `SELECT purge_audit_older_than(730)` and records the run (date, row count, backup id) in the parish office log.
 
-**Reassignment notifications.** Reassignment writes in-app notifications only (`GET /notifications`, rows in `notifications`). No push is sent: no push provider is configured in this codebase, so push is an open gap, not a silent fallback.
+**Reassignment notifications.** Reassignment writes an in-app notification (`GET /notifications`, rows in `notifications`) in every case. Push goes through the same messaging door as SMS (`MessagingService`, monthly quota applies), using the existing `device_tokens` table. The push status is on the row (`push_status`: pending, sent or failed). With no real push provider, nothing is sent and nothing is marked sent. The in-app row is the pilot channel. Real push needs the Firebase credentials in `docs/OWNER_ACTIONS.md` §5, which is required before national rollout.
+
+**Open item for the Director (audit retention).** `audit_logs`, the access log (§9.5), keeps **7 years** under migration 015. The slice-2 decision is to leave it at 7 years until the data-protection officer decides. Do not shorten it silently: a change needs the officer's sign-off and a migration.
 

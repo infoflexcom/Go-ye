@@ -166,6 +166,15 @@ export class DbService implements OnModuleInit, OnModuleDestroy {
   }
 
   /**
+   * Background job writes across users, as the system role. Used only by the
+   * push dispatcher, which sets push_status on notifications. It is not for
+   * request handlers: a request is scoped by asUser() and never reaches this.
+   */
+  async asJob<T>(fn: (client: PoolClient) => Promise<T>): Promise<T> {
+    return this.runSystem(false, fn);
+  }
+
+  /**
    * Authentication writes only: issuing/revoking refresh tokens and consuming
    * OTP codes. These must happen before an identity exists, so they cannot run
    * under RLS; call sites touch `otp_codes` and `refresh_tokens` and nothing else.

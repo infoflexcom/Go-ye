@@ -9,9 +9,13 @@ import {
   UseGuards,
 } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
-import { RolesGuard } from '../auth/guards';
+import { Roles, RolesGuard } from '../auth/guards';
 import { AuthedRequest, callerOf } from '../auth/authed-request';
-import { NotificationRow, NotificationsService } from './notifications.service';
+import {
+  DispatchSummary,
+  NotificationRow,
+  NotificationsService,
+} from './notifications.service';
 
 @ApiTags('notifications')
 @ApiBearerAuth()
@@ -36,5 +40,16 @@ export class NotificationsController {
     @Param('id', ParseUUIDPipe) id: string,
   ): Promise<NotificationRow> {
     return this.service.markRead(callerOf(req), id);
+  }
+
+  @Post('dispatch')
+  @HttpCode(200)
+  @Roles('ADMIN')
+  @ApiOperation({
+    summary:
+      'Send pending push notifications (Admin). Reports what was sent and what waits for credentials.',
+  })
+  dispatch(): Promise<DispatchSummary> {
+    return this.service.dispatchPending();
   }
 }

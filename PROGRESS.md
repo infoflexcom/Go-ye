@@ -147,7 +147,7 @@ Branch `arena/152eb11a-go-ye`. Flutter is out of scope for this slice.
 | # | Item | Status | Evidence |
 |---|---|---|---|
 | 1 | Visibility after reassignment: owner keeps; receiving parish pastor sees and edits; worker sees and works (notes, stage, reminders); owner and ancestors see; a third parish cannot; counted once in roll-up | Done | `reassign.e2e-spec.ts` §1 (10 tests, incl. DB-level sibling check and roll-up); migration 025 (`converts_select`, `converts_update`, `converts_assignee_narrow`, `app_owner_unit_name`) |
-| 2 | Side effects: close old worker's open reminders (done ones keep their person); fresh Day 1/3/7 plan; in-app notifications to worker and receiving pastor; audit row | Done except **push** | `reassign.e2e-spec.ts` §2 uses the simulated clock (`app.clock`) and checks exact due times. **Push is not sent**: no push provider is configured in this codebase and no credentials exist in the sandbox. The in-app inbox is the only channel (`GET /notifications`). |
+| 2 | Side effects: close old worker's open reminders (done ones keep their person); fresh Day 1/3/7 plan; in-app notifications to worker and receiving pastor; audit row; push with in-app fallback | Done for in-app; **push partly met** | `reassign.e2e-spec.ts` §2 (simulated clock, exact due times). Push: `notifications-push.e2e-spec.ts` (7 tests, real DB) and `fcm-auth.spec.ts` (4 unit). The push goes through the existing `MessagingService` with the FCM channel and a service-account token. **No Firebase credentials yet**, so nothing is sent: the mock never counts as delivered. Owner action §5 in `docs/OWNER_ACTIONS.md`. |
 | 3 | Members: leaders edit within their subtree (RLS, API, audit); outside is 403 | Done | `reassign.e2e-spec.ts` §3; `leader-edit.e2e-spec.ts`; migration 025 `members_update`, `member_audit` |
 | 4 | Audit: Admin only; phones show last 3 digits; 24-month retention in `docs/COMPLIANCE.md` §10 | Done, with one open decision | `reassign.e2e-spec.ts` §4; `common/mask.ts`; `purge_audit_older_than`. **Open:** the older access log `audit_logs` keeps 7 years (migration 015). Not changed without a decision. |
 | 5 | Prettier error at `phase4.e2e-spec.ts` line 750 | Done | `prettier --check "src/**/*.ts" "test/**/*.ts"` passes |
@@ -156,7 +156,11 @@ Branch `arena/152eb11a-go-ye`. Flutter is out of scope for this slice.
 
 **Behaviour change.** The follow-up assignee may now change a decision's notes and stage (slice 2, item 1). The earlier follow-up spec asserted the opposite. That test was rewritten; renaming, reassigning and other fields are still refused.
 
-**Not in this slice.** Flutter detail screen and offline sync for reassignment (slice 1, step 4). Push notifications.
+**Not in this slice.** Flutter detail screen and offline sync for reassignment (slice 1, step 4). Push sending needs Firebase credentials (owner action §5), which are the only missing piece.
+
+**Push, found on review.** The repo already had a messaging layer (`integrations/`, migration 013) with FCM, `device_tokens` and a monthly push cap. An earlier push build here duplicated it, and that was removed. The work is now: service-account token minting in `integrations/fcm-auth.ts`; `push_status` and `push_attempts` on `notifications` (migration 026); and the `POST /notifications/dispatch` Admin job.
+
+**Known status of the branch.** Hierarchy and unit suites are green at the final run (see the run record). `Slice 2 complete` is **not** claimed as DONE until Slice 3 is complete.
 
 ## Done
 
