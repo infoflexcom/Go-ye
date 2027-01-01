@@ -1599,7 +1599,7 @@ Not in this slice (left open, not claimed): the Flutter Edit and Reassign contro
 
 Status: **not claimed as DONE.** The code is built and CI is green on commit `dd76eda`. Two things keep it from DONE: the translations are drafts awaiting native review, and the exact Slice 3 wording has not been re-checked against the original request. Push notifications are not live (no token source yet).
 
-CI on `dd76eda` (branch `arena/152eb11a-go-ye`, all `success`): Flutter analyze and test `53156672473`; Android debug `53156672479`; Android emulator smoke and low-end (2 GB) `53156664542`, `53156664389`; iOS build, sign and upload `53156672566`; Windows release `53156672503`; API `53156672467`; OpenAPI + Dart client `53156672458`; Docker `53156672569`; Infra `53156672556`.
+CI on `dd76eda` (branch `arena/152eb11a-go-ye`, all `success`): Flutter analyze and test `53156672473`; Android debug `53156672479`; Android emulator smoke and low-end (2 GB) `53156664542`, `53156664389`; iOS build, sign and upload `53156672566`; Windows release `53156672503`; API `53156672467`; OpenAPI + Dart client `53156672458`; Docker `53156672569`; Infra `53156672555`.
 
 | Item | Status | Evidence |
 |---|---|---|
