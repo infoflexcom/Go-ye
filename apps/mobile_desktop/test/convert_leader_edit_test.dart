@@ -134,6 +134,11 @@ void main() {
     testWidgets('an offline stage move is kept on the phone, not lost', (
       WidgetTester tester,
     ) async {
+      // A taller window than the default 800x600: the decision screen is long,
+      // and the stage control needs to be on screen to be tapped.
+      tester.view.physicalSize = const Size(800, 1600);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
       final FakeTransport transport = FakeTransport(_detailRoutes())
         ..failStatus = 0; // no network
       await _pump(
