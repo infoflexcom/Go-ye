@@ -142,6 +142,8 @@ void main() {
         transport: transport,
       );
 
+      // The stage control is below the fold on a phone-sized test screen.
+      await tester.ensureVisible(find.text('Move here').first);
       await tester.tap(find.text('Move here').first);
       await tester.pumpAndSettle();
 
