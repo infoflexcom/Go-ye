@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:goye/common/language.dart';
 import 'package:goye/common/rejected_writes_banner.dart';
 import 'package:goye/data/local_store.dart';
+import 'package:goye/data/session.dart';
 import 'package:goye/features/converts/convert_detail_screen.dart';
 import 'package:goye/features/converts/convert_permissions.dart';
 import 'package:goye/features/converts/converts_repository.dart';

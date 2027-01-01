@@ -68,7 +68,7 @@ class NotificationsScreen extends ConsumerWidget {
               key: listKey,
               padding: const EdgeInsets.all(16),
               itemCount: items.length,
-              separatorBuilder: (BuildContext _, int __) =>
+              separatorBuilder: (BuildContext context, int index) =>
                   const SizedBox(height: 8),
               itemBuilder: (BuildContext context, int i) =>
                   _NotificationTile(item: items[i]),
