@@ -1224,6 +1224,26 @@ extension GoYeApi on ApiClient {
     );
   }
 
+  /// Send pending push notifications (Admin). Reports what was sent and what waits for credentials.
+  Future<ApiResponse<Map<String, dynamic>>> notificationsControllerDispatch({
+    String? bearerToken,
+  }) {
+    return call<Map<String, dynamic>>((
+      String baseUrl,
+      Map<String, String> headers,
+    ) => ApiRequest(
+      method: 'POST',
+      url: '/notifications/dispatch',
+      baseUrl: baseUrl,
+      headers: headers,
+      query: null,
+      body: null,
+      expectStatus: 200,
+    ),
+      bearerToken: bearerToken,
+    );
+  }
+
   /// Monthly message spend and remaining cap per channel (Admin)
   Future<ApiResponse<MessageUsageReportModel>> notificationsControllerUsage({
     String? bearerToken,
