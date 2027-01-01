@@ -3,7 +3,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:goye_api/goye_api.dart';
 
 import '../../data/device_token.dart';
-import '../../data/local_store.dart';
 import '../../data/session.dart';
 
 /// Where this install's push token comes from.
