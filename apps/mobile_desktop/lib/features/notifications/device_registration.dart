@@ -2,6 +2,8 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:goye_api/goye_api.dart';
 
+import '../../data/device_token.dart';
+import '../../data/local_store.dart';
 import '../../data/session.dart';
 
 /// Where this install's push token comes from.
@@ -61,5 +63,14 @@ final FutureProvider<bool> deviceRegistrationProvider = FutureProvider<bool>((
       .notificationsControllerRegister(
         body: RegisterDeviceDto(token: token, platform: platform),
       );
+  // Kept on the phone, with its owner, so sign-out can remove it from the server.
+  await rememberDeviceToken(
+    ref.read(localStoreProvider),
+    StoredDeviceToken(
+      token: token,
+      platform: platform,
+      userId: session.user?.id ?? '',
+    ),
+  );
   return true;
 });

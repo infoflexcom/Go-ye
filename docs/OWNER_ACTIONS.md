@@ -246,6 +246,29 @@ Then, as Admin: `POST /notifications/dispatch`. It returns `configured: true` an
 2. A reassignment to a phone with the app installed shows the push on the device, and
    the row's `push_status` becomes `sent`.
 
+### Status of the app side (slice 4)
+
+- The app removes its push token from the server when the person signs out, and it
+  will not finish signing out while the server refuses or cannot be reached. The
+  device keeps its record until the removal succeeds, so it can be retried.
+- **No token is issued yet.** The app has no push SDK and no Firebase app
+  configuration in this build, so nothing is registered, and nothing is sent until
+  the steps below are done.
+- Needed in the app build, from the owner:
+  - Android: `google-services.json` from the Firebase project, and the Firebase
+    messaging plugin added to the app.
+  - iPhone: `GoogleService-Info.plist` from the same project, plus the push
+    capability on the Apple identifier (needs section 3).
+  - Windows: the Firebase messaging plugin does not deliver to Windows desktop apps.
+    Decide the Windows channel before the pilot: the in-app inbox only, or another
+    service. This is an owner decision, not a code change.
+- **Open gap, decision needed:** a device token belongs to its owner, and the
+  database only lets that owner delete it. If a session expires on a phone before
+  the person signs out (so sign-out cannot run), the server keeps the row. A different
+  person signing in on that phone cannot remove it. The fix is a server-side release
+  of a token at sign-in, which needs an API change and a decision on who may make it.
+  Until then, treat a shared phone that had a token as a phone to reset.
+
 ---
 
 ## 6. Migration 025 — test on the real production database role before the pilot
@@ -267,6 +290,86 @@ the migration version.
 
 ---
 
+---
+
+## 7. Real-device check — Android, iPhone and Windows
+
+**Status: to do before the pilot.** The builds pass in CI, and the widget tests run
+on a test screen. None of the flows below has been run on a real phone or a Windows
+PC. Run each list on a build from CI, on a real device, and record the result.
+
+Use the same build number on all three. Upgrade the existing Windows install in
+place; do not uninstall it, because the data in `%LOCALAPPDATA%\GoYe` must survive.
+
+### Edit a decision (all three)
+
+1. Sign in as a parish pastor. Open Converts, then a decision in your parish.
+2. Tap Edit, change the phone number, tap Save changes. Expect "Changes saved."
+3. Turn on airplane mode. Edit again, change the notes, save. Expect "Saved on this
+   phone." Turn the network back on, reopen the decision, and check the notes.
+4. Sign in as a follow-up worker assigned to a decision. Expect Edit to change the
+   stage and the notes only, with the other fields greyed out.
+
+### Reassign a decision (all three)
+
+1. Sign in as an Area leader. Open a decision in your area and tap Reassign.
+2. Pick a parish and a follow-up worker inside your area. Tap Continue. Expect the
+   confirmation. Tap Reassign. Expect "Decision reassigned. The new worker has been
+   notified."
+3. Sign in as that worker on a second phone or account. Open Notifications. Expect
+   "A decision was reassigned to you", with an unread count. Tap Mark as read; the
+   count drops.
+4. Refusal: reassign a decision to a parish outside your area (for example, a parish
+   you were moved away from since the picker loaded). Expect "Not saved", with the
+   reason, under the decision.
+
+### The notifications inbox (all three)
+
+1. The unread count shows on More (phone) or on the sidebar entry (Windows), and on
+   the dashboard bell.
+2. Pull down to refresh. Open an item: it marks as read and opens the decision.
+3. Sign out while offline. Expect "Sign-out needs a connection first"; the person
+   stays signed in. Sign out online; the next person sees no earlier notifications.
+
+### Device-specific checks
+
+- **Android:** back button closes the reassign sheet without saving; the count stays
+  legible on the bottom bar.
+- **iPhone:** at the largest Dynamic Type size the bottom bar shows icons only and
+  the count is still visible; the keyboard does not hide the Save and Continue
+  buttons.
+- **Windows:** the sidebar count is visible at a narrow window width; the Edit and
+  Reassign buttons wrap rather than overflow.
+
+### What proves it worked
+
+A dated note per device, with the build number, and a pass or fail for each numbered
+step above. A failed step is a bug to fix before the pilot, not a note.
+
+---
+
+## 8. Native-speaker review of the translations
+
+**Status: to do before the pilot.** Every string added in Slices 3 and 4 is listed in
+`docs/TRANSLATION_REVIEW.md` (37 keys). The Yoruba, Hausa, Igbo and Nigerian Pidgin
+text was written by the development team. It has not been checked by a native speaker.
+The French text has not been checked by a fluent reader either.
+
+### What to do
+
+1. A native speaker for each of the six languages (English, Yoruba, Hausa, Igbo,
+   French, Pidgin) reads every row of the table in that column.
+2. Each row is accepted, or a replacement is written in the last column.
+3. The accepted text goes into `apps/mobile_desktop/lib/common/language.dart`, and
+   `python3 tools/check_i18n.py` must pass.
+
+### What proves it worked
+
+The review table has a reviewer name and a date on every row, and the check passes on
+the corrected catalogue.
+
+---
+
 ## What "done" means for this file
 
 The four items above are all that stands between the build and a working pilot. None
@@ -282,3 +385,5 @@ same as no checklist.
 | 4 | COMPLIANCE §9 signature | **Ready, waiting on owner** | Three signed rows, status line dated |
 | 5 | PUSH-REQUIRED: Firebase credentials | **Required before national rollout** | `POST /notifications/dispatch` shows `configured: true`; a push reaches a phone |
 | 6 | Migration 025 on the production role | **To do before the pilot** | The three access checks in section 6 pass on a production copy |
+| 7 | Real-device check on Android, iPhone and Windows | **Ready, waiting on owner** | A dated note per device with a pass or fail for each step in §7 |
+| 8 | Native-speaker review of the translations | **Ready, waiting on owner** | Reviewer and date on every row of `docs/TRANSLATION_REVIEW.md` |

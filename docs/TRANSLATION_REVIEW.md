@@ -46,3 +46,5 @@ Review rule: a string is accepted only when the reviewer confirms the meaning is
 | `editMemberTitle` | Edit member | Ṣàtúnṣe ọmọ ìjọ | Gyara memba | Dezie onye otu | Modifier le membre | Edit member | _pending_ |
 
 Strings that already existed and were reused (not new, so not listed above): `phone`, `address`, `language`, `saveChanges`, `cancel`, `readOnlyOtherUnit`, `journey`.
+
+| `signOutBlocked` | Sign-out needs a connection first, so this phone can stop receiving your notifications. Connect and try again. | Láti jáde, o nílò asopọ̀ ayélujára kí fóònù yìí lè dáwọ́ ìfitónilétí rẹ dúró. Sopọ̀ kí o sì tún gbìyànjú. | Fita yana buƙatar haɗin intanet, don wayar nan ta daina karɓar sanarwarku tukuna. Haɗa ka sake gwadawa. | Ịpụ na-achọ njikọ ịntanetị, ka ekwentị a wee kwụsị ịnata ozi gị. Jikọọ ma nwalee ọzọ. | La déconnexion nécessite une connexion, pour que ce téléphone cesse de recevoir vos notifications. Connectez-vous et réessayez. | Sign out need internet first, so dis phone fit stop to dey get your notifications. Connect and try again. | _pending_ |

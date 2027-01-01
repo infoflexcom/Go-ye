@@ -8,7 +8,9 @@ import '../../data/session.dart';
 import '../../data/update_check.dart';
 import '../../router/app_router.dart';
 import '../../theme/app_theme.dart';
+import '../../common/sign_out.dart';
 import '../notifications/device_registration.dart';
+import '../notifications/notifications_repository.dart';
 import 'sync_badge.dart';
 
 /// The signed-in frame: bottom navigation on phones (one-hand reach), a
@@ -33,6 +35,9 @@ class AppShell extends ConsumerWidget {
     // Registers this install for push once signed in. Without a push token it does
     // nothing, and the in-app inbox still works. Errors are not shown here.
     ref.watch(deviceRegistrationProvider);
+    // Unread notifications: shown on More, on the notifications entry, and on the
+    // dashboard bell.
+    final int unread = ref.watch(unreadCountProvider);
     final Strings strings = ref.watch(stringsProvider);
     final List<GoYeDestination> destinations = goYeDestinations(session);
     final bool wide = MediaQuery.sizeOf(context).width >= 900;
@@ -87,12 +92,13 @@ class AppShell extends ConsumerWidget {
         onOverflow: onOverflow,
         index: barIndex < 0 ? 0 : barIndex,
         strings: strings,
+        unread: unread,
         onSelected: (int i) {
           if (i < barDestinations.length) {
             context.go(barDestinations[i].path);
             return;
           }
-          _showMore(context, overflow, strings);
+          _showMore(context, overflow, strings, unread);
         },
       ),
     );
@@ -104,6 +110,7 @@ class AppShell extends ConsumerWidget {
     BuildContext context,
     List<GoYeDestination> overflow,
     Strings strings,
+    int unread,
   ) {
     final bool table = Theme.of(context).platform == TargetPlatform.windows;
     return showModalBottomSheet<void>(
@@ -115,7 +122,10 @@ class AppShell extends ConsumerWidget {
           children: <Widget>[
             for (final GoYeDestination d in overflow)
               ListTile(
-                leading: Icon(d.icon, color: GoYeColors.navy),
+                leading: _badged(
+                  Icon(d.icon, color: GoYeColors.navy),
+                  d.path == GoYeRoutes.notificationsPath ? unread : 0,
+                ),
                 title: Text(d.label(strings)),
                 onTap: () {
                   Navigator.of(sheetContext).pop();
@@ -152,6 +162,10 @@ class AppShell extends ConsumerWidget {
   }
 }
 
+/// A small count on an icon, shown only when there is something to count.
+Widget _badged(Widget icon, int count) =>
+    count > 0 ? Badge.count(count: count, child: icon) : icon;
+
 class _Sidebar extends ConsumerWidget {
   const _Sidebar({
     super.key,
@@ -168,6 +182,7 @@ class _Sidebar extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final int unread = ref.watch(unreadCountProvider);
     return Container(
       width: 250,
       color: GoYeColors.navyDark,
@@ -232,12 +247,15 @@ class _Sidebar extends ConsumerWidget {
                       ),
                       child: Row(
                         children: <Widget>[
-                          Icon(
-                            selected ? d.selectedIcon : d.icon,
-                            color: selected
-                                ? GoYeColors.white
-                                : GoYeColors.white.withValues(alpha: 0.72),
-                            size: 22,
+                          _badged(
+                            Icon(
+                              selected ? d.selectedIcon : d.icon,
+                              color: selected
+                                  ? GoYeColors.white
+                                  : GoYeColors.white.withValues(alpha: 0.72),
+                              size: 22,
+                            ),
+                            d.path == GoYeRoutes.notificationsPath ? unread : 0,
                           ),
                           const SizedBox(width: 14),
                           Expanded(
@@ -332,6 +350,7 @@ class _BottomBar extends StatelessWidget {
     required this.onOverflow,
     required this.index,
     required this.strings,
+    required this.unread,
     required this.onSelected,
   });
 
@@ -340,6 +359,9 @@ class _BottomBar extends StatelessWidget {
   final bool onOverflow;
   final int index;
   final Strings strings;
+
+  /// Unread notifications, shown on the More item.
+  final int unread;
   final ValueChanged<int> onSelected;
 
   @override
@@ -370,6 +392,7 @@ class _BottomBar extends StatelessWidget {
                         : strings.get('more'),
                     selected: i == index || (i >= destinations.length && onOverflow),
                     showLabel: !iconsOnly,
+                    badge: i >= destinations.length ? unread : 0,
                     onTap: () => onSelected(i),
                   ),
                 ),
@@ -388,6 +411,7 @@ class _BottomBarItem extends StatelessWidget {
     required this.selected,
     required this.showLabel,
     required this.onTap,
+    this.badge = 0,
   });
 
   final IconData icon;
@@ -395,6 +419,9 @@ class _BottomBarItem extends StatelessWidget {
   final bool selected;
   final bool showLabel;
   final VoidCallback onTap;
+
+  /// A count shown on the icon; nothing is shown at zero.
+  final int badge;
 
   @override
   Widget build(BuildContext context) {
@@ -412,7 +439,7 @@ class _BottomBarItem extends StatelessWidget {
             mainAxisAlignment: MainAxisAlignment.center,
             mainAxisSize: MainAxisSize.min,
             children: <Widget>[
-              Icon(icon, color: tint, size: 24),
+              _badged(Icon(icon, color: tint, size: 24), badge),
               if (showLabel) ...<Widget>[
                 const SizedBox(height: 4),
                 // `softWrap: false` + ellipsis: even at 1x, a long label in a
@@ -517,7 +544,7 @@ class _AccountBlock extends ConsumerWidget {
                 );
               final Widget signOut = IconButton(
                 tooltip: strings.get('signOut'),
-                onPressed: () => ref.read(sessionProvider.notifier).signOut(),
+                onPressed: () => signOutAndReport(context, ref),
                 icon: const Icon(Icons.logout, color: Colors.white70, size: 20),
               );
 

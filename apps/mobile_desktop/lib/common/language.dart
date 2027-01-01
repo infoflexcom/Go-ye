@@ -5087,6 +5087,14 @@ class Strings {
           GoYeLanguage.fr: 'Modifier le membre',
           GoYeLanguage.pcm: 'Edit member',
         },
+        'signOutBlocked': <GoYeLanguage, String>{
+          GoYeLanguage.en: 'Sign-out needs a connection first, so this phone can stop receiving your notifications. Connect and try again.',
+          GoYeLanguage.yo: 'Láti jáde, o nílò asopọ̀ ayélujára kí fóònù yìí lè dáwọ́ ìfitónilétí rẹ dúró. Sopọ̀ kí o sì tún gbìyànjú.',
+          GoYeLanguage.ha: 'Fita yana buƙatar haɗin intanet, don wayar nan ta daina karɓar sanarwarku tukuna. Haɗa ka sake gwadawa.',
+          GoYeLanguage.ig: 'Ịpụ na-achọ njikọ ịntanetị, ka ekwentị a wee kwụsị ịnata ozi gị. Jikọọ ma nwalee ọzọ.',
+          GoYeLanguage.fr: 'La déconnexion nécessite une connexion, pour que ce téléphone cesse de recevoir vos notifications. Connectez-vous et réessayez.',
+          GoYeLanguage.pcm: 'Sign out need internet first, so dis phone fit stop to dey get your notifications. Connect and try again.',
+        },
       };
 
   /// Strings for [key] as `{placeholder}` — e.g. `get('escalatedCount',

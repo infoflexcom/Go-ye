@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:goye_api/goye_api.dart';
 
+import 'device_token.dart';
 import 'local_store.dart';
 
 /// Where the API lives.
@@ -237,7 +238,14 @@ class AuthController extends Notifier<SessionState> {
     });
   }
 
-  Future<void> signOut() async {
+  /// Signs the person out. Returns false, and stays signed in, when this phone's
+  /// push token could not be removed from the server yet (for example, offline).
+  /// The token must be removed while the owner is still signed in: the server
+  /// only lets a user delete their own, so completing the sign-out first would
+  /// leave this person's notifications going to a phone someone else uses.
+  Future<bool> signOut() async {
+    final bool tokenGone = await removeDeviceToken(api: _api, store: _store);
+    if (!tokenGone) return false;
     final String? token = state.refreshToken;
     if (token != null) {
       // Best effort: a failed logout must not strand the user signed in.
@@ -250,6 +258,7 @@ class AuthController extends Notifier<SessionState> {
     await _store.remove(_refreshKey);
     _api.bearerToken = null;
     state = const SessionState.signedOut();
+    return true;
   }
 
   /// Called by the API client on a 401: the token is dead, show the login screen.
@@ -333,7 +342,6 @@ class AuthController extends Notifier<SessionState> {
     String? access = accessToken;
     String? refresh = refreshToken;
     SessionUserModel? caller = user;
-
     if (access == null || access.isEmpty) {
       if (refresh == null) {
         throw ApiException(statusCode: 401, message: 'No token');
@@ -366,6 +374,10 @@ class AuthController extends Notifier<SessionState> {
       role: me?.role ?? '',
       orgUnitId: me?.orgUnitId,
     );
+
+    // A different person signing in on a shared phone must not inherit the
+    // previous person's device record.
+    await forgetOtherUsersToken(_store, currentUserId: caller.id);
 
     if (refresh != null) await _store.write(_refreshKey, refresh);
     state = SessionState(

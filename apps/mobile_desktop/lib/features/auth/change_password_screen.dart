@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../app_strings.dart';
 import '../../common/error_text.dart';
 import '../../common/language.dart';
+import '../../common/sign_out.dart';
 import '../../data/session.dart';
 import '../../theme/app_theme.dart';
 
@@ -221,7 +222,7 @@ class _ChangePasswordScreenState extends ConsumerState<ChangePasswordScreen> {
                     key: ChangePasswordScreen.signOutKey,
                     onPressed: busy
                         ? null
-                        : () => ref.read(sessionProvider.notifier).signOut(),
+                        : () => signOutAndReport(context, ref),
                     child: Text(strings.get('signOut')),
                   ),
                   const SizedBox(height: 18),
