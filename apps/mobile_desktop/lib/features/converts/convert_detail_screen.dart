@@ -343,6 +343,29 @@ class _ConvertDetailScreenState extends ConsumerState<ConvertDetailScreen> {
         padding: const EdgeInsets.all(16),
         children: <Widget>[
           RejectedWritesBanner(pathPrefix: '/converts/${_convert.id}'),
+          // At the top: the list builds lazily, so a message at the bottom can be
+          // off screen when the person has just acted.
+          if (_notice != null)
+            Padding(
+              key: ConvertDetailScreen.noticeKey,
+              padding: const EdgeInsets.only(top: 12),
+              child: Text(
+                _notice!,
+                style: const TextStyle(color: GoYeColors.green),
+              ),
+            ),
+          if (_message != null)
+            Padding(
+              padding: const EdgeInsets.only(top: 12),
+              child: Text(
+                _message!,
+                style: TextStyle(
+                  color: _message!.startsWith('Promoted')
+                      ? GoYeColors.green
+                      : GoYeColors.red,
+                ),
+              ),
+            ),
           Card(
             elevation: 0,
             shape: RoundedRectangleBorder(
@@ -465,27 +488,6 @@ class _ConvertDetailScreenState extends ConsumerState<ConvertDetailScreen> {
               onPressed: _busy ? null : _promote,
               icon: const Icon(Icons.how_to_reg),
               label: Text(context.strings.get('promoteToMember')),
-            ),
-          if (_notice != null)
-            Padding(
-              key: ConvertDetailScreen.noticeKey,
-              padding: const EdgeInsets.only(top: 12),
-              child: Text(
-                _notice!,
-                style: const TextStyle(color: GoYeColors.green),
-              ),
-            ),
-          if (_message != null)
-            Padding(
-              padding: const EdgeInsets.only(top: 12),
-              child: Text(
-                _message!,
-                style: TextStyle(
-                  color: _message!.startsWith('Promoted')
-                      ? GoYeColors.green
-                      : GoYeColors.red,
-                ),
-              ),
             ),
           const SizedBox(height: 20),
           Text(
