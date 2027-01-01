@@ -1620,3 +1620,26 @@ Known gaps, stated plainly:
 - The unread badge is on the dashboard bell only, not on the "More" item.
 - Layouts on real Android, iPhone and Windows devices have not been checked by hand.
 - Branch plan: PR #1 (`arena/152eb11a-go-ye` into `main`, the whole project through Phase 8) is open and mergeable. It has not been merged.
+
+## Slice 4 — device token, reassign tests, unread badges, owner actions — not DONE
+
+Code commit: `82af601` (branch `arena/152eb11a-go-ye`). CI on `82af601`:
+Flutter analyze and test `53190348082` success (it runs the new widget tests);
+Android debug `53190348052`; Android emulator smoke `53190348045`; Android low-end
+(2 GB) `53190348063`; Windows release `53190348049`; iOS compile (no signing)
+`53190348083` success (push run; the pull-request run of the same commit was
+cancelled, not failed); API `53190352040`; OpenAPI + Dart client `53190352073`;
+Docker `53190352171`; Infra `53190352078`.
+
+| Item | Status | Evidence |
+|---|---|---|
+| 1. Sign-out and user switch remove this phone's token from the server and the device | **Partly complete.** Sign-out is done. A different person signing in clears the device record only; the server row of the previous person cannot be removed from the app (RLS allows only the owner). | `data/device_token.dart` (`removeDeviceToken`, `forgetOtherUsersToken`), `data/session.dart` (`signOut` returns false and stays signed in until the server removal succeeds), `common/sign_out.dart`. Tests: `test/device_token_test.dart` (DELETE sent; device record cleared; 404 counts as removed; offline and 500 keep the record; sign-out through the real `AuthController`; other person's record dropped). Gap and decision: OWNER_ACTIONS §5. |
+| 2. Reassign sheet driven end to end (Area leader): pick, confirm, success; and the 403 case | Complete | `test/convert_reassign_flow_test.dart`: success test checks the confirmation appears before any request, the PATCH body carries the parish and worker, and the success message shows; 403 test checks the refusal is shown and no success is. Run in CI (Flutter analyze and test success). |
+| 3. Unread badge on More and on the notifications entry | Complete | `features/shell/app_shell.dart` (`_badged`; More item; More sheet row; sidebar row). `test/notification_badge_test.dart`: count on the bottom bar, on the More sheet entry, none at zero, on the wide sidebar. Run in CI. |
+| 4. Owner actions: real-device checks (Android, iPhone, Windows), native review, Firebase credentials | Complete as documentation; none of the checks has been run | `docs/OWNER_ACTIONS.md` §5 (Firebase status, Windows caveat, expired-session gap), §7 (device checks, step lists for edit, reassign and inbox), §8 (native review); closing table rows 7 and 8. `docs/TRANSLATION_REVIEW.md` gained `signOutBlocked`. |
+
+Why DONE is not written: item 1 is partly complete (above). The cross-user server removal needs a decision on who may release a token, and an API change; it is not done here.
+
+Not claimed: no real device was used; no Firebase credentials or push token exist, so nothing has been pushed to a phone; the translations are drafts.
+
+Process note: the sandbox restore left the local branch on the base commit with partial files. The branch was reset to the remote head (`8aa0f09`) and this slice's files were committed on top. Nothing from the remote was overwritten.
