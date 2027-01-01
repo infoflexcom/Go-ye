@@ -4,10 +4,16 @@ import 'package:goye_api/goye_api.dart';
 
 import '../../common/error_text.dart';
 import '../../common/language.dart';
+import '../../common/rejected_writes_banner.dart';
 import '../../common/ui_states.dart';
-import '../../data/session.dart' show apiClientProvider;
+import '../../common/write_text.dart';
+import '../../data/session.dart';
+import '../../data/sync_providers.dart';
 import '../../theme/app_theme.dart';
 import '../privacy/privacy_sheet.dart';
+import 'convert_edit_sheet.dart';
+import 'convert_permissions.dart';
+import 'convert_reassign_sheet.dart';
 import 'converts_repository.dart';
 import 'converts_screen.dart' show stageColor;
 
@@ -23,6 +29,9 @@ class ConvertDetailScreen extends ConsumerStatefulWidget {
   static const Key promoteKey = Key('convert-detail-promote');
   static const Key privacyKey = Key('convert-detail-privacy');
   static const Key addedByKey = Key('convert-detail-added-by');
+  static const Key editKey = Key('convert-detail-edit');
+  static const Key reassignKey = Key('convert-detail-reassign');
+  static const Key noticeKey = Key('convert-detail-notice');
 
   @override
   ConsumerState<ConvertDetailScreen> createState() =>
@@ -34,6 +43,9 @@ class _ConvertDetailScreenState extends ConsumerState<ConvertDetailScreen> {
   List<StageHistoryModel> _history = <StageHistoryModel>[];
   bool _busy = false;
   String? _message;
+
+  /// Good news (saved, reassigned, saved on this phone), shown in green.
+  String? _notice;
 
   @override
   void initState() {
@@ -58,31 +70,121 @@ class _ConvertDetailScreenState extends ConsumerState<ConvertDetailScreen> {
     setState(() {
       _busy = true;
       _message = null;
+      _notice = null;
     });
-    try {
-      await ref
-          .read(convertsRepositoryProvider)
-          .changeStage(_convert, stage);
-      final ConvertRow fresh = await ref
-          .read(convertsRepositoryProvider)
-          .get(_convert.id);
-      if (!mounted) return;
+    // A stage move is an edit: it goes through the queue, so it also works with
+    // no signal and a refusal is reported like any other.
+    final WriteReport report = await ref
+        .read(convertsRepositoryProvider)
+        .submitConvertChange(
+          convert: _convert,
+          changes: <String, Object?>{'stage': stage},
+        );
+    if (!mounted) return;
+    if (report.outcome == WriteOutcome.rejected) {
       setState(() {
-        _convert = fresh;
         _busy = false;
+        _message = refusalSentence(context.strings, report.rejection);
+      });
+      return;
+    }
+    if (report.outcome == WriteOutcome.queued) {
+      setState(() {
+        _busy = false;
+        _convert = _convert.withChanges(<String, Object?>{'stage': stage});
+        _notice = context.strings.get('savedOnPhone');
       });
       ref.invalidate(convertsProvider);
-      await _loadHistory();
-    } on ApiException catch (e) {
-      if (mounted) {
-        setState(() {
-          _busy = false;
-          _message = e.statusCode == 403
-              ? context.strings.get('readOnlyOtherUnit')
-              : context.strings.errorText(e);
-        });
-      }
+      return;
     }
+    final ConvertRow fresh = await ref
+        .read(convertsRepositoryProvider)
+        .get(_convert.id)
+        .catchError((Object error) => _convert);
+    if (!mounted) return;
+    setState(() {
+      _convert = fresh;
+      _busy = false;
+    });
+    ref.invalidate(convertsProvider);
+    await _loadHistory();
+  }
+
+  /// Saves an edit or a reassignment and says what became of it.
+  ///
+  /// [updated] is the row as it will read once saved: shown at once when the change
+  /// is kept on the phone, so the person sees their change without waiting.
+  Future<void> _submitChange(
+    Map<String, Object?> changes,
+    ConvertRow updated,
+    String doneKey,
+  ) async {
+    setState(() {
+      _busy = true;
+      _message = null;
+      _notice = null;
+    });
+    final WriteReport report = await ref
+        .read(convertsRepositoryProvider)
+        .submitConvertChange(convert: _convert, changes: changes);
+    if (!mounted) return;
+    if (report.outcome == WriteOutcome.rejected) {
+      setState(() {
+        _busy = false;
+        _message = refusalSentence(context.strings, report.rejection);
+      });
+      return;
+    }
+    final bool queued = report.outcome == WriteOutcome.queued;
+    setState(() {
+      _busy = false;
+      _convert = updated;
+      _notice = context.strings.get(queued ? 'savedOnPhone' : doneKey);
+    });
+    ref.invalidate(convertsProvider);
+    if (queued) return;
+    // Sent: read the server's copy, so the version and the names are its own.
+    final ConvertRow fresh = await ref
+        .read(convertsRepositoryProvider)
+        .get(_convert.id)
+        .catchError((Object error) => _convert);
+    if (mounted) setState(() => _convert = fresh);
+  }
+
+  Future<void> _edit() async {
+    final ConvertPermissions perm =
+        ConvertPermissions.of(ref.read(sessionProvider), _convert);
+    final Map<String, Object?>? changes =
+        await showModalBottomSheet<Map<String, Object?>>(
+          context: context,
+          isScrollControlled: true,
+          builder: (BuildContext sheet) => ConvertEditSheet(
+            convert: _convert,
+            fullEdit: perm.canEditAll,
+          ),
+        );
+    if (changes == null || !mounted) return;
+    if (changes.isEmpty) {
+      setState(() {
+        _message = null;
+        _notice = context.strings.get('nothingChanged');
+      });
+      return;
+    }
+    await _submitChange(changes, _convert.withChanges(changes), 'changesSaved');
+  }
+
+  Future<void> _reassign() async {
+    final ReassignChoice? choice = await showModalBottomSheet<ReassignChoice>(
+      context: context,
+      isScrollControlled: true,
+      builder: (BuildContext sheet) => ConvertReassignSheet(convert: _convert),
+    );
+    if (choice == null || !mounted) return;
+    final ConvertRow updated = _convert
+        .withChanges(choice.changes)
+        .copyWith(assignedFollowupUserName: choice.workerName);
+    await _submitChange(choice.changes, updated, 'reassignedDone');
   }
 
   /// Pick someone in scope to follow this decision up. The list comes from the
@@ -175,7 +277,8 @@ class _ConvertDetailScreenState extends ConsumerState<ConvertDetailScreen> {
             style: const TextStyle(fontSize: 14),
           ),
         ),
-        if (!_convert.pending)
+        if (!_convert.pending &&
+            ConvertPermissions.of(ref.read(sessionProvider), _convert).canReassign)
           TextButton(
             key: const Key('convert-detail-assign-followup'),
             onPressed: _busy ? null : _pickFollowUp,
@@ -213,6 +316,8 @@ class _ConvertDetailScreenState extends ConsumerState<ConvertDetailScreen> {
   Widget build(BuildContext context) {
     final int index = _convert.stageIndex;
     final bool planted = _convert.stage == convertStages.last;
+    final ConvertPermissions perm =
+        ConvertPermissions.of(ref.watch(sessionProvider), _convert);
 
     return Scaffold(
       appBar: AppBar(
@@ -237,6 +342,7 @@ class _ConvertDetailScreenState extends ConsumerState<ConvertDetailScreen> {
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: <Widget>[
+          RejectedWritesBanner(pathPrefix: '/converts/${_convert.id}'),
           Card(
             elevation: 0,
             shape: RoundedRectangleBorder(
@@ -296,6 +402,30 @@ class _ConvertDetailScreenState extends ConsumerState<ConvertDetailScreen> {
               ),
             ),
           ),
+          if (!_convert.pending && (perm.canEdit || perm.canReassign))
+            Padding(
+              padding: const EdgeInsets.only(top: 12),
+              child: Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: <Widget>[
+                  if (perm.canEdit)
+                    OutlinedButton.icon(
+                      key: ConvertDetailScreen.editKey,
+                      onPressed: _busy ? null : _edit,
+                      icon: const Icon(Icons.edit_outlined, size: 18),
+                      label: Text(context.strings.get('editDecision')),
+                    ),
+                  if (perm.canReassign)
+                    OutlinedButton.icon(
+                      key: ConvertDetailScreen.reassignKey,
+                      onPressed: _busy ? null : _reassign,
+                      icon: const Icon(Icons.swap_horiz, size: 18),
+                      label: Text(context.strings.get('reassignDecision')),
+                    ),
+                ],
+              ),
+            ),
           const SizedBox(height: 16),
           Text(
             context.strings.get('journey'),
@@ -335,6 +465,15 @@ class _ConvertDetailScreenState extends ConsumerState<ConvertDetailScreen> {
               onPressed: _busy ? null : _promote,
               icon: const Icon(Icons.how_to_reg),
               label: Text(context.strings.get('promoteToMember')),
+            ),
+          if (_notice != null)
+            Padding(
+              key: ConvertDetailScreen.noticeKey,
+              padding: const EdgeInsets.only(top: 12),
+              child: Text(
+                _notice!,
+                style: const TextStyle(color: GoYeColors.green),
+              ),
             ),
           if (_message != null)
             Padding(

@@ -58,3 +58,12 @@ Legend: ✅ allowed · 👁 view-only · ❌ denied · — not applicable.
 - Member edits follow the subtree for leaders (`app_can_edit_member`, migration 025); a member outside it is refused with 403 by the API and by RLS. Every member edit is written to `member_audit`.
 - Audit tables (`convert_audit`, `member_audit`) are readable by Admin only, in RLS and in the API (`@Roles('ADMIN')`). The API masks every `phone` in an audit response to its last three digits. Retention is 24 months; see `docs/COMPLIANCE.md` §10.
 - Duplicate member phone = warn, not block. Convert consent is mandatory (consent_given must be true) before storing.
+
+## Flutter controls (Slice 3)
+
+These decide what a person is shown. The API and RLS decide what is allowed, and a refused change is shown on the decision or member as a message.
+
+- **Convert Edit:** shown when `ConvertPermissions.canEdit`. Admin, leaders and a soul-winner in the decision's own unit see all fields. A follow-up worker, or the assigned worker, sees stage and notes only.
+- **Convert Reassign:** shown to Admin and leaders only (`canReassign`). Soul-winners and follow-up workers never see it.
+- **Member Edit:** shown to Admin and leaders (`canEditMembers`). Soul-winners and follow-up workers do not see it.
+- **Notifications inbox:** every signed-in role, showing only the person's own notifications.

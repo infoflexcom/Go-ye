@@ -2,9 +2,12 @@ import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:goye_api/goye_api.dart';
 
 import '../../app_strings.dart';
+import '../../router/app_router.dart';
+import '../notifications/notifications_repository.dart';
 import '../../common/error_text.dart';
 import '../../common/language.dart';
 import '../../common/ui_states.dart';
@@ -44,6 +47,16 @@ class DashboardScreen extends ConsumerWidget {
       appBar: AppBar(
         title: Text(strings.get('dashboard')),
         actions: <Widget>[
+          IconButton(
+            key: const Key('dashboard-notifications'),
+            tooltip: strings.get('notificationsTitle'),
+            onPressed: () => context.push(GoYeRoutes.notificationsPath),
+            icon: Badge.count(
+              count: ref.watch(unreadCountProvider),
+              isLabelVisible: ref.watch(unreadCountProvider) > 0,
+              child: const Icon(Icons.notifications_outlined),
+            ),
+          ),
           IconButton(
             key: DashboardScreen.exportKey,
             tooltip: strings.get('exportCsvOrExcel'),

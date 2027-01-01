@@ -3,7 +3,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:goye_api/goye_api.dart';
 
 import '../../common/language.dart';
+import '../../common/write_text.dart';
 import '../../data/session.dart';
+import '../../data/sync_providers.dart';
 import '../../theme/app_theme.dart';
 import '../units/units_screen.dart';
 import 'members_repository.dart';
@@ -116,7 +118,7 @@ class _MemberFormSheetState extends ConsumerState<MemberFormSheet> {
         return;
       }
 
-      await repo.update(
+      final WriteReport report = await repo.update(
         widget.existing!,
         UpdateMemberDto(
           fullName: name,
@@ -135,6 +137,20 @@ class _MemberFormSheetState extends ConsumerState<MemberFormSheet> {
       );
       if (!mounted) return;
       ref.invalidate(membersProvider);
+      if (report.outcome == WriteOutcome.rejected) {
+        // The server refused it (for example, the member is outside this leader's
+        // subtree). Stay on the form so the person sees why and is not misled.
+        setState(() {
+          _busy = false;
+          _error = refusalSentence(context.strings, report.rejection);
+        });
+        return;
+      }
+      if (report.outcome == WriteOutcome.queued) {
+        ScaffoldMessenger.maybeOf(context)?.showSnackBar(
+          SnackBar(content: Text(context.strings.get('savedOnPhone'))),
+        );
+      }
       Navigator.of(context).pop(true);
     } catch (e) {
       if (mounted) {

@@ -5,6 +5,7 @@ import 'package:goye_api/goye_api.dart';
 import '../../common/error_text.dart';
 import '../../common/language.dart';
 import '../../common/ui_states.dart';
+import '../../common/write_text.dart';
 import '../../data/session.dart';
 import '../../data/sync_providers.dart';
 import '../../theme/app_theme.dart';
@@ -227,6 +228,16 @@ class _MemberCard extends ConsumerWidget {
                   );
                   return;
                 }
+                if (action == 'edit') {
+                  final bool? saved = await showModalBottomSheet<bool>(
+                    context: context,
+                    isScrollControlled: true,
+                    builder: (BuildContext sheet) =>
+                        MemberFormSheet(existing: row),
+                  );
+                  if (saved == true) ref.invalidate(membersProvider);
+                  return;
+                }
                 if (action == 'deactivate') {
                   final bool? ok = await showDialog<bool>(
                     context: context,
@@ -252,14 +263,29 @@ class _MemberCard extends ConsumerWidget {
                     ),
                   );
                   if (ok == true) {
-                    await ref
+                    final WriteReport report = await ref
                         .read(membersRepositoryProvider)
                         .deactivate(row);
                     ref.invalidate(membersProvider);
+                    if (context.mounted &&
+                        report.outcome == WriteOutcome.rejected) {
+                      ScaffoldMessenger.maybeOf(context)?.showSnackBar(
+                        SnackBar(
+                          content: Text(
+                            refusalSentence(context.strings, report.rejection),
+                          ),
+                        ),
+                      );
+                    }
                   }
                 }
               },
               itemBuilder: (BuildContext context) => <PopupMenuEntry<String>>[
+                if (canEditMembers(ref.read(sessionProvider)))
+                  PopupMenuItem<String>(
+                    value: 'edit',
+                    child: Text(context.strings.get('editMemberTitle')),
+                  ),
                 PopupMenuItem<String>(
                   value: 'deactivate',
                   child: Text(context.strings.get('deactivate')),

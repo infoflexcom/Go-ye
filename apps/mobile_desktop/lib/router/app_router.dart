@@ -6,6 +6,7 @@ import '../common/language.dart';
 import '../data/session.dart';
 import '../features/admin/kpi_report_screen.dart';
 import '../features/feedback/feedback_inbox_screen.dart';
+import '../features/notifications/notifications_screen.dart';
 import '../features/feedback/feedback_screen.dart';
 import '../features/admin/messages_screen.dart';
 import '../features/auth/change_password_screen.dart';
@@ -72,6 +73,10 @@ abstract final class GoYeRoutes {
   /// Phase 8.3 — the Admin inbox. Admin-only, like the other consoles.
   static const String feedbackInbox = 'feedback-inbox';
   static const String feedbackInboxPath = '/admin/feedback';
+
+  /// The in-app notifications inbox. Every signed-in role has one.
+  static const String notifications = 'notifications';
+  static const String notificationsPath = '/notifications';
 
   /// Phase 8.1 — the Directorate's quarterly and annual report.
   static const String kpiReport = 'kpi-report';
@@ -185,6 +190,13 @@ List<GoYeDestination> goYeDestinations(SessionState session) {
       icon: Icons.lightbulb_outline,
       selectedIcon: Icons.lightbulb,
       key: 'featureRequests',
+    ),
+    // Everyone who is signed in has an inbox: reassignments land here.
+    const GoYeDestination(
+      path: GoYeRoutes.notificationsPath,
+      icon: Icons.notifications_outlined,
+      selectedIcon: Icons.notifications,
+      key: 'notificationsTitle',
     ),
     // The inbox shows everything everyone sent, so it is Admin's.
     if (session.isAdmin)
@@ -352,6 +364,12 @@ final Provider<GoRouter> appRouterProvider = Provider<GoRouter>((Ref ref) {
             path: GoYeRoutes.featureRequestsPath,
             builder: (BuildContext context, GoRouterState state) =>
                 const FeatureRequestsScreen(),
+          ),
+          GoRoute(
+            name: GoYeRoutes.notifications,
+            path: GoYeRoutes.notificationsPath,
+            builder: (BuildContext context, GoRouterState state) =>
+                const NotificationsScreen(),
           ),
           GoRoute(
             name: GoYeRoutes.feedbackInbox,

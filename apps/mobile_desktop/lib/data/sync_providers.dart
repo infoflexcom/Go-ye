@@ -6,6 +6,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:goye_api/goye_api.dart';
 
+import 'local_store.dart';
 import 'session.dart';
 import 'sync_queue.dart';
 
@@ -132,11 +133,144 @@ class BatchPushResult {
   final List<String> errors;
 }
 
+/// A write the server refused for good, kept until the person has seen it.
+///
+/// An offline edit or reassignment is accepted on the phone and only checked when
+/// it syncs. If the server then says no (for example 403, the worker is outside
+/// the leader's subtree), this record is what lets the screen say so.
+@immutable
+class RejectedWrite {
+  const RejectedWrite({
+    required this.entity,
+    required this.path,
+    required this.clientUuid,
+    required this.statusCode,
+    required this.message,
+    required this.at,
+  });
+
+  final String entity;
+  final String path;
+  final String clientUuid;
+  final int statusCode;
+
+  /// The server's message. Kept for the developer; the screen words its own.
+  final String message;
+  final DateTime at;
+
+  Map<String, Object?> toJson() => <String, Object?>{
+    'entity': entity,
+    'path': path,
+    'clientUuid': clientUuid,
+    'statusCode': statusCode,
+    'message': message,
+    'at': at.toIso8601String(),
+  };
+
+  factory RejectedWrite.fromJson(Map<String, Object?> json) => RejectedWrite(
+    entity: json['entity']! as String,
+    path: json['path']! as String,
+    clientUuid: json['clientUuid']! as String,
+    statusCode: (json['statusCode'] as num?)?.toInt() ?? 0,
+    message: json['message'] as String? ?? '',
+    at: DateTime.tryParse(json['at'] as String? ?? '') ?? DateTime.now(),
+  );
+}
+
+/// Refused writes, newest last. Persisted, so a refusal that arrives while the
+/// person has closed the app is still there when they open it again.
+class RejectedWrites extends Notifier<List<RejectedWrite>> {
+  static const String _key = 'sync_rejections';
+
+  @override
+  List<RejectedWrite> build() {
+    unawaited(_load());
+    return const <RejectedWrite>[];
+  }
+
+  Future<void> _load() async {
+    final LocalStore store = ref.read(localStoreProvider);
+    await store.open();
+    final Object? raw = await store.read(_key);
+    if (raw is! List) return;
+    final List<RejectedWrite> saved = raw
+        .map((Object? e) =>
+            RejectedWrite.fromJson(Map<String, Object?>.from(e! as Map)))
+        .toList();
+    // Anything recorded before the load finished is newer: keep it last.
+    final Set<String> seen = state.map((RejectedWrite r) => r.clientUuid).toSet();
+    state = <RejectedWrite>[
+      ...saved.where((RejectedWrite r) => !seen.contains(r.clientUuid)),
+      ...state,
+    ];
+  }
+
+  void record(RejectedWrite write) {
+    state = <RejectedWrite>[
+      ...state.where((RejectedWrite r) => r.clientUuid != write.clientUuid),
+      write,
+    ];
+    unawaited(_persist());
+  }
+
+  /// The person has read it and closed it.
+  void dismiss(String clientUuid) {
+    state = state.where((RejectedWrite r) => r.clientUuid != clientUuid).toList();
+    unawaited(_persist());
+  }
+
+  Future<void> _persist() async {
+    final LocalStore store = ref.read(localStoreProvider);
+    await store.open();
+    await store.write(
+      _key,
+      state.map((RejectedWrite r) => r.toJson()).toList(),
+    );
+  }
+}
+
+final NotifierProvider<RejectedWrites, List<RejectedWrite>> rejectedWritesProvider =
+    NotifierProvider<RejectedWrites, List<RejectedWrite>>(RejectedWrites.new);
+
+/// What happened to a write the person just made.
+enum WriteOutcome {
+  /// The server accepted it.
+  sent,
+
+  /// Kept on this phone; it is checked when it syncs.
+  queued,
+
+  /// The server refused it. See [WriteReport.rejection].
+  rejected,
+}
+
+@immutable
+class WriteReport {
+  const WriteReport(this.outcome, {this.rejection});
+
+  final WriteOutcome outcome;
+  final RejectedWrite? rejection;
+}
+
 /// The one sync queue for the app.
 final Provider<SyncQueue> syncQueueProvider = Provider<SyncQueue>((Ref ref) {
   final SyncQueue queue = SyncQueue(
     ref.read(localStoreProvider),
     push: (PendingWrite write) => pushPendingWrite(ref, write),
+    onRejected: (PendingWrite write, int statusCode, String message) {
+      ref
+          .read(rejectedWritesProvider.notifier)
+          .record(
+            RejectedWrite(
+              entity: write.entity,
+              path: write.path,
+              clientUuid: write.clientUuid,
+              statusCode: statusCode,
+              message: message,
+              at: DateTime.now(),
+            ),
+          );
+    },
   );
   ref.onDispose(queue.dispose);
   // Restore the queue as soon as the app starts, so a crash mid-flush resumes.
@@ -262,6 +396,44 @@ class SyncRunner extends Notifier<SyncOutcome?> {
     } on SocketException {
       return false;
     }
+  }
+
+  /// Sends an edit or reassignment and reports what became of it.
+  ///
+  /// The same queue as every other write, so an offline edit is kept and replayed
+  /// in order, and a conflict follows the existing rule (the arriving write wins
+  /// and the server records the losing values). The difference from
+  /// [enqueueWrite] is the answer: the caller learns whether the server accepted
+  /// the write now, or will check it later, or refused it.
+  Future<WriteReport> submitWrite({
+    required String entity,
+    required String path,
+    required Map<String, Object?> payload,
+    required String clientUuid,
+    String method = 'PATCH',
+  }) async {
+    final SyncQueue queue = ref.read(syncQueueProvider);
+    await queue.enqueue(
+      entity: entity,
+      method: method,
+      path: path,
+      payload: payload,
+      clientUuid: clientUuid,
+    );
+    ref.read(pendingSyncCountProvider.notifier).refresh(queue.pending);
+    final bool reachable = await probe();
+    ref.read(offlineProvider.notifier).setOffline(!reachable);
+    if (reachable) await flush();
+
+    for (final RejectedWrite r in ref.read(rejectedWritesProvider)) {
+      if (r.clientUuid == clientUuid) {
+        return WriteReport(WriteOutcome.rejected, rejection: r);
+      }
+    }
+    final bool stillQueued = queue.items.any(
+      (PendingWrite w) => w.clientUuid == clientUuid,
+    );
+    return WriteReport(stillQueued ? WriteOutcome.queued : WriteOutcome.sent);
   }
 
   /// Enqueues a domain write and, when online, immediately tries to flush it.

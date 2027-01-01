@@ -192,8 +192,26 @@ class MembersRepository {
     return MemberSaveResult(member: row, duplicatePhoneOf: duplicate?.fullName);
   }
 
-  Future<void> update(MemberRow member, UpdateMemberDto body) async {
-    await _api.membersControllerUpdate(id: member.id, body: body);
+  /// Saves an edit to a member through the sync queue, so it works with no signal.
+  ///
+  /// Same rule as a convert edit: the server's answer is reported, a refusal is
+  /// not cached as if it had been saved, and an arriving write wins a conflict.
+  Future<WriteReport> update(MemberRow member, UpdateMemberDto body) async {
+    final String clientUuid = newClientUuid();
+    final int? version = body.version ?? member.version;
+    final WriteReport report = await _ref
+        .read(syncRunnerProvider.notifier)
+        .submitWrite(
+          entity: 'members',
+          path: '/members/${member.id}',
+          payload: <String, Object?>{
+            ..._memberChanges(body),
+            if (version != null) 'version': version,
+            'clientUuid': clientUuid,
+          },
+          clientUuid: clientUuid,
+        );
+    if (report.outcome == WriteOutcome.rejected) return report;
     await _store.open();
     final List<MemberRow> cached = await _readCache();
     await _writeCache(
@@ -218,11 +236,27 @@ class MembersRepository {
           )
           .toList(),
     );
+    return report;
   }
+
+  /// The fields of an edit that were actually set, under the API's DTO names.
+  /// An absent field is left alone by the server, so only set ones are sent.
+  Map<String, Object?> _memberChanges(UpdateMemberDto body) => <String, Object?>{
+    if (body.fullName != null) 'fullName': body.fullName,
+    if (body.phone != null) 'phone': body.phone,
+    if (body.email != null) 'email': body.email,
+    if (body.gender != null) 'gender': body.gender,
+    if (body.address != null) 'address': body.address,
+    if (body.maritalStatus != null) 'maritalStatus': body.maritalStatus,
+    if (body.department != null) 'department': body.department,
+    if (body.dateJoined != null) 'dateJoined': body.dateJoined,
+    if (body.orgUnitId != null) 'orgUnitId': body.orgUnitId,
+    if (body.isActive != null) 'isActive': body.isActive,
+  };
 
   /// "Deactivate" is a soft delete: the pastoral record survives, the counts
   /// drop. The spec never asks for a hard delete of a member.
-  Future<void> deactivate(MemberRow member) => update(
+  Future<WriteReport> deactivate(MemberRow member) => update(
     member,
     const UpdateMemberDto(isActive: false),
   );
@@ -339,3 +373,9 @@ final FutureProvider<List<MemberRow>> membersProvider =
           .watch(membersRepositoryProvider)
           .list(search: search);
     });
+
+/// Who may open the member edit form. Admin and any leader; the server then
+/// checks that the member is inside the leader's subtree and refuses otherwise.
+/// Soul-winners and follow-up workers do not edit the member register.
+bool canEditMembers(SessionState session) =>
+    session.isAdmin || session.governedLevel != null;

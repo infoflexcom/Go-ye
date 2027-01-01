@@ -8,6 +8,7 @@ import '../../data/session.dart';
 import '../../data/update_check.dart';
 import '../../router/app_router.dart';
 import '../../theme/app_theme.dart';
+import '../notifications/device_registration.dart';
 import 'sync_badge.dart';
 
 /// The signed-in frame: bottom navigation on phones (one-hand reach), a
@@ -29,6 +30,9 @@ class AppShell extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final SessionState session = ref.watch(sessionProvider);
+    // Registers this install for push once signed in. Without a push token it does
+    // nothing, and the in-app inbox still works. Errors are not shown here.
+    ref.watch(deviceRegistrationProvider);
     final Strings strings = ref.watch(stringsProvider);
     final List<GoYeDestination> destinations = goYeDestinations(session);
     final bool wide = MediaQuery.sizeOf(context).width >= 900;

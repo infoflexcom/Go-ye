@@ -41,6 +41,7 @@ class ConvertRow {
     this.assignedFollowupUserName,
     this.pending = false,
     this.version,
+    this.notes,
   });
 
   final String id;
@@ -77,7 +78,60 @@ class ConvertRow {
   /// update so the API can tell "I am overwriting a newer row" from a clean edit.
   final int? version;
 
+  /// The worker's notes. Editable by the follow-up worker as well as the leaders.
+  final String? notes;
+
   int get stageIndex => convertStages.indexOf(stage).clamp(0, 4);
+
+  /// A copy with the given fields replaced. A null argument keeps the old value:
+  /// the server's update works the same way (an absent field is left alone).
+  ConvertRow copyWith({
+    String? fullName,
+    String? phone,
+    String? address,
+    String? language,
+    String? stage,
+    String? status,
+    String? notes,
+    String? assignedParishId,
+    String? assignedFollowupUserId,
+    String? assignedFollowupUserName,
+    int? version,
+  }) => ConvertRow(
+    id: id,
+    fullName: fullName ?? this.fullName,
+    stage: stage ?? this.stage,
+    status: status ?? this.status,
+    ownerOrgUnitId: ownerOrgUnitId,
+    decisionDate: decisionDate,
+    createdAt: createdAt,
+    phone: phone ?? this.phone,
+    address: address ?? this.address,
+    language: language ?? this.language,
+    ownerUnitName: ownerUnitName,
+    assignedParishId: assignedParishId ?? this.assignedParishId,
+    assignedFollowupUserId: assignedFollowupUserId ?? this.assignedFollowupUserId,
+    registeredByUserId: registeredByUserId,
+    registeredByName: registeredByName,
+    assignedFollowupUserName:
+        assignedFollowupUserName ?? this.assignedFollowupUserName,
+    pending: pending,
+    version: version ?? this.version,
+    notes: notes ?? this.notes,
+  );
+
+  /// The row as it will read once [changes] (the DTO's field names) are saved.
+  ConvertRow withChanges(Map<String, Object?> changes) => copyWith(
+    fullName: changes['fullName'] as String?,
+    phone: changes['phone'] as String?,
+    address: changes['address'] as String?,
+    language: changes['language'] as String?,
+    stage: changes['stage'] as String?,
+    status: changes['status'] as String?,
+    notes: changes['notes'] as String?,
+    assignedParishId: changes['assignedParishId'] as String?,
+    assignedFollowupUserId: changes['assignedFollowupUserId'] as String?,
+  );
 
   factory ConvertRow.fromModel(ConvertModel m) => ConvertRow(
     id: m.id,
@@ -97,6 +151,8 @@ class ConvertRow {
     registeredByUserId: m.registeredByUserId,
     registeredByName: m.registeredByName,
     assignedFollowupUserName: m.assignedFollowupUserName,
+    version: m.version,
+    notes: m.notes,
   );
 }
 
@@ -247,6 +303,42 @@ class ConvertsRepository {
     return ConvertRow.fromModel(res.data);
   }
 
+  /// Saves an edit or a reassignment through the sync queue.
+  ///
+  /// [changes] holds only the fields that changed, under the API's DTO names
+  /// (`fullName`, `assignedParishId`, …). The row's version goes with them so the
+  /// server can record an overwrite. On a refusal the cached row is left as it
+  /// was; otherwise the cache shows the change at once, even with no signal.
+  Future<WriteReport> submitConvertChange({
+    required ConvertRow convert,
+    required Map<String, Object?> changes,
+  }) async {
+    final String clientUuid = newClientUuid();
+    final Map<String, Object?> payload = <String, Object?>{
+      ...changes,
+      if (convert.version != null) 'version': convert.version,
+      'clientUuid': clientUuid,
+    };
+    final WriteReport report = await _ref
+        .read(syncRunnerProvider.notifier)
+        .submitWrite(
+          entity: 'converts',
+          path: '/converts/${convert.id}',
+          payload: payload,
+          clientUuid: clientUuid,
+        );
+    if (report.outcome != WriteOutcome.rejected) {
+      await _store.open();
+      final List<ConvertRow> cached = await _readCache();
+      await _writeCache(
+        cached
+            .map((ConvertRow c) => c.id == convert.id ? c.withChanges(changes) : c)
+            .toList(),
+      );
+    }
+    return report;
+  }
+
   Future<void> changeStage(ConvertRow convert, String newStage) async {
     // `version` is the row's version when the screen drew it. Sending it is what
     // lets the server record an overwritten edit instead of silently losing it.
@@ -305,6 +397,7 @@ class ConvertsRepository {
     'assigned_followup_user_name': c.assignedFollowupUserName,
     'pending': c.pending,
     'version': c.version,
+    'notes': c.notes,
   };
 
   ConvertRow _fromCache(Map<String, dynamic> json) => ConvertRow(
@@ -329,6 +422,8 @@ class ConvertsRepository {
     assignedFollowupUserName:
         json['assigned_followup_user_name'] as String?,
     pending: json['pending'] as bool? ?? false,
+    version: (json['version'] as num?)?.toInt(),
+    notes: json['notes'] as String?,
   );
 
   /// A person's data, removed at their request (NDPR/GDPR "one-tap remove").

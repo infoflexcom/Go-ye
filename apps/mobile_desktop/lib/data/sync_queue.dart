@@ -144,6 +144,7 @@ class SyncQueue {
     String queueKey = 'sync_queue',
     this.now = DateTime.now,
     List<Duration>? backoff,
+    this.onRejected,
   }) : _push = push,
        _queueKey = queueKey,
        _backoff = backoff ??
@@ -156,6 +157,13 @@ class SyncQueue {
 
   final LocalStore _store;
   final Future<void> Function(PendingWrite write) _push;
+
+  /// Told about every write the server refused for good (dropped from the queue).
+  ///
+  /// The write is gone by the time this runs, so without it a refused offline
+  /// edit or reassignment would vanish without a word to the person who made it.
+  final void Function(PendingWrite write, int statusCode, String message)?
+  onRejected;
   final String _queueKey;
 
   /// Injected so tests can advance the clock instead of sleeping.
@@ -290,6 +298,7 @@ class SyncQueue {
         } on PendingWriteRejected catch (e) {
           _items.remove(head);
           failed++;
+          onRejected?.call(head, e.statusCode, e.message);
           debugPrint(
             'sync: dropping rejected ${head.entity}/${head.clientUuid}: '
             '${e.message}',
@@ -386,6 +395,7 @@ class SyncQueue {
           } on PendingWriteRejected catch (e) {
             _items.remove(head);
             failed++;
+            onRejected?.call(head, e.statusCode, e.message);
             debugPrint('sync: dropping rejected ${head.entity}/${head.clientUuid}: ${e.message}');
           } catch (e) {
             final int attempts = head.attempts + 1;
@@ -412,6 +422,7 @@ class SyncQueue {
               pushed++;
             } else {
               failed++;
+              onRejected?.call(w, 422, result.errorFor(w.clientUuid));
               debugPrint('sync: dropping ${w.entity}/${w.clientUuid}: ${result.errorFor(w.clientUuid)}');
             }
           }
