@@ -1595,24 +1595,28 @@ What is in this slice:
 
 Not in this slice (left open, not claimed): the Flutter Edit and Reassign controls on the detail screen; offline edits through the sync queue; notifying a new worker and flagging the old worker's open tasks on reassignment (pending reminders already move, migration 023); member edits by leaders.
 
-## Leader edit and reassign, Flutter (Slice 3) — in progress, not DONE
+## Leader edit and reassign, Flutter (Slice 3) — not DONE
 
-Status: **not claimed as DONE.** The code is written. Flutter is not installed in this sandbox, so `flutter analyze`, `flutter test`, and the Android, iOS and Windows builds have **not run here**. They run in CI; the table records only what has run.
+Status: **not claimed as DONE.** The code is built and CI is green on commit `dd76eda`. Two things keep it from DONE: the translations are drafts awaiting native review, and the exact Slice 3 wording has not been re-checked against the original request. Push notifications are not live (no token source yet).
+
+CI on `dd76eda` (branch `arena/152eb11a-go-ye`, all `success`): Flutter analyze and test `53156672473`; Android debug `53156672479`; Android emulator smoke and low-end (2 GB) `53156664542`, `53156664389`; iOS build, sign and upload `53156672566`; Windows release `53156672503`; API `53156672467`; OpenAPI + Dart client `53156672458`; Docker `53156672569`; Infra `53156672556`.
 
 | Item | Status | Evidence |
 |---|---|---|
-| 1. Edit and Reassign on convert detail, role-gated | Written; not compiled | `convert_detail_screen.dart`, `convert_edit_sheet.dart`, `convert_reassign_sheet.dart`, `convert_permissions.dart`. Role test: `test/convert_leader_edit_test.dart`. Reassign picker shows server-limited lists (parish level units, follow-up assignees). Android, iPhone and Windows layouts share one screen; not checked per platform. |
-| 2. Member edit for permitted leaders | Written; not compiled | `member_form_sheet.dart`, `members_screen.dart` (Edit in row menu, `canEditMembers`). Subtree enforced by the API and RLS. |
-| 3. Offline edits and reassignments through the sync queue | Written; offline screen test written | `submitConvertChange`, `submitWrite`, `onRejected` in `sync_queue.dart`. Offline stage test in `convert_leader_edit_test.dart`. A 403 on sync is recorded and shown on the decision. |
-| 4. Confirmation before reassigning; success message | Written; not compiled | Confirm dialog in `convert_reassign_sheet.dart`; `reassignedDone` / `savedOnPhone` messages. |
-| 5. Six languages; `docs/TRANSLATION_REVIEW.md` | Done for the catalogue; translations are drafts | 36 new keys in `language.dart`; `python3 tools/check_i18n.py` → OK (542 keys × 6). Review file lists every key as **pending native review**. |
-| 6. Notifications inbox, unread badge, device registration | Written; push has no token source yet | `features/notifications/` (repository, inbox, device registration); dashboard bell with `Badge.count`; route `/notifications`. Device registration waits for a push token source: none is wired, so nothing is registered yet. |
-| 7. Widget tests: role visibility, offline edit, rejected offline change | Written; not run | `test/convert_leader_edit_test.dart`. The rejection test seeds a persisted 403 on the decision; it does not drive the reassign sheet end to end. |
-| Static checks run here | Run | `tools/check_i18n.py` OK; `tools/check_dart_symbols.py` OK; `tools/check_dart_client.py` OK; all 97 Dart files parse with a tree-sitter Dart grammar (syntax only, no types). |
-| Builds and CI | Pending | Android, iOS and Windows builds run in CI after push. |
+| 1. Edit and Reassign on convert detail, role-gated (Android, iPhone, Windows layouts) | Built; CI green | `convert_detail_screen.dart`, `convert_edit_sheet.dart`, `convert_reassign_sheet.dart`, `convert_permissions.dart`. The same screen serves all three platforms; layouts were not checked on a device. |
+| 2. Member edit for permitted leaders, within subtree | Built; CI green | `member_form_sheet.dart`, `members_screen.dart` (Edit in row menu, `canEditMembers`). Subtree enforced by the API and RLS. |
+| 3. Offline edits and reassignments through the sync queue; clear message on server refusal | Built; CI green | `submitConvertChange`, `submitWrite`, `onRejected` in `sync_queue.dart`. A refusal is recorded and shown on the decision by `RejectedWritesBanner`. |
+| 4. Confirmation before reassigning; success message | Built; CI green | Confirm dialog in `convert_reassign_sheet.dart`; `reassignedDone` and `savedOnPhone` messages. No widget test drives the dialog. |
+| 5. Six languages; `docs/TRANSLATION_REVIEW.md` | Catalogue done; translations are drafts | 36 new keys in `language.dart`. `tools/check_i18n.py` → OK (542 keys × 6). Every new key is listed as pending native review. |
+| 6. Notifications inbox, unread badge, device registration | Built; push not live | `features/notifications/`; dashboard bell with `Badge.count`; route `/notifications`; `POST /notifications/devices` wired but no token source exists, so nothing is registered. |
+| 7. Widget tests: role visibility, offline edit, refused change shown | Run in CI; pass | `test/convert_leader_edit_test.dart`. The refused-change test seeds a persisted 403 on the decision; it does not drive the reassign sheet end to end. |
+| Static checks | Run locally; pass | `check_i18n.py`, `check_dart_symbols.py`, `check_dart_client.py` OK. All 97 Dart files parse with a tree-sitter Dart grammar (syntax only). |
+
+CI fixes made on the way (each was a real failure, not a skipped check): two analyzer findings (`SessionState` import, `unnecessary_underscores`); the offline test's stage control was off screen, so the notices moved to the top of the decision and the test uses a taller window.
 
 Known gaps, stated plainly:
-- No push token source is wired; push stays off until Firebase credentials and a token source exist (OWNER_ACTIONS §5).
-- Signing out does not yet remove the device token (nothing is registered yet).
+- No push token source is wired. Push stays off until Firebase credentials and a token source exist (OWNER_ACTIONS §5).
+- Signing out does not yet remove the device token; nothing is registered yet.
 - The unread badge is on the dashboard bell only, not on the "More" item.
-- The reassign picker has no confirmation test.
+- Layouts on real Android, iPhone and Windows devices have not been checked by hand.
+- Branch plan: PR #1 (`arena/152eb11a-go-ye` into `main`, the whole project through Phase 8) is open and mergeable. It has not been merged.
