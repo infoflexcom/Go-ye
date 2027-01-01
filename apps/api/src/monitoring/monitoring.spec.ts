@@ -369,25 +369,33 @@ describe('OperationsService cost monitor', () => {
   it('gives no exhaustion day when the remaining budget outlasts the month', async () => {
     // 100 spent by the 9th is 11 a day; 1900 more lasts well past the 31st. The
     // honest answer is "it will not run out this month", not a date beyond it.
-    const svc = new OperationsService(
-      {} as never,
-      quota(
-        [
-          {
-            channel: 'sms',
-            kind: 'otp',
-            month: '2026-12',
-            used: 100,
-            rejected: 0,
-          },
-        ],
-        { sms: 2000, whatsapp: 500, push: 20000, email: 5000 },
-      ),
-    );
-    const cost = await svc.cost();
-    const sms = cost.channels.find((c) => c.channel === 'sms')!;
-    expect(sms.projectedExhaustionDay).toBeNull();
-    expect(sms.status).toBe('ok');
+    // The clock is pinned to the 9th: the service reads today's date, and the
+    // test must not pass on one day of the month and fail on the others.
+    jest.useFakeTimers();
+    jest.setSystemTime(new Date(Date.UTC(2026, 11, 9)));
+    try {
+      const svc = new OperationsService(
+        {} as never,
+        quota(
+          [
+            {
+              channel: 'sms',
+              kind: 'otp',
+              month: '2026-12',
+              used: 100,
+              rejected: 0,
+            },
+          ],
+          { sms: 2000, whatsapp: 500, push: 20000, email: 5000 },
+        ),
+      );
+      const cost = await svc.cost();
+      const sms = cost.channels.find((c) => c.channel === 'sms')!;
+      expect(sms.projectedExhaustionDay).toBeNull();
+      expect(sms.status).toBe('ok');
+    } finally {
+      jest.useRealTimers();
+    }
   });
 
   it('gives no projection when nothing has been spent', async () => {
