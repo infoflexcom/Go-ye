@@ -1015,6 +1015,35 @@
         ]
       }
     },
+    "/converts/{id}/audit": {
+      "get": {
+        "operationId": "ConvertsController_audit",
+        "summary": "Audit trail of edits and reassignments (Admin only; phones masked to the last 3 digits)",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "converts"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
     "/converts/batch": {
       "post": {
         "operationId": "ConvertsController_batch",
@@ -1490,7 +1519,7 @@
       },
       "patch": {
         "operationId": "MembersController_update",
-        "summary": "Edit an own-unit member",
+        "summary": "Edit a member in your subtree (leaders: own unit and everything below; Admin: any)",
         "parameters": [
           {
             "name": "id",
@@ -1521,6 +1550,35 @@
                 }
               }
             }
+          }
+        },
+        "tags": [
+          "members"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/members/{id}/audit": {
+      "get": {
+        "operationId": "MembersController_audit",
+        "summary": "Audit trail of member edits (Admin only; phones masked to the last 3 digits)",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
           }
         },
         "tags": [
@@ -1633,6 +1691,72 @@
         },
         "tags": [
           "members"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/notifications": {
+      "get": {
+        "operationId": "NotificationsController_list",
+        "summary": "My in-app notifications (unread first). Push is not sent.",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "object"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "notifications"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/notifications/{id}/read": {
+      "post": {
+        "operationId": "NotificationsController_markRead",
+        "summary": "Mark one of my notifications as read",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "notifications"
         ],
         "security": [
           {

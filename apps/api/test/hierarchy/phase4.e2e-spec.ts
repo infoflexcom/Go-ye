@@ -747,7 +747,9 @@ describe('Privacy: consent, export and erasure (real Postgres)', () => {
       .get('/converts?status=removed&pageSize=200')
       .set(auth(parish))
       .expect(200);
-    const auditedIds = (audited.body.data as Array<{ id: string }>).map((r) => r.id);
+    const auditedIds = (audited.body.data as Array<{ id: string }>).map(
+      (r) => r.id,
+    );
     expect(auditedIds).toContain(convert.id);
 
     // A second request is refused rather than rewriting the audit trail.

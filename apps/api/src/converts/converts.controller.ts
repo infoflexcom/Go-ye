@@ -18,7 +18,7 @@ import {
   ApiCreatedResponse,
   ApiTags,
 } from '@nestjs/swagger';
-import { RolesGuard } from '../auth/guards';
+import { Roles, RolesGuard } from '../auth/guards';
 import { AuthedRequest, callerOf } from '../auth/authed-request';
 import { ConvertsService } from './converts.service';
 import {
@@ -75,6 +75,16 @@ export class ConvertsController {
     @Param('id', ParseUUIDPipe) id: string,
   ): Promise<StageHistoryModel[]> {
     return this.service.history(callerOf(req), id);
+  }
+
+  @Get(':id/audit')
+  @Roles('ADMIN')
+  @ApiOperation({
+    summary:
+      'Audit trail of edits and reassignments (Admin only; phones masked to the last 3 digits)',
+  })
+  audit(@Req() req: AuthedRequest, @Param('id', ParseUUIDPipe) id: string) {
+    return this.service.auditTrail(callerOf(req), id);
   }
 
   @Post()

@@ -29,7 +29,7 @@ import {
   ApiTags,
 } from '@nestjs/swagger';
 import { Response } from 'express';
-import { RolesGuard } from '../auth/guards';
+import { Roles, RolesGuard } from '../auth/guards';
 import { AuthedRequest, callerOf } from '../auth/authed-request';
 import { MemberModel, MemberPageModel } from '../common/api-models';
 import { MembersService } from './members.service';
@@ -114,8 +114,21 @@ export class MembersController {
     return this.service.create(callerOf(req), dto);
   }
 
+  @Get(':id/audit')
+  @Roles('ADMIN')
+  @ApiOperation({
+    summary:
+      'Audit trail of member edits (Admin only; phones masked to the last 3 digits)',
+  })
+  audit(@Req() req: AuthedRequest, @Param('id', ParseUUIDPipe) id: string) {
+    return this.service.auditTrail(callerOf(req), id);
+  }
+
   @Patch(':id')
-  @ApiOperation({ summary: 'Edit an own-unit member' })
+  @ApiOperation({
+    summary:
+      'Edit a member in your subtree (leaders: own unit and everything below; Admin: any)',
+  })
   @ApiOkResponse({ type: MemberModel })
   update(
     @Req() req: AuthedRequest,

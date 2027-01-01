@@ -1,5 +1,6 @@
 import {
   BadRequestException,
+  ForbiddenException,
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
@@ -7,6 +8,7 @@ import { AuditService } from '../common/audit.service';
 import { ConflictsService } from '../common/conflicts.service';
 import { DbService, RequestUser } from '../db/db.service';
 import { MemberModel } from '../common/api-models';
+import { maskAuditValues } from '../common/mask';
 import {
   CreateMemberDto,
   ListMembersQuery,
@@ -221,6 +223,37 @@ export class MembersService {
     });
   }
 
+  /**
+   * Who edited this member, and what changed. Admin only; phone numbers are
+   * masked to their last three digits.
+   */
+  async auditTrail(user: RequestUser, id: string) {
+    return this.db.asUser(user.id, async (c) => {
+      const res = await c.query<{
+        id: number;
+        action: string;
+        actor_user_id: string | null;
+        actor_name: string | null;
+        before_values: Record<string, unknown>;
+        after_values: Record<string, unknown>;
+        created_at: string;
+      }>(
+        `SELECT a.id, a.action, a.actor_user_id, u.name AS actor_name,
+                a.before_values, a.after_values, a.created_at
+           FROM member_audit a
+           LEFT JOIN users u ON u.id = a.actor_user_id
+          WHERE a.member_id = $1
+          ORDER BY a.created_at, a.id`,
+        [id],
+      );
+      return res.rows.map((r) => ({
+        ...r,
+        before_values: maskAuditValues(r.before_values),
+        after_values: maskAuditValues(r.after_values),
+      }));
+    });
+  }
+
   async update(user: RequestUser, id: string, dto: UpdateMemberDto) {
     return this.db.asUser(user.id, async (c) => {
       // Pre-image for the conflict record (Phase 4.2), same reason as converts:
@@ -254,8 +287,10 @@ export class MembersService {
       );
       const updated = res.rows[0];
       if (!updated)
-        throw new NotFoundException(
-          'Member not found, or not editable by you.',
+        // Outside the caller's subtree (or no such member): the UPDATE policy
+        // matched nothing. Leaders edit their own unit and everything below it.
+        throw new ForbiddenException(
+          'That member is outside your scope, so you cannot edit them.',
         );
       if (before.rows[0] && this.conflicts) {
         await this.conflicts.recordIfStale(c, {

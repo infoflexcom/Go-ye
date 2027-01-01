@@ -5,6 +5,15 @@ One-line rule: a user sees all records whose unit path equals or descends from t
 Edit and reassign follow the subtree: a leader may edit, and reassign, any convert in their own unit or below (never a sibling, never a parent). Soul winners and follow-up workers keep their own unit's converts and may not reassign. Enforced in the API and PostgreSQL RLS/triggers (migration 024); every change is audited in `convert_audit`.
 Every level (Country, Region, Province, Zone, Area, Parish) can ADD new converts directly to its own unit (owner_org_unit_id = own unit).
 
+**After a reassignment (migration 025).** A convert keeps its owner unit. Once a leader moves it to a receiving parish (`assigned_parish_id`) and/or a follow-up worker (`assigned_followup_user_id`):
+- the owner unit and every ancestor still see and count it, once, under the owner (roll-up);
+- the receiving parish's pastor (a leader role) sees and edits it;
+- the follow-up worker sees it and may change its **notes and stage** and complete its own reminders, and nothing else on the decision (an allowlist trigger);
+- a parish that is neither the owner nor the receiver cannot see it (404 by the API, filtered by RLS);
+- the owner's unit **name** (never its path or ancestor ids) is shown to the receiving parish and the worker.
+
+**Reassignment side effects.** The old worker's open reminders are closed (`cancelled`); done reminders keep their person. A fresh Day 1 call, Day 3 pray and Day 7 visit plan is created for the new worker, dated from the reassignment. The new worker and the receiving parish's pastor each get an **in-app** notification (`GET /notifications`). Push is not sent: no push provider is configured in this codebase.
+
 ## Visibility by level (converts and members)
 
 | Viewer | Sees |
@@ -30,7 +39,8 @@ Legend: ✅ allowed · 👁 view-only · ❌ denied · — not applicable.
 | Reassign convert (parish / follow-up worker) | ✅ any parish or worker | ✅ subtree | ✅ subtree | ✅ subtree | ✅ subtree | ✅ subtree | ✅ subtree | ❌ | ❌ |
 | Add member | ✅ any unit | ✅ own | ✅ own | ✅ own | ✅ own | ✅ own | ✅ own | ❌ | ❌ |
 | View members | ✅ all | ✅ subtree | ✅ subtree | ✅ subtree | ✅ subtree | ✅ subtree | ✅ own parish | ❌ | ❌ |
-| Edit / deactivate member | ✅ all | ✅ own only | ✅ own only | ✅ own only | ✅ own only | ✅ own only | ✅ own only | ❌ | ❌ |
+| Edit / deactivate member | ✅ all | ✅ subtree | ✅ subtree | ✅ subtree | ✅ subtree | ✅ subtree | ✅ own parish | ❌ | ❌ |
+| View audit trail (convert and member edits, reassignments) | ✅ all (phones masked to last 3 digits) | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ |
 | View dashboards | ✅ global + per-country/region | ✅ subtree | ✅ subtree | ✅ subtree | ✅ subtree | ✅ subtree | ✅ own parish | ✅ own unit (limited) | ✅ own unit (limited) |
 | Export (PDF/Excel/CSV) | ✅ within visibility | ✅ within visibility | ✅ within visibility | ✅ within visibility | ✅ within visibility | ✅ within visibility | ✅ within visibility | ❌ | ❌ |
 | Promote Planted convert → member | ✅ | ✅ own/subtree§ | ✅ own/subtree§ | ✅ own/subtree§ | ✅ own/subtree§ | ✅ own/subtree§ | ✅ own | ❌ | ❌ |
@@ -45,4 +55,6 @@ Legend: ✅ allowed · 👁 view-only · ❌ denied · — not applicable.
 
 - API checks role + subtree on every request; PostgreSQL RLS policies mirror the same `path <@` rule so direct DB access cannot bypass it.
 - Admin drill-down: Global > Country > Regions (each with totals) > Provinces > Zones > Areas > Parishes > individual converts.
+- Member edits follow the subtree for leaders (`app_can_edit_member`, migration 025); a member outside it is refused with 403 by the API and by RLS. Every member edit is written to `member_audit`.
+- Audit tables (`convert_audit`, `member_audit`) are readable by Admin only, in RLS and in the API (`@Roles('ADMIN')`). The API masks every `phone` in an audit response to its last three digits. Retention is 24 months; see `docs/COMPLIANCE.md` §10.
 - Duplicate member phone = warn, not block. Convert consent is mandatory (consent_given must be true) before storing.

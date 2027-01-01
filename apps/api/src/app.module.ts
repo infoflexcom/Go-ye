@@ -11,6 +11,7 @@ import { CommonModule } from './common/common.module';
 import { HealthController } from './health/health.controller';
 import { IntegrationsModule } from './integrations/integrations.module';
 import { MembersModule } from './members/members.module';
+import { NotificationsModule } from './notifications/notifications.module';
 import { OrgUnitsModule } from './org-units/org-units.module';
 import { PrivacyModule } from './privacy/privacy.module';
 import { ReleasesModule } from './releases/releases.module';
@@ -35,6 +36,7 @@ import { UsersModule } from './users/users.module';
     UsersModule,
     ConvertsModule,
     MembersModule,
+    NotificationsModule,
     StatsModule,
     KpisModule,
     MonitoringModule,

@@ -559,6 +559,10 @@ const CANDIDATE_SQL: Record<string, string> = {
                     WHERE expires_at < now() - ($1::int || ' days')::interval`,
   audit_logs: `SELECT count(*)::int AS n FROM audit_logs
                 WHERE created_at < now() - ($1::int || ' days')::interval`,
+  convert_audit: `SELECT count(*)::int AS n FROM convert_audit
+                   WHERE created_at < now() - ($1::int || ' days')::interval`,
+  member_audit: `SELECT count(*)::int AS n FROM member_audit
+                  WHERE created_at < now() - ($1::int || ' days')::interval`,
   sync_conflicts: `SELECT count(*)::int AS n FROM sync_conflicts
                     WHERE created_at < now() - ($1::int || ' days')::interval`,
   message_usage: `SELECT count(*)::int AS n FROM message_usage

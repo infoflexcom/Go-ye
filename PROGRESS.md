@@ -140,6 +140,24 @@ the app under test read different databases; and the generator emitted
 `if (x != null)` for non-nullable fields plus an unchecked `query!`, which
 `dart analyze --fatal-infos` rejects.
 
+## Slice 2 — reassignment, visibility, members, audit (server side)
+
+Branch `arena/152eb11a-go-ye`. Flutter is out of scope for this slice.
+
+| # | Item | Status | Evidence |
+|---|---|---|---|
+| 1 | Visibility after reassignment: owner keeps; receiving parish pastor sees and edits; worker sees and works (notes, stage, reminders); owner and ancestors see; a third parish cannot; counted once in roll-up | Done | `reassign.e2e-spec.ts` §1 (10 tests, incl. DB-level sibling check and roll-up); migration 025 (`converts_select`, `converts_update`, `converts_assignee_narrow`, `app_owner_unit_name`) |
+| 2 | Side effects: close old worker's open reminders (done ones keep their person); fresh Day 1/3/7 plan; in-app notifications to worker and receiving pastor; audit row | Done except **push** | `reassign.e2e-spec.ts` §2 uses the simulated clock (`app.clock`) and checks exact due times. **Push is not sent**: no push provider is configured in this codebase and no credentials exist in the sandbox. The in-app inbox is the only channel (`GET /notifications`). |
+| 3 | Members: leaders edit within their subtree (RLS, API, audit); outside is 403 | Done | `reassign.e2e-spec.ts` §3; `leader-edit.e2e-spec.ts`; migration 025 `members_update`, `member_audit` |
+| 4 | Audit: Admin only; phones show last 3 digits; 24-month retention in `docs/COMPLIANCE.md` §10 | Done, with one open decision | `reassign.e2e-spec.ts` §4; `common/mask.ts`; `purge_audit_older_than`. **Open:** the older access log `audit_logs` keeps 7 years (migration 015). Not changed without a decision. |
+| 5 | Prettier error at `phase4.e2e-spec.ts` line 750 | Done | `prettier --check "src/**/*.ts" "test/**/*.ts"` passes |
+
+**Bugs found and fixed while testing.** The stage-history insert policy was owner-only, so any stage change by a leader or a worker was refused (42501). The owning-unit name lookup hid the owner from the receiving parish, so the decision returned 404 to the pastor it was sent to.
+
+**Behaviour change.** The follow-up assignee may now change a decision's notes and stage (slice 2, item 1). The earlier follow-up spec asserted the opposite. That test was rewritten; renaming, reassigning and other fields are still refused.
+
+**Not in this slice.** Flutter detail screen and offline sync for reassignment (slice 1, step 4). Push notifications.
+
 ## Done
 
 - Phase 2 (2.1–2.7): append-only migration chain (`001_init` … `006_rls_hardening`), RLS policies for the record tables + `users`, hierarchy trigger that rewrites descendant ltree paths on move, unit_stats triggers + `refresh_all_unit_stats()`, OTP/password auth with rotating refresh tokens, the full CRUD + stats + admin API, the generated Dart client, and two suite files (hierarchy, routes) plus unit tests. 34 integration + 71 unit tests green; coverage 84.7%.

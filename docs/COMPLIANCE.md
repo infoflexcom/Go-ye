@@ -257,3 +257,20 @@ The checklist item that tracks this is item 4 in `docs/OWNER_ACTIONS.md`.
 If any of §9.2's blocking items is **not** accepted for the pilot, the pilot does not
 start. That is the correct outcome: a compliance document whose exceptions are
 implicit is worse than none, because it looks like assurance.
+
+## 10. Audit trail: who can read it, masking, and retention (slice 2)
+
+Scope: the edit and reassignment trail for converts (`convert_audit`) and the edit trail for members (`member_audit`). This is separate from the access log `audit_logs` (see §9.5).
+
+| # | Requirement | Where | Status |
+|---|---|---|---|
+| 9.1 | Only Admin reads the audit trail | RLS `convert_audit_select` / `member_audit_select` = `app_is_admin()`; API `@Roles('ADMIN')` on `GET /converts/:id/audit` and `GET /members/:id/audit`. A leader or worker who edited a record cannot read its trail | ✅ tested (`reassign.e2e-spec.ts`, section 4) |
+| 9.2 | Phone numbers in audit responses show only the last 3 digits | `maskAuditValues` / `maskPhone` (`apps/api/src/common/mask.ts`) applied to `before_values` and `after_values`. The raw number is never in the response body | ✅ tested |
+| 9.3 | Audit rows cannot be changed by the app | No UPDATE policy; the app role holds SELECT and INSERT only (DELETE only for Admin, below) | ✅ tested (`leader-edit.e2e-spec.ts`) |
+| 9.4 | Audit retention is **24 months** | `retention_policy` rows `convert_audit` and `member_audit` with `retain_days = 730`; counted by `GET /privacy/retention/candidates`; purged by `purge_audit_older_than(730)`, which only Admin can run | ✅ tested (purge keeps recent rows, removes rows older than 24 months, refused to a leader) |
+| 9.5 | The older access log `audit_logs` (who opened a record) | Unchanged: Admin-only read (already enforced), **7-year** retention from migration 015. This document does not shorten it without a decision | ⚠️ **Open decision for the Director.** The 24-month rule in 9.4 covers the edit and reassignment trail only. Shortening `audit_logs` to 24 months would be a separate change |
+
+**How the purge runs.** There is no scheduler (see §3.4). The purge is the monthly, human-confirmed run in §7.1: an Admin checks the candidate counts for `convert_audit` and `member_audit`, then runs `SELECT purge_audit_older_than(730)` and records the run (date, row count, backup id) in the parish office log.
+
+**Reassignment notifications.** Reassignment writes in-app notifications only (`GET /notifications`, rows in `notifications`). No push is sent: no push provider is configured in this codebase, so push is an open gap, not a silent fallback.
+

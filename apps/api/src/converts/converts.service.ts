@@ -5,6 +5,7 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { AuditService } from '../common/audit.service';
+import { maskAuditValues } from '../common/mask';
 import { ConflictsService } from '../common/conflicts.service';
 import { reportError } from '../common/crash-reporting';
 import { PoolClient } from 'pg';
@@ -548,6 +549,38 @@ export class ConvertsService {
         });
       }
       return updated;
+    });
+  }
+
+  /**
+   * Who edited or reassigned this decision, and what changed. Admin only (the
+   * controller guards it and the database policy agrees). Phone numbers are
+   * masked to their last three digits before they leave the API.
+   */
+  async auditTrail(user: RequestUser, id: string) {
+    return this.db.asUser(user.id, async (c) => {
+      const res = await c.query<{
+        id: string;
+        action: string;
+        actor_user_id: string | null;
+        actor_name: string | null;
+        before_values: Record<string, unknown>;
+        after_values: Record<string, unknown>;
+        created_at: string;
+      }>(
+        `SELECT a.id, a.action, a.actor_user_id, u.name AS actor_name,
+                a.before_values, a.after_values, a.created_at
+           FROM convert_audit a
+           LEFT JOIN users u ON u.id = a.actor_user_id
+          WHERE a.convert_id = $1
+          ORDER BY a.created_at, a.id`,
+        [id],
+      );
+      return res.rows.map((r) => ({
+        ...r,
+        before_values: maskAuditValues(r.before_values),
+        after_values: maskAuditValues(r.after_values),
+      }));
     });
   }
 

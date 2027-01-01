@@ -235,11 +235,19 @@ describe('Follow-up assignment (real Postgres)', () => {
         .expect(200);
     });
 
-    it('the assignee cannot edit the decision itself', async () => {
+    it('the assignee may work the decision: its notes and stage', async () => {
+      await http()
+        .patch(`/converts/${decisionId}`)
+        .set(auth(worker))
+        .send({ notes: 'changed by the assignee', stage: "Believers' Class" })
+        .expect(200);
+    });
+
+    it('the assignee cannot change anything else on the decision', async () => {
       const res = await http()
         .patch(`/converts/${decisionId}`)
         .set(auth(worker))
-        .send({ notes: 'changed by the assignee' });
+        .send({ fullName: 'Renamed by the assignee' });
       expect([403, 404]).toContain(res.status);
     });
 

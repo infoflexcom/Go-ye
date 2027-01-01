@@ -347,6 +347,27 @@ extension GoYeApi on ApiClient {
     );
   }
 
+  /// Audit trail of edits and reassignments (Admin only; phones masked to the last 3 digits)
+  Future<ApiResponse<dynamic>> convertsControllerAudit({
+    required String id, // path
+    String? bearerToken,
+  }) {
+    return call<dynamic>((
+      String baseUrl,
+      Map<String, String> headers,
+    ) => ApiRequest(
+      method: 'GET',
+      url: '/converts/$id/audit',
+      baseUrl: baseUrl,
+      headers: headers,
+      query: null,
+      body: null,
+      expectStatus: 200,
+    ),
+      bearerToken: bearerToken,
+    );
+  }
+
   /// Stage pipeline history
   Future<ApiResponse<List<StageHistoryModel>>> convertsControllerHistory({
     required String id, // path
@@ -1077,7 +1098,7 @@ extension GoYeApi on ApiClient {
     );
   }
 
-  /// Edit an own-unit member
+  /// Edit a member in your subtree (leaders: own unit and everything below; Admin: any)
   Future<ApiResponse<MemberModel>> membersControllerUpdate({
     required String id, // path
     required UpdateMemberDto body,
@@ -1100,6 +1121,27 @@ extension GoYeApi on ApiClient {
     );
   }
 
+  /// Audit trail of member edits (Admin only; phones masked to the last 3 digits)
+  Future<ApiResponse<dynamic>> membersControllerAudit({
+    required String id, // path
+    String? bearerToken,
+  }) {
+    return call<dynamic>((
+      String baseUrl,
+      Map<String, String> headers,
+    ) => ApiRequest(
+      method: 'GET',
+      url: '/members/$id/audit',
+      baseUrl: baseUrl,
+      headers: headers,
+      query: null,
+      body: null,
+      expectStatus: 200,
+    ),
+      bearerToken: bearerToken,
+    );
+  }
+
   /// Prometheus-format metrics: uptime, request counts, latency, errors
   Future<ApiResponse<dynamic>> monitoringControllerMetricsText({
     String? bearerToken,
@@ -1110,6 +1152,26 @@ extension GoYeApi on ApiClient {
     ) => ApiRequest(
       method: 'GET',
       url: '/metrics',
+      baseUrl: baseUrl,
+      headers: headers,
+      query: null,
+      body: null,
+      expectStatus: 200,
+    ),
+      bearerToken: bearerToken,
+    );
+  }
+
+  /// My in-app notifications (unread first). Push is not sent.
+  Future<ApiResponse<List<Map<String, dynamic>>>> notificationsControllerList({
+    String? bearerToken,
+  }) {
+    return call<List<Map<String, dynamic>>>((
+      String baseUrl,
+      Map<String, String> headers,
+    ) => ApiRequest(
+      method: 'GET',
+      url: '/notifications',
       baseUrl: baseUrl,
       headers: headers,
       query: null,
@@ -1180,6 +1242,27 @@ extension GoYeApi on ApiClient {
     ),
       bearerToken: bearerToken,
       decode: (json) => MessageUsageReportModel.fromJson(json as Map<String, dynamic>),
+    );
+  }
+
+  /// Mark one of my notifications as read
+  Future<ApiResponse<Map<String, dynamic>>> notificationsControllerMarkRead({
+    required String id, // path
+    String? bearerToken,
+  }) {
+    return call<Map<String, dynamic>>((
+      String baseUrl,
+      Map<String, String> headers,
+    ) => ApiRequest(
+      method: 'POST',
+      url: '/notifications/$id/read',
+      baseUrl: baseUrl,
+      headers: headers,
+      query: null,
+      body: null,
+      expectStatus: 200,
+    ),
+      bearerToken: bearerToken,
     );
   }
 
