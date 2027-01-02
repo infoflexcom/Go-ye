@@ -1702,3 +1702,5 @@ Decision record: `docs/DECISIONS.md` D-81 (and D-8, §3.4 updated).
 - **Job health is not on `/operations`.** That page still reports the sync outbox only.
 - **Multi-instance production is tested in-process, not on separate hosts.** The two-instance test runs two workers in one process against one Redis and one database.
 - **Not run:** the Flutter suite (no change to Flutter in this slice, and the Flutter job was green on `0458dd2`); the live Sentry alert; the production Redis deployment.
+
+**CI on `91097d7` (this slice's code commit), all green, push event:** API — lint, test, build `53335531255`; OpenAPI + Dart client `53335531163`; Docker — compose smoke test `53335531147`; Flutter — analyze and test `53335531262`; iOS — build, sign and upload `53335531216`. Android, Windows and Infra did not run: their workflows are path-filtered to `apps/mobile_desktop/**` or `infra/**`, which this slice does not touch. The last full matrix on Flutter and Android was `0458dd2`.
