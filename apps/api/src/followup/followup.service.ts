@@ -3,7 +3,7 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
-import { QueryResultRow } from 'pg';
+import { PoolClient, QueryResultRow } from 'pg';
 import { DbService, RequestUser } from '../db/db.service';
 
 export type TaskKind = 'call' | 'pray' | 'visit' | 'check_in';
@@ -177,18 +177,51 @@ export class FollowupService {
   }
 
   /**
-   * Escalates overdue tasks one step along worker -> pastor -> area leader.
+   * Escalates overdue tasks one step along worker -> pastor -> area leader, for
+   * the caller's own visibility (the manual route; RLS applies). Each call moves a
+   * task one step, as it always has.
    *
-   * `now` is injectable so the suite can jump a week; in production the BullMQ
-   * repeatable job calls it with the real clock. Returns what moved.
+   * `now` is injectable so the suite can jump a week (D-21).
    */
   async escalateOverdue(
     user: RequestUser,
     now?: Date,
   ): Promise<Array<{ taskId: string; level: number; to: string | null }>> {
-    return this.db.asUser(user.id, async (c) => {
-      const res = await c.query(
-        `SELECT t.id, t.escalation_level, t.org_unit_id, t.assigned_user_id,
+    return this.db.asUser(user.id, (c) =>
+      this.escalateWith(c, now ?? new Date(), 0),
+    );
+  }
+
+  /**
+   * The scheduled pass (hourly, from the scheduler). A system job over every unit,
+   * so it runs through asJob, not as a user.
+   *
+   * Idempotent: with `minGapHours` > 0, a task escalated less than that long ago is
+   * skipped. So an hourly run moves each overdue task at most one step per day,
+   * and a second run in the same hour changes nothing.
+   */
+  async escalateScheduled(opts: {
+    asOf?: Date;
+    minGapHours: number;
+  }): Promise<Array<{ taskId: string; level: number; to: string | null }>> {
+    return this.db.asJob((c) =>
+      this.escalateWith(c, opts.asOf ?? new Date(), opts.minGapHours),
+    );
+  }
+
+  private async escalateWith(
+    c: PoolClient,
+    now: Date,
+    minGapHours: number,
+  ): Promise<Array<{ taskId: string; level: number; to: string | null }>> {
+    const gap =
+      minGapHours > 0
+        ? `AND (t.escalated_at IS NULL
+                  OR t.escalated_at <= $1::timestamptz - make_interval(hours => $2::int))`
+        : '';
+    const params: unknown[] = minGapHours > 0 ? [now, minGapHours] : [now];
+    const res = await c.query(
+      `SELECT t.id, t.escalation_level, t.org_unit_id, t.assigned_user_id,
                 t.due_at,
                 (SELECT u.id FROM users u
                   WHERE u.org_unit_id = t.org_unit_id
@@ -205,41 +238,41 @@ export class FollowupService {
            FROM followup_tasks t
           WHERE t.status = 'pending'
             AND t.due_at < $1::timestamptz
-            AND t.escalation_level < 2`,
-        [now ?? new Date()],
-      );
+            AND t.escalation_level < 2
+            ${gap}`,
+      params,
+    );
 
-      const moved: Array<{ taskId: string; level: number; to: string | null }> =
-        [];
-      for (const row of res.rows) {
-        let to: string | null = null;
-        const level = row.escalation_level + 1;
-        if (level === 1) {
-          to = row.pastor_id;
-        } else {
-          // Step 2: whoever leads the parent unit (the area above the parish).
-          const leader = await c.query<{ id: string }>(
-            `SELECT u.id FROM users u
+    const moved: Array<{ taskId: string; level: number; to: string | null }> =
+      [];
+    for (const row of res.rows) {
+      let to: string | null = null;
+      const level = row.escalation_level + 1;
+      if (level === 1) {
+        to = row.pastor_id;
+      } else {
+        // Step 2: whoever leads the parent unit (the area above the parish).
+        const leader = await c.query<{ id: string }>(
+          `SELECT u.id FROM users u
               WHERE u.org_unit_id = $1 AND u.is_active
               ORDER BY u.created_at LIMIT 1`,
-            [row.parent_unit_id],
-          );
-          to = leader.rows[0]?.id ?? null;
-        }
-        if (!to) continue; // nobody above: leave it for an Admin to see as overdue
-        await c.query(
-          `UPDATE followup_tasks
+          [row.parent_unit_id],
+        );
+        to = leader.rows[0]?.id ?? null;
+      }
+      if (!to) continue; // nobody above: leave it for an Admin to see as overdue
+      await c.query(
+        `UPDATE followup_tasks
               SET escalation_level = $2,
                   escalated_to_user_id = $3,
-                  escalated_at = now(),
+                  escalated_at = $4::timestamptz,
                   assigned_user_id = COALESCE($3, assigned_user_id)
             WHERE id = $1`,
-          [row.id, level, to],
-        );
-        moved.push({ taskId: row.id, level, to });
-      }
-      return moved;
-    });
+        [row.id, level, to, now],
+      );
+      moved.push({ taskId: row.id, level, to });
+    }
+    return moved;
   }
 
   /** Counters for the shell's follow-up tab. */

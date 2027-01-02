@@ -241,9 +241,10 @@ rebuilt on read when older than an hour (`017`–`019`). Counting live took 4.4�
 against a live count, and the hierarchy suite asserts they agree.
 
 **Offline writes queue.** `sync_events` is the outbox; two devices disagreeing is a
-`sync_conflict` row, not a silent overwrite. There is **no job queue and no
-scheduler** anywhere in this system — "queue health" in `/operations` means this
-outbox (D-59).
+`sync_conflict` row, not a silent overwrite. "Queue health" in `/operations` means this
+outbox (D-59). **Background jobs** are separate (slice 6, D-81): BullMQ on Redis runs push
+dispatch every minute, follow-up escalation hourly, and the device-token purge and dashboard
+refresh daily. They are not reported on `/operations`.
 
 **Message caps are real.** `message_usage` records spend per channel per month;
 `MessageQuotaService` refuses a send at the cap and records the rejection, which is

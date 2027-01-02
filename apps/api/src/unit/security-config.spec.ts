@@ -15,6 +15,7 @@ const APP_URL = 'postgresql://goye_app:s3cret@db:5432/goye';
 /** A production environment that passes every check, then overrides. */
 const production = (over: NodeJS.ProcessEnv = {}): NodeJS.ProcessEnv => ({
   NODE_ENV: 'production',
+  REDIS_URL: 'redis://redis:6379',
   JWT_SECRET: GOOD_SECRET,
   TOKEN_PEPPER: 'p'.repeat(48),
   DATABASE_URL: APP_URL,
@@ -166,5 +167,31 @@ describe('assertConfiguration', () => {
         JWT_SECRET: 'dev-jwt-secret-change-me',
       }),
     ).not.toThrow();
+  });
+});
+
+describe('REDIS_URL for scheduled jobs', () => {
+  it('is fatal in production when jobs are on and REDIS_URL is missing', () => {
+    const env = production();
+    delete env.REDIS_URL;
+    const p = checkConfiguration(env).find((x) => x.key === 'REDIS_URL')!;
+    expect(p.fatalInProduction).toBe(true);
+  });
+
+  it('is not required when jobs are switched off explicitly', () => {
+    const env = production({ JOBS_ENABLED: 'false' });
+    delete env.REDIS_URL;
+    expect(checkConfiguration(env).map((x) => x.key)).not.toContain(
+      'REDIS_URL',
+    );
+  });
+
+  it('is not required outside production', () => {
+    expect(
+      checkConfiguration({
+        NODE_ENV: 'development',
+        JWT_SECRET: 'x'.repeat(40),
+      }).map((x) => x.key),
+    ).not.toContain('REDIS_URL');
   });
 });

@@ -1344,7 +1344,7 @@
     "/followup/escalate": {
       "post": {
         "operationId": "FollowupController_escalate",
-        "summary": "Escalate overdue tasks one step (worker > pastor > area leader). Idempotent; accepts a simulated clock.",
+        "summary": "Escalate overdue tasks one step for the caller's visible tasks (worker > pastor > area leader). Each call moves a task one step, so it is not idempotent. The scheduled hourly job is the automatic path and allows one step per 24 h. Accepts a simulated clock.",
         "parameters": [],
         "requestBody": {
           "required": true,
@@ -1775,7 +1775,7 @@
     "/notifications/dispatch": {
       "post": {
         "operationId": "NotificationsController_dispatch",
-        "summary": "Send pending push notifications (Admin). Reports what was sent and what waits for credentials.",
+        "summary": "Send pending push notifications now (Admin, manual). The scheduler runs the same dispatch every minute, so this is for a manual nudge. Reports what was sent and what waits for credentials.",
         "parameters": [],
         "responses": {
           "200": {

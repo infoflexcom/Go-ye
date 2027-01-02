@@ -206,6 +206,11 @@ export class DbService implements OnModuleInit, OnModuleDestroy {
     }
   }
 
+  /** True when the privileged (owner) connection is configured; jobs need it. */
+  hasAdminPool(): boolean {
+    return this.adminPool !== null;
+  }
+
   /** True when the schema is present (used by /health). */
   async schemaReady(): Promise<boolean> {
     try {

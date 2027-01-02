@@ -82,8 +82,7 @@ prevent, and the hierarchy suite (`apps/api/test/hierarchy/`) should have caught
 **Offline.** With the app running, stop the API. Register another convert. The row must be
 accepted into the local queue rather than failing. Restart the API; the row syncs. Code
 paths: `lib/data/sync_queue.dart`, tested by `test/offline_sync_test.dart` and
-`test/sync_queue_test.dart`. There is no scheduler in the API — a queued write flushes when
-the app next runs, not on a clock.
+`test/sync_queue_test.dart`. A queued write flushes when the app next runs, not on a clock. (The API's background jobs, added in slice 6, do not touch the client outbox.)
 
 ## 5. Member register (3.3)
 

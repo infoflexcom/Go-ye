@@ -142,6 +142,21 @@ export function checkConfiguration(
     });
   }
 
+  // Scheduled jobs (push dispatch every minute, escalation, purges) need Redis. A
+  // production API without it would run with no automatic work at all, silently.
+  if (
+    env.NODE_ENV === 'production' &&
+    env.JOBS_ENABLED !== 'false' &&
+    !(env.REDIS_URL ?? '').trim()
+  ) {
+    problems.push({
+      key: 'REDIS_URL',
+      problem:
+        'is not set: the scheduled jobs (push dispatch, escalation, purges) cannot run; set it, or JOBS_ENABLED=false to run without them',
+      fatalInProduction: true,
+    });
+  }
+
   return problems;
 }
 

@@ -802,7 +802,7 @@ extension GoYeApi on ApiClient {
     );
   }
 
-  /// Escalate overdue tasks one step (worker > pastor > area leader). Idempotent; accepts a simulated clock.
+  /// Escalate overdue tasks one step for the caller's visible tasks (worker > pastor > area leader). Each call moves a task one step, so it is not idempotent. The scheduled hourly job is the automatic path and allows one step per 24 h. Accepts a simulated clock.
   Future<ApiResponse<Map<String, dynamic>>> followupControllerEscalate({
     required EscalateDto body,
     String? bearerToken,
@@ -1225,7 +1225,7 @@ extension GoYeApi on ApiClient {
     );
   }
 
-  /// Send pending push notifications (Admin). Reports what was sent and what waits for credentials.
+  /// Send pending push notifications now (Admin, manual). The scheduler runs the same dispatch every minute, so this is for a manual nudge. Reports what was sent and what waits for credentials.
   Future<ApiResponse<Map<String, dynamic>>> notificationsControllerDispatch({
     String? bearerToken,
   }) {

@@ -117,7 +117,7 @@ export class FollowupController {
   @HttpCode(200)
   @ApiOperation({
     summary:
-      'Escalate overdue tasks one step (worker > pastor > area leader). Idempotent; accepts a simulated clock.',
+      "Escalate overdue tasks one step for the caller's visible tasks (worker > pastor > area leader). Each call moves a task one step, so it is not idempotent. The scheduled hourly job is the automatic path and allows one step per 24 h. Accepts a simulated clock.",
   })
   @ApiOkResponse({
     schema: {

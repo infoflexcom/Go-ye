@@ -10,13 +10,12 @@ import {
  * Phase 8.2 — the operational picture: database health, the sync backlog, and the
  * message spend that costs real money.
  *
- * **What "job queue health" means here.** This system has no background job
- * queue — no BullMQ, no cron workers. The queue that actually exists is the
- * clients': a soul-winner records a convert offline and the app pushes it when
+ * **What "job queue health" means here.** Two queues exist. The background
+ * jobs (BullMQ on Redis, src/jobs/) run push dispatch, escalation, and the
+ * daily purges; they are not reported on here yet. The clients' queue is the
+ * sync outbox: a soul-winner records a convert offline and the app pushes it when
  * there is signal. `sync_events` is that queue arriving, and `sync_conflicts` is
- * where it went wrong. Reporting on those two is reporting on the real thing;
- * inventing a "jobs" metric for a queue that does not exist would be a dashboard
- * of zero.
+ * where it went wrong. Reporting on those two is reporting on the real thing.
  *
  * **Why the message figures are a cost monitor and not a count.** Each SMS is
  * billed. `message_usage` already holds the month's spend and the refusals the

@@ -11,7 +11,7 @@ signatory's.
 
 **Rows corrected when this document was checked against the code at the Phase 8 close:**
 
-- §3.4 promised a retention job "in Phase 6" that was never built — now a stated gap.
+- §3.4 promised a retention job "in Phase 6" that was never built. Built in slice 6 for the automatic jobs (device-token purge, escalation, dashboard refresh). The 24-month audit purge stays manual by decision (§10, §7.1).
 - §5.1 named a **Settings → Privacy screen that does not exist** — the privacy controls
   are a sheet opened from a record; the policy itself is not in the app.
 - §6.6 deferred training to Phase 7, which has closed — now a stated gap.
@@ -88,9 +88,9 @@ Two limits a reader should know, neither of which is a defect in the erasure its
 | 3.1 | Retention periods defined per table, in writing | `retention_policy` table + `docs/PRIVACY_POLICY.md` §3 | ✅ |
 | 3.2 | Retention periods are reviewable as data | `GET /privacy/retention` | ✅ |
 | 3.3 | A retention run is predictable before it deletes | `GET /privacy/retention/candidates` (counts only) | ✅ |
-| 3.4 | Retention is executed on a schedule | **Nothing is scheduled.** The only implementation is the manual monthly run in §7.1, driven by `GET /privacy/retention/candidates`; there is no cron job, no BullMQ worker and no `@Cron` anywhere in `apps/api` | ⚠️ **Not built, and no longer promised.** Phase 6 closed without it, so it is a gap rather than a deferral. Candidates are counted in nine tables (`CANDIDATE_SQL`, `privacy.service.ts`); nothing deletes them |
+| 3.4 | Retention is executed on a schedule | **Scheduled, with one exception.** Automatic (slice 6, `apps/api/src/jobs/`): the device-token purge, daily 02:15 Africa/Lagos; the follow-up escalation, hourly; the dashboard refresh, daily. Each is idempotent, logs one line of counts, and alerts Sentry on repeated failure. **Manual on purpose:** the 24-month purge of `convert_audit` and `member_audit` (`purge_audit_older_than(730)`), because §7.1 and §10 require a person to confirm it. It is listed with who confirms it and how often in `docs/OWNER_ACTIONS.md` §9b. Tested: a real Postgres and real Redis suite (`scheduled-jobs.e2e-spec.ts`) runs the jobs without any HTTP request, checks that two runs and two instances never send twice, that a failing run is retried, and the daily jobs on a simulated clock | ✅ for the automatic jobs; the audit purge stays manual by decision |
 | 3.5 | No data kept "just in case" | Each table's `rationale` states its purpose | ✅ |
-| 3.6 | Push tokens (`device_tokens`) are kept only while the phone is in use | `retention_policy` row `device_tokens`: 60 days. `device_tokens_purge_stale()` (migration 027) removes rows whose `last_seen` is older than that; each sign-in refreshes `last_seen`. A token the push service reports as unregistered is deleted at once, during `POST /notifications/dispatch`. A takeover writes `audit_logs` `device_token.takeover` (from user, to user, time; never the token value). Tested on a simulated clock: the purge removes only rows past the window | ✅ tested. ⚠️ **Not scheduled**: the purge runs only when an Admin calls `POST /notifications/dispatch` (same gap as 3.4). Not counted in `GET /privacy/retention/candidates`, because row-level security shows the caller only their own tokens |
+| 3.6 | Push tokens (`device_tokens`) are kept only while the phone is in use | `retention_policy` row `device_tokens`: 60 days. `device_tokens_purge_stale()` (migration 027) removes rows whose `last_seen` is older than that. It runs **daily from the scheduler** (02:15 Africa/Lagos, `device_token_purge`), and at the start of each dispatch. Each sign-in refreshes `last_seen`. A token the push service reports as unregistered is deleted at once, during the every-minute dispatch. A takeover writes `audit_logs` `device_token.takeover` (from user, to user, time; never the token value). Tested on a simulated clock: the purge removes only rows past the window, and a second run removes nothing | ✅ tested and scheduled. Not counted in `GET /privacy/retention/candidates`, because row-level security shows the caller only their own tokens |
 
 ## 4. Security of processing (art. 32)
 
@@ -140,7 +140,7 @@ Two limits a reader should know, neither of which is a defect in the erasure its
    (the statements live beside `CANDIDATE_SQL` in `privacy.service.ts`).
 4. Record the run in the parish office log: date, tables, row counts, backup id.
 
-Never automate step 3 until Phase 6 has a tested job and an alert on failure.
+Step 3 is **not automated for the audit tables** (`convert_audit`, `member_audit`), because those purges need a person to confirm them. The device-token purge is automated (§3.6) as a tested job that alerts on repeated failure (slice 6). Any new table moved into the automatic run needs the same: a tested job, an alert, and a row here.
 
 ### 7.2 Data-subject request (any right)
 
@@ -212,7 +212,7 @@ exceptions.
 | 1.5 | Paper member form needs a consent line | Director | Yes |
 | 1.6 | No `guardian_consent` field for under-18s | Infoflex lead (code) | Yes, if under-18s are enrolled |
 | 2.8 | Named data-protection contact per country | Director | Yes |
-| 3.4 | Retention job not built — nothing deletes candidates | Infoflex lead | No, but data accumulates |
+| 3.4 | Retention job not built — nothing deletes candidates | Infoflex lead | Closed for the automatic jobs in slice 6. Open only for the 24-month audit purge, which stays manual by decision (§10) |
 | 4.5 | Local cache/queue not encrypted (A-20) | Infoflex lead | No — cache only, wiped at sign-out |
 | 4.10 | No audit log of *reads* (deliberate) | Infoflex lead | No — proposal in `docs/SECURITY.md` §5 |
 | 5.1 | Privacy policy is not readable inside the app | Director decides | Yes — decide screen or shipped document |
@@ -272,7 +272,7 @@ Scope: the edit and reassignment trail for converts (`convert_audit`) and the ed
 | 9.4 | Audit retention is **24 months** | `retention_policy` rows `convert_audit` and `member_audit` with `retain_days = 730`; counted by `GET /privacy/retention/candidates`; purged by `purge_audit_older_than(730)`, which only Admin can run | ✅ tested (purge keeps recent rows, removes rows older than 24 months, refused to a leader) |
 | 9.5 | The older access log `audit_logs` (who opened a record) | Unchanged: Admin-only read (already enforced), **7-year** retention from migration 015. This document does not shorten it without a decision | ⚠️ **Open decision for the Director.** The 24-month rule in 9.4 covers the edit and reassignment trail only. Shortening `audit_logs` to 24 months would be a separate change |
 
-**How the purge runs.** There is no scheduler (see §3.4). The purge is the monthly, human-confirmed run in §7.1: an Admin checks the candidate counts for `convert_audit` and `member_audit`, then runs `SELECT purge_audit_older_than(730)` and records the run (date, row count, backup id) in the parish office log.
+**How the purge runs.** It is **not scheduled**, on purpose. It stays the monthly, human-confirmed run in §7.1 (`docs/OWNER_ACTIONS.md` §9b lists who confirms it and how often): an Admin checks the candidate counts for `convert_audit` and `member_audit`, then runs `SELECT purge_audit_older_than(730)` and records the run (date, row count, backup id) in the parish office log.
 
 **Reassignment notifications.** Reassignment writes an in-app notification (`GET /notifications`, rows in `notifications`) in every case. Push goes through the same messaging door as SMS (`MessagingService`, monthly quota applies), using the existing `device_tokens` table. The push status is on the row (`push_status`: pending, sent or failed). With no real push provider, nothing is sent and nothing is marked sent. The in-app row is the pilot channel. Real push needs the Firebase credentials in `docs/OWNER_ACTIONS.md` §5, which is required before national rollout.
 

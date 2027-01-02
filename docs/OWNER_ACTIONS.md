@@ -270,10 +270,9 @@ Then, as Admin: `POST /notifications/dispatch`. It returns `configured: true` an
   The app no longer needs to drop its record first.
 - **Owner action: stale-token purge needs a run.** A token the push service reports as
   unregistered is deleted on the next dispatch. A token not refreshed in 60 days
-  (`retention_policy`, `device_tokens`) is purged on the same run. Nothing runs on a
-  timer: the purge runs only when an Admin calls `POST /notifications/dispatch`, so call
-  that route regularly (for example, daily) until a scheduler is added. Without it,
-  stale tokens are kept longer than 60 days.
+  (`retention_policy`, `device_tokens`) is purged on the same run. Since slice 6 the
+  API runs dispatch every minute and the purge daily by itself (§9), so no Admin needs to
+  call `POST /notifications/dispatch` for this. The route stays for a manual nudge.
 
 ---
 
@@ -382,6 +381,63 @@ the corrected catalogue.
 
 ---
 
+## 9. Scheduling (slice 6): what runs by itself, and what still needs a person
+
+**Nothing that should happen automatically depends on an Admin calling an endpoint by
+hand.** The API runs these jobs itself (BullMQ on Redis, `apps/api/src/jobs/`). They
+start in production (`NODE_ENV=production`), or anywhere with `JOBS_ENABLED=true`.
+
+### 9a. What runs by itself
+
+| Job | When (Africa/Lagos) | What it does | Safe to run twice? |
+|---|---|---|---|
+| `push_dispatch` | every minute | sends pending pushes to registered phones; the in-app row is already stored | yes: a row is claimed in the database before it is sent |
+| `followup_escalation` | hourly, at :05 | moves overdue follow-up tasks up the ladder, at most one step per task per 24 h | yes: a task escalated in the last 24 h is skipped |
+| `device_token_purge` | daily, 02:15 | deletes push tokens not seen for 60 days (`retention_policy`) | yes: a second run removes nothing new |
+| `unit_stats_refresh` | daily, 02:30 | recomputes the dashboard totals for every unit | yes: it recomputes the same figures |
+
+Each job retries up to three times with backoff. Each run writes one line to the API log
+with counts only (for example `job=push_dispatch outcome=ok sent=2 failed=0`), never names,
+phones, or token values. After repeated final failures (three in a row for the minute and
+hour jobs, two for the daily jobs), the job sends an alert to Sentry.
+
+**What to check, once a week:** the API log has a line for each job, with `outcome=ok`.
+Search the log for `outcome=failed`: a line there means a run gave up, and the Sentry
+alert follows it.
+
+### 9b. What stays manual, and who confirms it
+
+These are **not** scheduled, on purpose. `docs/COMPLIANCE.md` §7.1 and §10 require a
+person to confirm them before any row is deleted.
+
+| Purge or task | Why it is manual | Who confirms | How often | Command and record |
+|---|---|---|---|---|
+| 24-month purge of `convert_audit` and `member_audit` | §7.1 and §10: a monthly, human-confirmed run | The parish Admin on duty, with a second person on the parish office log | Monthly | Take a backup and record its id; check `GET /privacy/retention/candidates`; run `SELECT purge_audit_older_than(730)`; record the date, row count and backup id in the parish office log |
+| Monthly retention review (candidate counts against last month) | §7.1 steps 1, 2 and 4 | The parish Admin on duty | Monthly | Compare the counts with last month's log entry, then record the review |
+| `audit_logs` (who opened a record), 7 years | Not purged at all. The retention period is an open decision for the data-protection officer (§9.5) | The data-protection officer | Decision needed once | Written decision recorded in `docs/COMPLIANCE.md` §9.5 |
+
+The purge that does run automatically is the device-token purge (9a). It removes push tokens
+only, and §3.6 of `docs/COMPLIANCE.md` documents it as automatic. Please confirm that
+with the data-protection officer as part of item 4 (§9 signature).
+
+### 9c. Production settings this needs
+
+- `REDIS_URL`: the API refuses to start in production without it, unless `JOBS_ENABLED=false`.
+  Set it to the Redis instance, which must be reachable from every API instance.
+- `DATABASE_ADMIN_URL`: the jobs run as the schema owner, as the admin-pool connections
+  do. The jobs refuse to start without it, because under row-level security they would
+  silently do nothing.
+- `SENTRY_DSN`: without it, the failure alerts are logged but not sent.
+
+### What proves it worked
+
+1. `docker compose up` (or the deployed staging), then the API log shows
+   `jobs started: push_dispatch, followup_escalation, device_token_purge, unit_stats_refresh`.
+2. Within a minute, the log shows a `job=push_dispatch outcome=ok` line.
+3. The hierarchy suite's `scheduled-jobs` tests pass in CI (real Postgres and real Redis).
+
+---
+
 ## What "done" means for this file
 
 The four items above are all that stands between the build and a working pilot. None
@@ -399,3 +455,4 @@ same as no checklist.
 | 6 | Migrations 025 and 027 on the production role | **To do before the pilot** | The access checks and the takeover check in section 6 pass on a production copy |
 | 7 | Real-device check on Android, iPhone and Windows | **Ready, waiting on owner** | A dated note per device with a pass or fail for each step in §7 |
 | 8 | Native-speaker review of the translations | **Ready, waiting on owner** | Reviewer and date on every row of `docs/TRANSLATION_REVIEW.md` |
+| 9 | Scheduling: Redis in production, and the monthly audit purge | **Set up in slice 6; owner to confirm** | `REDIS_URL` set, the start line in the API log (9c), and a dated monthly audit-purge entry in the parish office log (9b) |

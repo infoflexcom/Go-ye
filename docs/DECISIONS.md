@@ -40,9 +40,9 @@ The API container builds from `apps/api/Dockerfile` (multi-stage, `npm ci`, non-
 **Why:** the spec forbids UI-only enforcement; a single missed API filter would leak a whole country's converts.
 **Consequence:** Phase 2 must ship the RLS policies with the first migration, plus tests that query as a low-privilege role.
 
-## D-8 — Redis/BullMQ is provisioned in Phase 1 but unused
+## D-8 — Redis/BullMQ is provisioned in Phase 1 and, from slice 6, used for scheduled jobs
 
-**Why:** the follow-up reminder engine (Day 1/3/7) needs the broker; adding it now avoids reworking compose and CI later. Redis carries no data yet, so no backup policy is needed.
+**Why:** the follow-up reminder engine (Day 1/3/7) needs the broker; adding it now avoids reworking compose and CI later. *Superseded in slice 6:* BullMQ now runs the scheduled jobs (`apps/api/src/jobs/`, D-81). Redis holds only queue state and failure counters, never personal data, so no backup policy is needed.
 
 ## D-9 — iOS CI is a documented stub with `if: false`
 
@@ -1374,9 +1374,9 @@ The third is the damaging one. The other two are compliance theatre; that one se
 non-technical person hunting for a screen that does not exist while a pilot user waits.
 
 **§3.4 was a promise that expired.** It said a retention cron job "lands in Phase 6".
-Phase 6 closed without one, and there is no `@Cron`, no BullMQ worker, no scheduled task
-anywhere in `apps/api`. The row now says **not built, and no longer promised** — a gap
-rather than a deferral, which is a different thing to plan around.
+Phase 6 closed without one. *Superseded in slice 6:* the automatic jobs are built (D-81),
+and the 24-month audit purge stays manual by decision. The row was a gap, and is now closed
+for the automatic jobs.
 
 **§6.6 named Phase 7 as the home for data-protection training.** Phase 7 closed. There is
 no data-protection module in the training pack. Also now stated as a gap.
@@ -1640,3 +1640,34 @@ subtree. No server change was needed.
 **Spacing.** The Converts and Members counts in every drill-down row (the
 levels-below table, its grouped deeper levels, and the country rows) had no gap
 between them. `_row` now puts a 16 px gap between the two columns.
+
+## D-81 — Scheduled jobs: BullMQ on Redis, one schedule in code, and which purges stay manual
+
+**Context.** Until slice 6 nothing ran by itself. Push dispatch, escalation and the purges
+all needed an Admin to call an endpoint, and `docs/MASTER_SPEC.md` names BullMQ + Redis for jobs.
+
+**Decision.**
+- The schedule lives in one file (`apps/api/src/jobs/job-schedule.ts`). Cron is read in
+  `Africa/Lagos`. Four jobs: push dispatch every minute; follow-up escalation hourly; device-token
+  purge and dashboard refresh daily.
+- The push lock is a committed claim in the database (`notifications.push_status = 'sending'`,
+  migration 028), not a Redis lock. A lock in the database is still held when the process
+  that took it dies, and the claim has a 10-minute timeout for that case. A Redis lock would
+  be a second thing to keep in step with the rows it protects.
+- Escalation allows one step per task per 24 hours. Without that, an hourly schedule would climb
+  the whole ladder in two hours. The manual Admin/leader route is unchanged (one step per call).
+- The 24-month audit purge is **not** scheduled. COMPLIANCE §7.1 and §10 require a person to
+  confirm it, and `OWNER_ACTIONS.md` §9b names who and how often.
+- The device-token purge **is** scheduled. COMPLIANCE §3.6 already documents it as automatic, and it
+  removes push tokens only. This reads §7.1 as not covering it. The data-protection officer should confirm.
+- The API refuses to start in production without `REDIS_URL`, or without `DATABASE_ADMIN_URL`
+  when jobs run. Without the owner connection, the jobs would run under row-level security with
+  no user and do nothing, silently.
+- Failures retry three times with backoff. Sentry alerts after repeated final failures (three in a row
+  for the minute and hour jobs, two for the daily jobs). Logs carry counts only.
+
+**Why not a Redis lock, `@nestjs/schedule`, or a cron in the OS.** A Redis lock would need its
+own expiry rules and would still have to agree with the rows. `@nestjs/schedule` runs in every
+instance without a shared queue, so two instances would send twice. A host cron would be
+invisible to the tests and the owner docs.
+

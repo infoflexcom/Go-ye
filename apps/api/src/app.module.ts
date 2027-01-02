@@ -10,6 +10,7 @@ import { DbModule } from './db/db.module';
 import { CommonModule } from './common/common.module';
 import { HealthController } from './health/health.controller';
 import { IntegrationsModule } from './integrations/integrations.module';
+import { JobsModule } from './jobs/jobs.module';
 import { MembersModule } from './members/members.module';
 import { NotificationsModule } from './notifications/notifications.module';
 import { OrgUnitsModule } from './org-units/org-units.module';
@@ -48,6 +49,7 @@ import { UsersModule } from './users/users.module';
     SyncModule,
     PrivacyModule,
     ReleasesModule,
+    JobsModule,
   ],
   controllers: [HealthController],
 })

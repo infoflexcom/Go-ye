@@ -67,9 +67,17 @@ jobs:
         options: >-
           --health-cmd pg_isready --health-interval 10s
           --health-timeout 5s --health-retries 5
+      # Scheduled jobs (BullMQ) run against this in the hierarchy suite.
+      redis:
+        image: redis:7-alpine
+        ports: ['6379:6379']
+        options: >-
+          --health-cmd "redis-cli ping" --health-interval 10s
+          --health-timeout 5s --health-retries 5
     env:
       DATABASE_URL: postgresql://goye_app:goye_app@localhost:5432/goye
       DATABASE_ADMIN_URL: postgresql://postgres:postgres@localhost:5432/goye
+      TEST_REDIS_URL: redis://localhost:6379/9
       JWT_SECRET: ci-jwt-secret
       SEED_ADMIN_PASSWORD: GoYeAdminPass2026
       WRITE_OPENAPI: 'false'

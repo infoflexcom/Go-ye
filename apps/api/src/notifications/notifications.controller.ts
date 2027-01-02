@@ -47,7 +47,7 @@ export class NotificationsController {
   @Roles('ADMIN')
   @ApiOperation({
     summary:
-      'Send pending push notifications (Admin). Reports what was sent and what waits for credentials.',
+      'Send pending push notifications now (Admin, manual). The scheduler runs the same dispatch every minute, so this is for a manual nudge. Reports what was sent and what waits for credentials.',
   })
   dispatch(): Promise<DispatchSummary> {
     return this.service.dispatchPending();

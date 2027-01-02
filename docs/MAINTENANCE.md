@@ -244,8 +244,9 @@ What a grade means here:
 Two things to know before trusting a number:
 
 - Counters are **per instance and reset on restart** (A-30). Read rates, not totals.
-- "Queue health" is the **sync outbox**, because this system has no job queue. Do
-  not go looking for a scheduler that does not exist. (D-59)
+- "Queue health" is the **sync outbox**. The background jobs (BullMQ on Redis, slice 6,
+  D-81) are separate and log one line per run: `job=<name> outcome=ok ...`. Search the API
+  log for `outcome=failed` (D-59 covers the outbox).
 
 ---
 

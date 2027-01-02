@@ -18,7 +18,7 @@ export interface NotificationRow {
 export const PUSH_MAX_ATTEMPTS = 5;
 
 export interface DispatchSummary {
-  /** The push provider that would carry the messages ("none" or "mock" means nothing is sent). */
+  /** The push provider that would carry the messages (\"none\" or \"mock\" means nothing is sent). */
   provider: string;
   configured: boolean;
   considered: number;
@@ -28,9 +28,15 @@ export interface DispatchSummary {
   waiting: number;
   /** Device tokens the vendor reported dead (unregistered), deleted this run. */
   invalidTokensRemoved: number;
-  /** Device tokens not refreshed within the 60-day retention window, purged this run. */
+  /** Device tokens past the 60-day retention window, purged this run (idempotent). */
   staleTokensPurged: number;
 }
+
+/**
+ * A claim left by a process that died mid-send is taken over after this long.
+ * See migration 028: this is the only way a notification can go out twice.
+ */
+export const PUSH_CLAIM_TIMEOUT_MINUTES = 10;
 
 /**
  * In-app inbox, and push delivery on top of it.
@@ -76,23 +82,26 @@ export class NotificationsService {
   /**
    * Sends pending pushes to each recipient's registered devices (device_tokens).
    *
+   * Runs every minute from the scheduler (jobs/), and on demand from the Admin
+   * route. Two runs, on one or several instances, never send the same row:
+   *
+   *  1. CLAIM. Pending rows move to `sending` in one committed transaction, picked
+   *     with FOR UPDATE SKIP LOCKED. A concurrent run skips a claimed row.
+   *  2. SEND. Each claimed row is sent, then finalised in its own short
+   *     transaction (sent, failed, or back to pending).
+   *  3. RELEASE. If the run throws, the rows it claimed and did not finish go back
+   *     to pending, so the scheduler's retry sends them.
+   *
    * Only a real push provider sends. With the mock, or none, nothing is sent and
-   * nothing is marked sent: a mock must never look like delivery. Cap refusals
-   * and missing devices leave the row pending, so it goes out later. Vendor
-   * refusals count as attempts. It is a job across users, so it runs through the
-   * job connection (DbService.asJob), never a request.
+   * nothing is marked sent: a mock must never look like delivery. Cap refusals and
+   * missing devices leave the row pending. Vendor refusals count as attempts.
    */
   async dispatchPending(limit = 100): Promise<DispatchSummary> {
+    // Housekeeping, as before: the scheduled daily purge does the same work, and a
+    // second run in the same day removes nothing.
+    const staleTokensPurged = await this.purgeStaleDeviceTokens();
     const push = this.messaging.channel('push');
     const real = !!push && push.providerName !== 'mock';
-    // Stale-token purge runs on every dispatch, even with no provider: it is
-    // housekeeping for the device table and does not depend on sending.
-    const staleTokensPurged = await this.db.asJob(async (c) => {
-      const r = await c.query<{ n: number }>(
-        'SELECT device_tokens_purge_stale() AS n',
-      );
-      return r.rows[0].n;
-    });
     const summary: DispatchSummary = {
       provider: push?.providerName ?? 'none',
       configured: real,
@@ -114,84 +123,160 @@ export class NotificationsService {
       summary.waiting = n;
       return summary;
     }
-    return this.db.asJob(async (c) => {
-      const rows = await c.query<{
-        id: string;
-        recipient_user_id: string;
-        kind: string;
-        body: string;
-        push_attempts: number;
-      }>(
-        `SELECT id, recipient_user_id, kind, body, push_attempts
-           FROM notifications
-          WHERE push_status = 'pending'
-          ORDER BY created_at
-          LIMIT $1
-            FOR UPDATE SKIP LOCKED`,
-        [limit],
+
+    // 1. Claim, committed before anything is sent.
+    const claimed = await this.db.asJob(async (c) => {
+      const r = await c.query<ClaimedNotification>(
+        `UPDATE notifications
+            SET push_status = 'sending', push_claimed_at = now()
+          WHERE id IN (
+                SELECT id FROM notifications
+                 WHERE push_status = 'pending'
+                    OR (push_status = 'sending'
+                        AND push_claimed_at < now() - make_interval(mins => $2))
+                 ORDER BY created_at
+                 LIMIT $1
+                   FOR UPDATE SKIP LOCKED)
+         RETURNING id, recipient_user_id, kind, body, push_attempts`,
+        [limit, PUSH_CLAIM_TIMEOUT_MINUTES],
       );
-      summary.considered = rows.rows.length;
-      for (const n of rows.rows) {
-        const devices = await c.query<{ token: string }>(
-          'SELECT token FROM device_tokens WHERE user_id = $1',
-          [n.recipient_user_id],
+      return r.rows;
+    });
+    summary.considered = claimed.length;
+
+    // 2 and 3. Send each claimed row; release the unfinished ones if anything throws.
+    const unfinished = new Set(claimed.map((n) => n.id));
+    try {
+      for (const n of claimed) {
+        await this.sendClaimed(n, summary);
+        unfinished.delete(n.id);
+      }
+    } catch (e) {
+      if (unfinished.size > 0) {
+        await this.db.asJob((c) =>
+          c.query(
+            `UPDATE notifications SET push_status = 'pending', push_claimed_at = NULL
+              WHERE id = ANY($1::uuid[]) AND push_status = 'sending'`,
+            [[...unfinished]],
+          ),
         );
-        if (devices.rows.length === 0) {
-          summary.waiting++;
-          continue;
-        }
-        let delivered = false;
-        let capped = false;
-        let refused = false;
-        for (const d of devices.rows) {
-          try {
-            const result = await this.messaging.send({
-              to: d.token,
-              channel: 'push',
-              kind: 'assignment',
-              body: n.body,
-              data: { kind: n.kind, notification_id: n.id },
-            });
-            if (result.accepted) delivered = true;
-            else refused = true;
-            // The vendor says this address is dead: no retry can reach it, so
-            // the row goes. The token value is not logged.
-            if (!result.accepted && result.tokenInvalid) {
-              const gone = await c.query(
-                'DELETE FROM device_tokens WHERE token = $1',
-                [d.token],
-              );
-              summary.invalidTokensRemoved += gone.rowCount ?? 0;
-            }
-          } catch (e) {
-            if (e instanceof MessageBlocked && e.reason === 'cap_reached') {
-              capped = true;
-            } else {
-              throw e;
-            }
-          }
-        }
-        if (delivered) {
-          await c.query(
-            "UPDATE notifications SET push_status = 'sent', push_attempts = push_attempts + 1 WHERE id = $1",
-            [n.id],
-          );
-          summary.sent++;
-        } else if (capped && !refused) {
-          // The monthly cap, not the vendor: nothing was attempted, so no attempt is counted.
-          summary.waiting++;
+      }
+      throw e;
+    }
+    return summary;
+  }
+
+  /** Sends one claimed row to its devices and finalises it. */
+  private async sendClaimed(
+    n: ClaimedNotification,
+    summary: DispatchSummary,
+  ): Promise<void> {
+    const devices = await this.db.asJob(async (c) => {
+      const r = await c.query<{ token: string }>(
+        'SELECT token FROM device_tokens WHERE user_id = $1',
+        [n.recipient_user_id],
+      );
+      return r.rows;
+    });
+    if (devices.length === 0) {
+      await this.finalizePush(n.id, 'pending', n.push_attempts);
+      summary.waiting++;
+      return;
+    }
+    let delivered = false;
+    let capped = false;
+    let refused = false;
+    const dead: string[] = [];
+    for (const d of devices) {
+      try {
+        const result = await this.messaging.send({
+          to: d.token,
+          channel: 'push',
+          kind: 'assignment',
+          body: n.body,
+          data: { kind: n.kind, notification_id: n.id },
+        });
+        if (result.accepted) {
+          delivered = true;
         } else {
-          const attempts = n.push_attempts + 1;
-          const status = attempts >= PUSH_MAX_ATTEMPTS ? 'failed' : 'pending';
-          await c.query(
-            'UPDATE notifications SET push_status = $2, push_attempts = $3 WHERE id = $1',
-            [n.id, status, attempts],
-          );
-          if (status === 'failed') summary.failed++;
-          else summary.waiting++;
+          refused = true;
+          // The vendor says this address is dead: no retry can reach it, so the
+          // row goes. The token value is not logged.
+          if (result.tokenInvalid) dead.push(d.token);
+        }
+      } catch (e) {
+        if (e instanceof MessageBlocked && e.reason === 'cap_reached') {
+          capped = true;
+        } else {
+          throw e;
         }
       }
-      return summary;
+    }
+    if (dead.length > 0) {
+      const gone = await this.db.asJob((c) =>
+        c.query('DELETE FROM device_tokens WHERE token = ANY($1::text[])', [
+          dead,
+        ]),
+      );
+      summary.invalidTokensRemoved += gone.rowCount ?? 0;
+    }
+    if (delivered) {
+      await this.finalizePush(n.id, 'sent', n.push_attempts + 1);
+      summary.sent++;
+    } else if (capped && !refused) {
+      // The monthly cap, not the vendor: nothing was attempted, so no attempt is counted.
+      await this.finalizePush(n.id, 'pending', n.push_attempts);
+      summary.waiting++;
+    } else {
+      const attempts = n.push_attempts + 1;
+      const status = attempts >= PUSH_MAX_ATTEMPTS ? 'failed' : 'pending';
+      await this.finalizePush(n.id, status, attempts);
+      if (status === 'failed') summary.failed++;
+      else summary.waiting++;
+    }
+  }
+
+  private async finalizePush(
+    id: string,
+    status: 'pending' | 'sent' | 'failed',
+    attempts: number,
+  ): Promise<void> {
+    await this.db.asJob((c) =>
+      c.query(
+        `UPDATE notifications
+            SET push_status = $2, push_attempts = $3, push_claimed_at = NULL
+          WHERE id = $1`,
+        [id, status, attempts],
+      ),
+    );
+  }
+
+  /**
+   * Removes device tokens not refreshed within the retention window (retention_policy,
+   * `device_tokens`, 60 days). Runs daily from the scheduler, and at the start of each
+   * dispatch. `asOf` exists so a test
+   * can run it on a simulated clock; production passes nothing and gets now().
+   * Idempotent: a second run removes nothing new.
+   */
+  async purgeStaleDeviceTokens(asOf?: Date): Promise<number> {
+    return this.db.asJob(async (c) => {
+      if (asOf) {
+        await c.query("SELECT set_config('app.clock', $1, true)", [
+          asOf.toISOString(),
+        ]);
+      }
+      const r = await c.query<{ n: number }>(
+        'SELECT device_tokens_purge_stale() AS n',
+      );
+      return r.rows[0].n;
     });
   }
+}
+
+interface ClaimedNotification {
+  id: string;
+  recipient_user_id: string;
+  kind: string;
+  body: string;
+  push_attempts: number;
 }
