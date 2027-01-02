@@ -1,6 +1,5 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:goye_api/goye_api.dart';
 
 import '../../data/device_token.dart';
 import '../../data/session.dart';
@@ -58,19 +57,14 @@ final FutureProvider<bool> deviceRegistrationProvider = FutureProvider<bool>((
   if (platform == null) return false;
   final String? token = await ref.read(pushTokenSourceProvider).currentToken();
   if (token == null || token.isEmpty) return false;
-  await ref
-      .read(apiClientProvider)
-      .notificationsControllerRegister(
-        body: RegisterDeviceDto(token: token, platform: platform),
-      );
-  // Kept on the phone, with its owner, so sign-out can remove it from the server.
-  await rememberDeviceToken(
-    ref.read(localStoreProvider),
-    StoredDeviceToken(
-      token: token,
-      platform: platform,
-      userId: session.user?.id ?? '',
-    ),
+  // Registers, takes over a token the previous person held, and keeps the record
+  // (with its owner) on the phone, so sign-out can remove it from the server.
+  await registerDeviceToken(
+    api: ref.read(apiClientProvider),
+    store: ref.read(localStoreProvider),
+    token: token,
+    platform: platform,
+    userId: session.user?.id ?? '',
   );
   return true;
 });

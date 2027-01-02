@@ -3,7 +3,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:goye/data/device_token.dart';
 import 'package:goye/data/local_store.dart';
 import 'package:goye/data/session.dart';
-import 'package:goye/features/notifications/device_registration.dart';
 import 'package:goye_api/goye_api.dart';
 
 import 'support/fake_api.dart';
@@ -22,15 +21,6 @@ Future<MemoryLocalStore> _storeWith(StoredDeviceToken? token) async {
   await store.open();
   if (token != null) await rememberDeviceToken(store, token);
   return store;
-}
-
-/// A push token source that returns a fixed token, standing in for FCM.
-class _FixedToken implements PushTokenSource {
-  const _FixedToken(this.token);
-  final String? token;
-
-  @override
-  Future<String?> currentToken() async => token;
 }
 
 ApiClient _api(FakeTransport transport) =>
@@ -141,32 +131,30 @@ void main() {
     });
   });
 
-  group('a different person signing in takes the token over', () {
-    test('registers the phone token as the new person; the server moves it', () async {
+  group('signing in takes the token over (registerDeviceToken)', () {
+    test('a different person signing in: the server moves it, and the phone record follows', () async {
       // The phone's record still says user-1. user-2 signs in on the same phone.
       final MemoryLocalStore store = await _storeWith(_stored);
       final FakeTransport transport = FakeTransport(<String, Object? Function(ApiRequest)>{
         'POST /notifications/devices': (ApiRequest _) =>
             <String, Object?>{'ok': true, 'outcome': 'taken_over'},
       });
-      final ProviderContainer container = ProviderContainer(
-        overrides: [
-          sessionProvider.overrideWith(() => FixedSession(testSession(id: 'user-2'))),
-          localStoreProvider.overrideWithValue(store),
-          apiClientProvider.overrideWith((Ref ref) => _api(transport)),
-          pushTokenSourceProvider.overrideWithValue(const _FixedToken('tok-1')),
-        ],
+
+      final String outcome = await registerDeviceToken(
+        api: _api(transport),
+        store: store,
+        token: 'tok-1',
+        platform: 'android',
+        userId: 'user-2',
       );
-      addTearDown(container.dispose);
 
-      expect(await container.read(deviceRegistrationProvider.future), isTrue);
-
+      expect(outcome, 'taken_over');
       final List<ApiRequest> posts =
           transport.requestsTo('POST', '/notifications/devices');
       expect(posts, hasLength(1));
       expect(posts.single.body, containsPair('token', 'tok-1'));
-      // The phone now records user-2 as the owner, so sign-out removes the
-      // token on user-2's behalf and not user-1's.
+      // The phone now records user-2 as the owner, so sign-out removes the token
+      // on user-2's behalf and not user-1's.
       final StoredDeviceToken? now = await readStoredDeviceToken(store);
       expect(now?.token, 'tok-1');
       expect(now?.userId, 'user-2');
@@ -179,18 +167,15 @@ void main() {
       final MemoryLocalStore store = await _storeWith(_stored);
       final FakeTransport transport = FakeTransport(<String, Object? Function(ApiRequest)>{})
         ..failStatus = 0;
-      final ProviderContainer container = ProviderContainer(
-        overrides: [
-          sessionProvider.overrideWith(() => FixedSession(testSession(id: 'user-2'))),
-          localStoreProvider.overrideWithValue(store),
-          apiClientProvider.overrideWith((Ref ref) => _api(transport)),
-          pushTokenSourceProvider.overrideWithValue(const _FixedToken('tok-1')),
-        ],
-      );
-      addTearDown(container.dispose);
 
       await expectLater(
-        container.read(deviceRegistrationProvider.future),
+        registerDeviceToken(
+          api: _api(transport),
+          store: store,
+          token: 'tok-1',
+          platform: 'android',
+          userId: 'user-2',
+        ),
         throwsA(isA<ApiException>()),
       );
 
@@ -203,17 +188,16 @@ void main() {
         'POST /notifications/devices': (ApiRequest _) =>
             <String, Object?>{'ok': true, 'outcome': 'refreshed'},
       });
-      final ProviderContainer container = ProviderContainer(
-        overrides: [
-          sessionProvider.overrideWith(() => FixedSession(testSession(id: 'user-1'))),
-          localStoreProvider.overrideWithValue(store),
-          apiClientProvider.overrideWith((Ref ref) => _api(transport)),
-          pushTokenSourceProvider.overrideWithValue(const _FixedToken('tok-1')),
-        ],
-      );
-      addTearDown(container.dispose);
 
-      expect(await container.read(deviceRegistrationProvider.future), isTrue);
+      final String outcome = await registerDeviceToken(
+        api: _api(transport),
+        store: store,
+        token: 'tok-1',
+        platform: 'android',
+        userId: 'user-1',
+      );
+
+      expect(outcome, 'refreshed');
       expect((await readStoredDeviceToken(store))?.userId, 'user-1');
     });
   });

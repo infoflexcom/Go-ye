@@ -53,6 +53,31 @@ Future<void> rememberDeviceToken(
   await store.write(StoredDeviceToken.storeKey, token.toJson());
 }
 
+/// Registers this phone's token for [userId] and keeps the record on the phone.
+///
+/// Called when someone signs in. If the token was last held by another person on
+/// this phone, the server moves it to [userId] (outcome `taken_over`), and the
+/// phone's record is rewritten with the new owner. Nothing is written to the
+/// phone until the server has accepted the registration, so an offline sign-in
+/// leaves the previous record in place and throws the [ApiException].
+Future<String> registerDeviceToken({
+  required ApiClient api,
+  required LocalStore store,
+  required String token,
+  required String platform,
+  required String userId,
+}) async {
+  final ApiResponse<RegisterDeviceResult> response = await api
+      .notificationsControllerRegister(
+        body: RegisterDeviceDto(token: token, platform: platform),
+      );
+  await rememberDeviceToken(
+    store,
+    StoredDeviceToken(token: token, platform: platform, userId: userId),
+  );
+  return response.data.outcome;
+}
+
 /// Removes this phone's token from the server, then from the device.
 ///
 /// Returns true when the server no longer holds the token (removed now, or
