@@ -44,6 +44,12 @@ export interface DeliveryResult {
   providerId?: string;
   /** Why delivery failed. Safe to log: must not echo the recipient or body. */
   error?: string;
+  /**
+   * The vendor says this recipient address is dead (FCM: unregistered or not a
+   * valid registration token). The caller deletes the address, because no retry
+   * will ever reach it. Never set for a transient or payload failure.
+   */
+  tokenInvalid?: boolean;
 }
 
 /**

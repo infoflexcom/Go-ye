@@ -1182,12 +1182,12 @@ extension GoYeApi on ApiClient {
     );
   }
 
-  /// Register (or refresh) this device for push
-  Future<ApiResponse<dynamic>> notificationsControllerRegister({
+  /// Register this device for push. A token another user held is taken over by the caller.
+  Future<ApiResponse<RegisterDeviceResult>> notificationsControllerRegister({
     required RegisterDeviceDto body,
     String? bearerToken,
   }) {
-    return call<dynamic>((
+    return call<RegisterDeviceResult>((
       String baseUrl,
       Map<String, String> headers,
     ) => ApiRequest(
@@ -1200,6 +1200,7 @@ extension GoYeApi on ApiClient {
       expectStatus: 201,
     ),
       bearerToken: bearerToken,
+      decode: (json) => RegisterDeviceResult.fromJson(json as Map<String, dynamic>),
     );
   }
 

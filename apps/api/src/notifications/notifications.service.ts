@@ -26,6 +26,10 @@ export interface DispatchSummary {
   failed: number;
   /** Still pending: no real provider, no device yet, or the monthly push cap reached. */
   waiting: number;
+  /** Device tokens the vendor reported dead (unregistered), deleted this run. */
+  invalidTokensRemoved: number;
+  /** Device tokens not refreshed within the 60-day retention window, purged this run. */
+  staleTokensPurged: number;
 }
 
 /**
@@ -81,6 +85,14 @@ export class NotificationsService {
   async dispatchPending(limit = 100): Promise<DispatchSummary> {
     const push = this.messaging.channel('push');
     const real = !!push && push.providerName !== 'mock';
+    // Stale-token purge runs on every dispatch, even with no provider: it is
+    // housekeeping for the device table and does not depend on sending.
+    const staleTokensPurged = await this.db.asJob(async (c) => {
+      const r = await c.query<{ n: number }>(
+        'SELECT device_tokens_purge_stale() AS n',
+      );
+      return r.rows[0].n;
+    });
     const summary: DispatchSummary = {
       provider: push?.providerName ?? 'none',
       configured: real,
@@ -88,6 +100,8 @@ export class NotificationsService {
       sent: 0,
       failed: 0,
       waiting: 0,
+      invalidTokensRemoved: 0,
+      staleTokensPurged,
     };
     if (!real) {
       const n = await this.db.asJob(async (c) => {
@@ -140,6 +154,15 @@ export class NotificationsService {
             });
             if (result.accepted) delivered = true;
             else refused = true;
+            // The vendor says this address is dead: no retry can reach it, so
+            // the row goes. The token value is not logged.
+            if (!result.accepted && result.tokenInvalid) {
+              const gone = await c.query(
+                'DELETE FROM device_tokens WHERE token = $1',
+                [d.token],
+              );
+              summary.invalidTokensRemoved += gone.rowCount ?? 0;
+            }
           } catch (e) {
             if (e instanceof MessageBlocked && e.reason === 'cap_reached') {
               capped = true;

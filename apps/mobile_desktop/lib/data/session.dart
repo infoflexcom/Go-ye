@@ -375,9 +375,9 @@ class AuthController extends Notifier<SessionState> {
       orgUnitId: me?.orgUnitId,
     );
 
-    // A different person signing in on a shared phone must not inherit the
-    // previous person's device record.
-    await forgetOtherUsersToken(_store, currentUserId: caller.id);
+    // A different person signing in on a shared phone takes this phone's push
+    // token over when it registers (deviceRegistrationProvider). Nothing is
+    // dropped here, so there is no window where the phone has no token.
 
     if (refresh != null) await _store.write(_refreshKey, refresh);
     state = SessionState(

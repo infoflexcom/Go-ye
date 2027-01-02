@@ -238,6 +238,67 @@ describe('WhatsApp, push and email adapters', () => {
     ).resolves.toEqual({ accepted: false, error: 'fcm unreachable' });
   });
 
+  it('FCM marks only a dead token as tokenInvalid, never a payload or outage error', async () => {
+    const unregistered = (async () =>
+      jsonResponse(404, {
+        error: {
+          code: 404,
+          status: 'NOT_FOUND',
+          message: 'Requested entity was not found.',
+          details: [
+            {
+              '@type': 'type.googleapis.com/google.firebase.fcm.v1.FcmError',
+              errorCode: 'UNREGISTERED',
+            },
+          ],
+        },
+      })) as unknown as typeof fetch;
+    const ch = new FcmPushChannel('proj', async () => 'tok', unregistered);
+    await expect(
+      ch.send({ to: 'device-1', body: 'x', kind: 'followup_reminder' }),
+    ).resolves.toEqual({
+      accepted: false,
+      error: 'fcm 404',
+      tokenInvalid: true,
+    });
+
+    const badToken = (async () =>
+      jsonResponse(400, {
+        error: {
+          code: 400,
+          status: 'INVALID_ARGUMENT',
+          message:
+            'The registration token is not a valid FCM registration token',
+        },
+      })) as unknown as typeof fetch;
+    const bad = new FcmPushChannel('proj', async () => 'tok', badToken);
+    await expect(
+      bad.send({ to: 'device-1', body: 'x', kind: 'followup_reminder' }),
+    ).resolves.toMatchObject({ accepted: false, tokenInvalid: true });
+
+    const badPayload = (async () =>
+      jsonResponse(400, {
+        error: {
+          code: 400,
+          status: 'INVALID_ARGUMENT',
+          message: 'Invalid value at message.data',
+        },
+      })) as unknown as typeof fetch;
+    const payload = new FcmPushChannel('proj', async () => 'tok', badPayload);
+    await expect(
+      payload.send({ to: 'device-1', body: 'x', kind: 'followup_reminder' }),
+    ).resolves.toMatchObject({ accepted: false, tokenInvalid: false });
+
+    const outage = (async () =>
+      jsonResponse(503, {
+        error: { code: 503, status: 'UNAVAILABLE', message: 'try later' },
+      })) as unknown as typeof fetch;
+    const down503 = new FcmPushChannel('proj', async () => 'tok', outage);
+    await expect(
+      down503.send({ to: 'device-1', body: 'x', kind: 'followup_reminder' }),
+    ).resolves.toMatchObject({ accepted: false, tokenInvalid: false });
+  });
+
   it('SMTP adapter refuses a message with no body before connecting', async () => {
     let called = false;
     const channel = new SmtpEmailChannel('smtp://h', 'a@b.c', async () => {

@@ -76,19 +76,3 @@ Future<bool> removeDeviceToken({
   await store.remove(StoredDeviceToken.storeKey);
   return true;
 }
-
-/// Drops a token that belongs to someone other than [currentUserId].
-///
-/// Called when a different person signs in on the phone. The device-side record
-/// is removed so it cannot be used to act for the previous person. The server
-/// row can only be removed by its owner, so this does not touch it: that case is
-/// covered by the sign-out rule, and the gap is listed in OWNER_ACTIONS.
-Future<void> forgetOtherUsersToken(
-  LocalStore store, {
-  required String currentUserId,
-}) async {
-  final StoredDeviceToken? stored = await readStoredDeviceToken(store);
-  if (stored == null || stored.userId == currentUserId) return;
-  await store.open();
-  await store.remove(StoredDeviceToken.storeKey);
-}

@@ -46,8 +46,9 @@ String? devicePlatform() {
 /// Registers this install for push once someone is signed in and a token exists.
 ///
 /// Returns true when the token was registered. A missing token is not an error.
-/// Sign-out does not yet remove the token; that waits for a real token source,
-/// because there is nothing to remove while none is issued.
+/// If the token was last held by another person on this phone, the server moves
+/// it to the signed-in person (outcome `taken_over`), and the phone's record is
+/// rewritten with the new owner. Sign-out removes it again.
 final FutureProvider<bool> deviceRegistrationProvider = FutureProvider<bool>((
   Ref ref,
 ) async {

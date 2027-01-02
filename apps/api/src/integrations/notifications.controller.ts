@@ -25,6 +25,20 @@ import { MessageUsageReportModel } from '../common/api-models';
 import { DbService } from '../db/db.service';
 import { MessagingService } from './messaging.service';
 
+export type RegisterOutcome = 'created' | 'refreshed' | 'taken_over';
+
+export class RegisterDeviceResult {
+  @ApiProperty({ example: true })
+  ok: boolean;
+
+  @ApiProperty({
+    enum: ['created', 'refreshed', 'taken_over'],
+    description:
+      'created: new row. refreshed: this user already held it. taken_over: it moved from another user.',
+  })
+  outcome: RegisterOutcome;
+}
+
 export class RegisterDeviceDto {
   @ApiProperty({ description: 'FCM registration token from the device' })
   @IsString()
@@ -66,29 +80,28 @@ export class NotificationsController {
   }
 
   @Post('devices')
-  @ApiOperation({ summary: 'Register (or refresh) this device for push' })
-  @ApiCreatedResponse({ description: 'Registered.' })
+  @ApiOperation({
+    summary:
+      'Register this device for push. A token another user held is taken over by the caller.',
+  })
+  @ApiCreatedResponse({ type: RegisterDeviceResult })
   async register(
     @Req() req: AuthedRequest,
     @Body() dto: RegisterDeviceDto,
-  ): Promise<{ ok: true }> {
+  ): Promise<RegisterDeviceResult> {
     const user = callerOf(req);
-    // One token, one user. An upsert of your own token refreshes `last_seen`; a
-    // token that belongs to someone else is a 409 (unique violation, mapped by
-    // DatabaseErrorFilter), never a silent takeover — a handset that changes
-    // hands must sign out, which deletes the row.
-    await this.db.asUser(user.id, async (c) => {
-      await c.query(
-        `INSERT INTO device_tokens (user_id, token, platform)
-         VALUES ($1, $2, $3)
-         ON CONFLICT (token) DO UPDATE
-           SET last_seen = now(),
-               platform = EXCLUDED.platform
-         WHERE device_tokens.user_id = EXCLUDED.user_id`,
-        [user.id, dto.token, dto.platform],
+    // One token, one holder. The caller either creates the row, refreshes its
+    // own, or takes over a token another user held (the phone changed hands).
+    // The cross-user step is done by device_token_register (migration 027), the
+    // only place that may move a row between users; RLS is not widened.
+    const outcome = await this.db.asUser(user.id, async (c) => {
+      const r = await c.query<{ outcome: RegisterOutcome }>(
+        'SELECT device_token_register($1, $2) AS outcome',
+        [dto.token, dto.platform],
       );
+      return r.rows[0].outcome;
     });
-    return { ok: true };
+    return { ok: true, outcome };
   }
 
   @Delete('devices/:token')

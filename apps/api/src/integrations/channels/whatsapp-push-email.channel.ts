@@ -69,6 +69,28 @@ export class WhatsAppCloudChannel implements MessageChannel {
  * account; rather than pull in a Google SDK the adapter signs the JWT itself with
  * node:crypto, which is the whole of what the SDK does for this one call.
  */
+/**
+ * Does an FCM v1 error mean the device token itself is dead?
+ *
+ * FCM answers a token that was uninstalled or expired with 404 and errorCode
+ * UNREGISTERED. A malformed token is 400 INVALID_ARGUMENT with a message about
+ * the registration token. Any other 400 is a problem with the message, not the
+ * address, so it does not count: deleting a live phone's token over a bad
+ * payload would silently stop its pushes.
+ */
+export function fcmTokenIsDead(status: number, body: unknown): boolean {
+  const error = (body as { error?: unknown } | null)?.error as
+    { message?: unknown; details?: unknown } | undefined;
+  if (!error) return false;
+  const details = Array.isArray(error.details) ? error.details : [];
+  const unregistered = details.some(
+    (d) => (d as { errorCode?: unknown })?.errorCode === 'UNREGISTERED',
+  );
+  if (unregistered) return true;
+  const message = typeof error.message === 'string' ? error.message : '';
+  return status === 400 && /registration token/i.test(message);
+}
+
 @Injectable()
 export class FcmPushChannel implements MessageChannel {
   readonly kind = 'push' as const;
@@ -102,7 +124,12 @@ export class FcmPushChannel implements MessageChannel {
         }),
       });
       if (!res.ok) {
-        return { accepted: false, error: `fcm ${res.status}` };
+        const body = (await res.json().catch(() => ({}))) as unknown;
+        return {
+          accepted: false,
+          error: `fcm ${res.status}`,
+          tokenInvalid: fcmTokenIsDead(res.status, body),
+        };
       }
       const parsed = (await res.json().catch(() => ({}))) as { name?: string };
       return { accepted: true, providerId: parsed.name };

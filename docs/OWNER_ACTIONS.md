@@ -262,18 +262,24 @@ Then, as Admin: `POST /notifications/dispatch`. It returns `configured: true` an
   - Windows: the Firebase messaging plugin does not deliver to Windows desktop apps.
     Decide the Windows channel before the pilot: the in-app inbox only, or another
     service. This is an owner decision, not a code change.
-- **Open gap, decision needed:** a device token belongs to its owner, and the
-  database only lets that owner delete it. If a session expires on a phone before
-  the person signs out (so sign-out cannot run), the server keeps the row. A different
-  person signing in on that phone cannot remove it. The fix is a server-side release
-  of a token at sign-in, which needs an API change and a decision on who may make it.
-  Until then, treat a shared phone that had a token as a phone to reset.
+- **Gap closed (slice 5): a different person's token on a shared phone.** When someone
+  signs in on a phone, the phone registers its token and the server moves it to that
+  person (migration 027, `device_token_register`). Every move writes one audit row
+  (`device_token.takeover`: previous user, new user, time; no token value). The
+  previous person can no longer see or remove it, and the row is not left behind.
+  The app no longer needs to drop its record first.
+- **Owner action: stale-token purge needs a run.** A token the push service reports as
+  unregistered is deleted on the next dispatch. A token not refreshed in 60 days
+  (`retention_policy`, `device_tokens`) is purged on the same run. Nothing runs on a
+  timer: the purge runs only when an Admin calls `POST /notifications/dispatch`, so call
+  that route regularly (for example, daily) until a scheduler is added. Without it,
+  stale tokens are kept longer than 60 days.
 
 ---
 
 ## 6. Migration 025 — test on the real production database role before the pilot
 
-**Status: to do before the pilot.** Migration 025 (`reassign_visibility_members`) is
+**Status: to do before the pilot.** Migrations 025 (`reassign_visibility_members`) and 027 (`device_token_takeover`) are
 tested on the test database as the non-superuser app role, with RLS forced. It has
 not been run against the production database role.
 
@@ -282,6 +288,12 @@ not been run against the production database role.
 Run migrations against a copy of production with the production role, then:
 `GET /converts/:id` as a worker, as a pastor of the receiving parish, and as a sibling
 parish (expect 200, 200, 404). Confirm that `convert_audit` is readable only by Admin.
+
+Also for migration 027 (push token takeover): the takeover and purge functions run as the
+schema owner, so the owner role must bypass row-level security (the same requirement as
+`DATABASE_ADMIN_URL`). On the same copy, register a token as one user, then register it as
+another: expect `outcome: taken_over`, one `device_token.takeover` row, and the first user
+no longer able to see the token.
 
 ### What proves it worked
 
@@ -384,6 +396,6 @@ same as no checklist.
 | 3 | iOS signed build + TestFlight | **Ready, waiting on owner** | Build installed on a phone, signing in |
 | 4 | COMPLIANCE §9 signature | **Ready, waiting on owner** | Three signed rows, status line dated |
 | 5 | PUSH-REQUIRED: Firebase credentials | **Required before national rollout** | `POST /notifications/dispatch` shows `configured: true`; a push reaches a phone |
-| 6 | Migration 025 on the production role | **To do before the pilot** | The three access checks in section 6 pass on a production copy |
+| 6 | Migrations 025 and 027 on the production role | **To do before the pilot** | The access checks and the takeover check in section 6 pass on a production copy |
 | 7 | Real-device check on Android, iPhone and Windows | **Ready, waiting on owner** | A dated note per device with a pass or fail for each step in §7 |
 | 8 | Native-speaker review of the translations | **Ready, waiting on owner** | Reviewer and date on every row of `docs/TRANSLATION_REVIEW.md` |

@@ -1633,13 +1633,35 @@ Docker `53190352171`; Infra `53190352078`.
 
 | Item | Status | Evidence |
 |---|---|---|
-| 1. Sign-out and user switch remove this phone's token from the server and the device | **Partly complete.** Sign-out is done. A different person signing in clears the device record only; the server row of the previous person cannot be removed from the app (RLS allows only the owner). | `data/device_token.dart` (`removeDeviceToken`, `forgetOtherUsersToken`), `data/session.dart` (`signOut` returns false and stays signed in until the server removal succeeds), `common/sign_out.dart`. Tests: `test/device_token_test.dart` (DELETE sent; device record cleared; 404 counts as removed; offline and 500 keep the record; sign-out through the real `AuthController`; other person's record dropped). Gap and decision: OWNER_ACTIONS §5. |
+| 1. Sign-out and user switch remove this phone's token from the server and the device | **Complete (closed in Slice 5).** Sign-out removes the token. A different person signing in now takes the token over on the server (Slice 5, migration 027), so the previous person's row is no longer left behind. | `data/device_token.dart` (`removeDeviceToken`), `data/session.dart` (`signOut` returns false and stays signed in until the server removal succeeds), `common/sign_out.dart`. Tests: `test/device_token_test.dart`. Server: Slice 5 below. Owner note: OWNER_ACTIONS §5. |
 | 2. Reassign sheet driven end to end (Area leader): pick, confirm, success; and the 403 case | Complete | `test/convert_reassign_flow_test.dart`: success test checks the confirmation appears before any request, the PATCH body carries the parish and worker, and the success message shows; 403 test checks the refusal is shown and no success is. Run in CI (Flutter analyze and test success). |
 | 3. Unread badge on More and on the notifications entry | Complete | `features/shell/app_shell.dart` (`_badged`; More item; More sheet row; sidebar row). `test/notification_badge_test.dart`: count on the bottom bar, on the More sheet entry, none at zero, on the wide sidebar. Run in CI. |
 | 4. Owner actions: real-device checks (Android, iPhone, Windows), native review, Firebase credentials | Complete as documentation; none of the checks has been run | `docs/OWNER_ACTIONS.md` §5 (Firebase status, Windows caveat, expired-session gap), §7 (device checks, step lists for edit, reassign and inbox), §8 (native review); closing table rows 7 and 8. `docs/TRANSLATION_REVIEW.md` gained `signOutBlocked`. |
 
-Why DONE is not written: item 1 is partly complete (above). The cross-user server removal needs a decision on who may release a token, and an API change; it is not done here.
+Why DONE was not written for Slice 4: item 1 was partly complete at that point. Slice 5 closes it (below).
 
 Not claimed: no real device was used; no Firebase credentials or push token exist, so nothing has been pushed to a phone; the translations are drafts.
 
 Process note: the sandbox restore left the local branch on the base commit with partial files. The branch was reset to the remote head (`8aa0f09`) and this slice's files were committed on top. Nothing from the remote was overwritten.
+
+## Slice 5 — push token takeover (closes Slice 4 item 1) — not DONE
+
+Status: code and tests complete on the branch; DONE is written only when CI is green on the pushed commit (CI evidence below, once it has run).
+
+| Item | Status | Evidence |
+|---|---|---|
+| 1. Token takeover: `POST /notifications/devices` moves another user's token to the caller (`user_id`, `updated_at`), no 409 | Complete | Migration `027_device_token_takeover.sql`: `device_token_register` (SECURITY DEFINER, acts only for `app_user_id()`, RLS unchanged). `integrations/notifications.controller.ts` returns `outcome` (`created`, `refreshed`, `taken_over`). Real DB: `test/hierarchy/device-tokens.e2e-spec.ts` ("a different user registering the token takes it over"). |
+| 2. Audit entry on every takeover (old user, new user, time; no token value) | Complete | Same function writes `audit_logs` `device_token.takeover` (`details.from_user_id`, `to_user_id`, `at`). Test: "writes one audit row per takeover ... no token value" (a refresh by the same holder writes none). |
+| 3. Stale tokens: FCM unregistered or invalid deletes the row | Complete | `message-channel.ts` (`DeliveryResult.tokenInvalid`); `channels/whatsapp-push-email.channel.ts` (`fcmTokenIsDead`: UNREGISTERED, or 400 about the registration token; a payload or outage error is not dead). `notifications.service.ts` deletes it during dispatch. Tests: `src/unit/integrations.spec.ts` ("marks only a dead token"), `device-tokens.e2e-spec.ts` ("deletes a token FCM reports dead, and keeps a live one"). |
+| 4. Purge tokens not refreshed in 60 days, under `retention_policy` | Complete | `retention_policy` row `device_tokens` (60 days, only inactive); `device_tokens_purge_stale()` reads it and uses `app_now()`. Dispatch runs it on every call. Tests on the simulated clock: "removes only tokens not refreshed in 60 days" (60 days kept, 61 removed); "window is the retention_policy row"; "dispatch runs the purge and reports it". **Not scheduled**: it runs only when an Admin calls `POST /notifications/dispatch` (OWNER_ACTIONS §5). |
+| 5. App: remove the 409 workaround; sign-in registers and takes over; Flutter tests | Code complete; Flutter tests not run locally (no Flutter SDK in the sandbox) | `data/device_token.dart`: `forgetOtherUsersToken` removed. `data/session.dart`: its call removed. `features/notifications/device_registration.dart`: comments updated. `test/device_token_test.dart`: the workaround tests replaced by takeover tests (register on sign-in, record moves to the new owner, offline keeps the old record, same person refreshes). Run by CI (Flutter analyze and test). |
+| 6. Real-DB tests: takeover; no read, list or delete of another's token; audit; purge removes only old rows; regular registration | Complete (local) | `test/hierarchy/device-tokens.e2e-spec.ts` (12 tests), `test/hierarchy/phase4.e2e-spec.ts` (the old 403 expectation changed to the takeover contract). Local run: full API suite 33 of 33 suites, 538 of 538 tests, coverage thresholds met (`npm run test:cov`, CI command). |
+| 7. Docs and generated code: OWNER_ACTIONS §5, PERMISSION_MATRIX, COMPLIANCE (token retention 3.6), PROGRESS; OpenAPI and Dart client regenerated | Complete | `apps/api/openapi.json` and `packages/shared/lib/src/{models,operations}.dart` regenerated with `npm run openapi` and `tools/gen_dart_client.py`. CI's drift check runs on the pushed commit. |
+
+Corrections recorded here:
+- The old comment in `notifications.controller.ts` said another user's token returns 409. The real answer was 403 `outside_scope` (RLS, SQLSTATE 42501, mapped in `common/errors.ts`). Both are gone now: the takeover returns 201.
+- `device_tokens` had no `updated_at` column; migration 027 adds it.
+
+Assumption to confirm on production (OWNER_ACTIONS §6): the migration owner bypasses row-level security, as `DATABASE_ADMIN_URL` already requires. The takeover and purge functions depend on it.
+
+Not run locally: the KPI probe (`test/kpi-probe/run.py`) needs `psql`, which the sandbox does not have; CI runs it. No Flutter SDK, so `flutter analyze` and `flutter test` run in CI only. No real device was used.

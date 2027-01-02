@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:goye/data/device_token.dart';
 import 'package:goye/data/local_store.dart';
 import 'package:goye/data/session.dart';
+import 'package:goye/features/notifications/device_registration.dart';
 import 'package:goye_api/goye_api.dart';
 
 import 'support/fake_api.dart';
@@ -21,6 +22,15 @@ Future<MemoryLocalStore> _storeWith(StoredDeviceToken? token) async {
   await store.open();
   if (token != null) await rememberDeviceToken(store, token);
   return store;
+}
+
+/// A push token source that returns a fixed token, standing in for FCM.
+class _FixedToken implements PushTokenSource {
+  const _FixedToken(this.token);
+  final String? token;
+
+  @override
+  Future<String?> currentToken() async => token;
 }
 
 ApiClient _api(FakeTransport transport) =>
@@ -131,21 +141,80 @@ void main() {
     });
   });
 
-  group('a different person signing in', () {
-    test('drops the previous person record from the phone', () async {
+  group('a different person signing in takes the token over', () {
+    test('registers the phone token as the new person; the server moves it', () async {
+      // The phone's record still says user-1. user-2 signs in on the same phone.
       final MemoryLocalStore store = await _storeWith(_stored);
+      final FakeTransport transport = FakeTransport(<String, Object? Function(ApiRequest)>{
+        'POST /notifications/devices': (ApiRequest _) =>
+            <String, Object?>{'ok': true, 'outcome': 'taken_over'},
+      });
+      final ProviderContainer container = ProviderContainer(
+        overrides: [
+          sessionProvider.overrideWith(() => FixedSession(testSession(id: 'user-2'))),
+          localStoreProvider.overrideWithValue(store),
+          apiClientProvider.overrideWith((Ref ref) => _api(transport)),
+          pushTokenSourceProvider.overrideWithValue(const _FixedToken('tok-1')),
+        ],
+      );
+      addTearDown(container.dispose);
 
-      await forgetOtherUsersToken(store, currentUserId: 'user-2');
+      expect(await container.read(deviceRegistrationProvider.future), isTrue);
 
-      expect(await readStoredDeviceToken(store), isNull);
+      final List<ApiRequest> posts =
+          transport.requestsTo('POST', '/notifications/devices');
+      expect(posts, hasLength(1));
+      expect(posts.single.body, containsPair('token', 'tok-1'));
+      // The phone now records user-2 as the owner, so sign-out removes the
+      // token on user-2's behalf and not user-1's.
+      final StoredDeviceToken? now = await readStoredDeviceToken(store);
+      expect(now?.token, 'tok-1');
+      expect(now?.userId, 'user-2');
     });
 
-    test('keeps the record when it is the same person', () async {
+    test('offline at sign-in: the previous record is kept and nothing claims the token', () async {
+      // The register call is the only thing that changes ownership. If it fails
+      // (offline), the record is left as it was: the phone does not pretend the
+      // token is the new person's until the server has accepted it.
       final MemoryLocalStore store = await _storeWith(_stored);
+      final FakeTransport transport = FakeTransport(<String, Object? Function(ApiRequest)>{})
+        ..failStatus = 0;
+      final ProviderContainer container = ProviderContainer(
+        overrides: [
+          sessionProvider.overrideWith(() => FixedSession(testSession(id: 'user-2'))),
+          localStoreProvider.overrideWithValue(store),
+          apiClientProvider.overrideWith((Ref ref) => _api(transport)),
+          pushTokenSourceProvider.overrideWithValue(const _FixedToken('tok-1')),
+        ],
+      );
+      addTearDown(container.dispose);
 
-      await forgetOtherUsersToken(store, currentUserId: 'user-1');
+      await expectLater(
+        container.read(deviceRegistrationProvider.future),
+        throwsA(isA<ApiException>()),
+      );
 
-      expect(await readStoredDeviceToken(store), isNotNull);
+      expect((await readStoredDeviceToken(store))?.userId, 'user-1');
+    });
+
+    test('the same person signing in again just refreshes; the record stays', () async {
+      final MemoryLocalStore store = await _storeWith(_stored);
+      final FakeTransport transport = FakeTransport(<String, Object? Function(ApiRequest)>{
+        'POST /notifications/devices': (ApiRequest _) =>
+            <String, Object?>{'ok': true, 'outcome': 'refreshed'},
+      });
+      final ProviderContainer container = ProviderContainer(
+        overrides: [
+          sessionProvider.overrideWith(() => FixedSession(testSession(id: 'user-1'))),
+          localStoreProvider.overrideWithValue(store),
+          apiClientProvider.overrideWith((Ref ref) => _api(transport)),
+          pushTokenSourceProvider.overrideWithValue(const _FixedToken('tok-1')),
+        ],
+      );
+      addTearDown(container.dispose);
+
+      expect(await container.read(deviceRegistrationProvider.future), isTrue);
+      expect((await readStoredDeviceToken(store))?.userId, 'user-1');
     });
   });
 }

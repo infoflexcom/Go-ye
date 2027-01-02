@@ -111,32 +111,45 @@ describe('Integrations and message accounting (real Postgres)', () => {
     );
     expect(rows.rows[0].user_id).toBe(fixture.users.parish1.id);
 
-    // Another account claiming the same token is refused, not a takeover. RLS
-    // rejects the conflicting UPDATE (403) before the unique index would report
-    // a 409, which is the stronger of the two outcomes; the old owner keeps
-    // receiving its reminders until it signs out.
-    await http()
+    // Another account claiming the same token takes it over (the phone changed
+    // hands). The row moves; the previous owner no longer holds it.
+    const taken = await http()
       .post('/notifications/devices')
       .set(auth(admin))
       .send({ token, platform: 'android' })
-      .expect(403);
-    const still = await db.query(
+      .expect(201);
+    expect(taken.body).toEqual({ ok: true, outcome: 'taken_over' });
+    const moved = await db.query(
       'SELECT user_id FROM device_tokens WHERE token = $1',
       [token],
     );
-    expect(still.rows[0].user_id).toBe(fixture.users.parish1.id);
+    expect(moved.rows).toHaveLength(1);
+    expect(moved.rows[0].user_id).toBe(fixture.users.admin.id);
 
-    // Re-registering your own token is idempotent (it refreshes last_seen).
-    await http()
-      .post('/notifications/devices')
-      .set(auth(parish))
-      .send({ token, platform: 'android' })
-      .expect(201);
-
-    // Sign-out removes it, and afterwards the row is gone for everyone.
+    // The previous owner cannot see or remove the token it no longer holds: its
+    // sign-out removes nothing and the row stays with the new owner.
     await http()
       .delete(`/notifications/devices/${encodeURIComponent(token)}`)
       .set(auth(parish))
+      .expect(204);
+    const kept = await db.query(
+      'SELECT user_id FROM device_tokens WHERE token = $1',
+      [token],
+    );
+    expect(kept.rows[0].user_id).toBe(fixture.users.admin.id);
+
+    // Re-registering your own token is idempotent (it refreshes last_seen).
+    const refreshed = await http()
+      .post('/notifications/devices')
+      .set(auth(admin))
+      .send({ token, platform: 'android' })
+      .expect(201);
+    expect(refreshed.body).toEqual({ ok: true, outcome: 'refreshed' });
+
+    // Sign-out by the current owner removes it, and afterwards the row is gone for everyone.
+    await http()
+      .delete(`/notifications/devices/${encodeURIComponent(token)}`)
+      .set(auth(admin))
       .expect(204);
     expect(
       (await db.query('SELECT 1 FROM device_tokens WHERE token = $1', [token]))

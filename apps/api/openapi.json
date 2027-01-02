@@ -53,7 +53,7 @@
     "/notifications/devices": {
       "post": {
         "operationId": "NotificationsController_register",
-        "summary": "Register (or refresh) this device for push",
+        "summary": "Register this device for push. A token another user held is taken over by the caller.",
         "parameters": [],
         "requestBody": {
           "required": true,
@@ -67,7 +67,14 @@
         },
         "responses": {
           "201": {
-            "description": "Registered."
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RegisterDeviceResult"
+                }
+              }
+            }
           }
         },
         "tags": [
@@ -3857,6 +3864,28 @@
         "required": [
           "token",
           "platform"
+        ]
+      },
+      "RegisterDeviceResult": {
+        "type": "object",
+        "properties": {
+          "ok": {
+            "type": "boolean",
+            "example": true
+          },
+          "outcome": {
+            "type": "string",
+            "enum": [
+              "created",
+              "refreshed",
+              "taken_over"
+            ],
+            "description": "created: new row. refreshed: this user already held it. taken_over: it moved from another user."
+          }
+        },
+        "required": [
+          "ok",
+          "outcome"
         ]
       },
       "RequestOtpDto": {

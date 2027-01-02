@@ -4362,6 +4362,46 @@ class RegisterDeviceDto {
           .toList();
 }
 
+/// `RegisterDeviceResult` from the OpenAPI schema.
+class RegisterDeviceResult {
+  final bool ok;
+  final String outcome;
+
+  const RegisterDeviceResult({
+    required this.ok,
+    required this.outcome,
+  });
+
+  factory RegisterDeviceResult.fromJson(Map<String, dynamic> json) {
+    return RegisterDeviceResult(
+      ok: json['ok'] as bool,
+      outcome: json['outcome'] as String,
+    );
+  }
+
+  Map<String, dynamic> toJson() {
+    final map = <String, dynamic>{};
+    map['ok'] = ok;
+    map['outcome'] = outcome;
+    return map;
+  }
+
+  RegisterDeviceResult copyWith({
+    bool? ok,
+    String? outcome,
+  }) {
+    return RegisterDeviceResult(
+      ok: ok ?? this.ok,
+      outcome: outcome ?? this.outcome,
+    );
+  }
+
+  static List<RegisterDeviceResult> listFromJson(dynamic json) =>
+      (json as List<dynamic>? ?? const <dynamic>[])
+          .map((e) => RegisterDeviceResult.fromJson(e as Map<String, dynamic>))
+          .toList();
+}
+
 /// `RequestOtpDto` from the OpenAPI schema.
 class RequestOtpDto {
   final String phone;

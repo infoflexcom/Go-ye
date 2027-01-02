@@ -45,6 +45,8 @@ Legend: ✅ allowed · 👁 view-only · ❌ denied · — not applicable.
 | Export (PDF/Excel/CSV) | ✅ within visibility | ✅ within visibility | ✅ within visibility | ✅ within visibility | ✅ within visibility | ✅ within visibility | ✅ within visibility | ❌ | ❌ |
 | Promote Planted convert → member | ✅ | ✅ own/subtree§ | ✅ own/subtree§ | ✅ own/subtree§ | ✅ own/subtree§ | ✅ own/subtree§ | ✅ own | ❌ | ❌ |
 | Manage hierarchy / users | ✅ | ❌ (own unit info only) | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ |
+| Register this phone's push token (takes over a token last held by another user on sign-in) | ✅ own | ✅ own | ✅ own | ✅ own | ✅ own | ✅ own | ✅ own | ✅ own | ✅ own |
+| Read, list, or delete another user's push token | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ |
 
 \* Follow-up workers may add converts only where the parish/area permits; default is own unit.
 † Soul-winners and follow-up workers see their own unit's records plus converts assigned to them; they never see siblings/parents or other units' subtrees.
@@ -57,6 +59,7 @@ Legend: ✅ allowed · 👁 view-only · ❌ denied · — not applicable.
 - Admin drill-down: Global > Country > Regions (each with totals) > Provinces > Zones > Areas > Parishes > individual converts.
 - Member edits follow the subtree for leaders (`app_can_edit_member`, migration 025); a member outside it is refused with 403 by the API and by RLS. Every member edit is written to `member_audit`.
 - Audit tables (`convert_audit`, `member_audit`) are readable by Admin only, in RLS and in the API (`@Roles('ADMIN')`). The API masks every `phone` in an audit response to its last three digits. Retention is 24 months; see `docs/COMPLIANCE.md` §10.
+- Push tokens (`device_tokens`) are owned by one user and protected by RLS (`device_tokens_own`). No role, Admin included, can read, list, update or delete another user's token. The one cross-user step is the takeover in `device_token_register` (migration 027): it acts only for the signed-in caller, never for a user named in its arguments, and writes an audit row (`device_token.takeover`, no token value) on every takeover. The policy itself is not widened.
 - Duplicate member phone = warn, not block. Convert consent is mandatory (consent_given must be true) before storing.
 
 ## Flutter controls (Slice 3)
