@@ -1,0 +1,83 @@
+name: Android — debug build
+
+on:
+  push:
+    branches: [main, 'arena/**']
+    paths:
+      - 'apps/mobile_desktop/**'
+      - '.github/workflows/android.yml'
+  pull_request:
+    paths:
+      - 'apps/mobile_desktop/**'
+      - '.github/workflows/android.yml'
+  workflow_dispatch:
+
+concurrency:
+  group: android-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  FLUTTER_VERSION: '3.47.8'
+
+jobs:
+  build-apk:
+    name: flutter build apk --debug
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: apps/mobile_desktop
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: stable
+          cache: true
+
+      - name: Accept Android SDK licences
+        run: yes | $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager --licenses || true
+
+      - name: Pub get
+        run: flutter pub get
+
+      - name: Build debug APK
+        run: |
+          if ! flutter build apk --debug > /tmp/apk.log 2>&1; then
+            # Publish *why* Gradle failed: the log itself is not always readable
+            # from the environment that reviews the run.
+            # Include the raw tail as well as the grepped lines: the actual cause
+            # is often a Gradle message with no prefix the grep knows (this run
+            # reported "Run with --stacktrace" and nothing else, which is advice,
+            # not a cause). 5500 chars is the annotation budget.
+            {
+              grep -E "^(FAILURE|\* What went wrong|> |error:|Execution failed|Caused by|e: |Could not)" /tmp/apk.log \
+                | tail -n 10
+              echo "--- raw tail ---"
+              tail -n 25 /tmp/apk.log
+            } | tr '\n' '~' | cut -c1-5500 > /tmp/apk-why.txt
+            tail -n 60 /tmp/apk.log
+            echo "::error title=APK build failed::$(cat /tmp/apk-why.txt)"
+            exit 1
+          fi
+          tail -n 5 /tmp/apk.log
+
+      - name: Verify APK exists
+        run: |
+          ls -la build/app/outputs/flutter-apk/
+          test -f build/app/outputs/flutter-apk/app-debug.apk
+
+      # NOTE: `defaults.run.working-directory` does not apply to `uses:` steps,
+      # so artifact paths must be repo-root relative.
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: goye-android-debug-apk
+          path: apps/mobile_desktop/build/app/outputs/flutter-apk/app-debug.apk
+          if-no-files-found: error
+          retention-days: 14

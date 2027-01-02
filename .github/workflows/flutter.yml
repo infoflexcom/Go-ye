@@ -1,0 +1,188 @@
+name: Flutter — analyze and test
+
+on:
+  push:
+    branches: [main, 'arena/**']
+    paths:
+      - 'apps/mobile_desktop/**'
+      - 'docs/phase-*-demo.md'
+      - 'tools/check_demo_docs.py'
+      - 'tools/test_check_demo_docs.py'
+      - 'tools/check_doc_screens.py'
+      - 'tools/test_check_doc_screens.py'
+      - 'docs/**.md'
+      - 'tools/flutter_test_failures.py'
+      - '.github/workflows/flutter.yml'
+  pull_request:
+    paths:
+      - 'apps/mobile_desktop/**'
+      - 'docs/phase-*-demo.md'
+      - 'tools/check_demo_docs.py'
+      - 'tools/test_check_demo_docs.py'
+      - 'tools/check_doc_screens.py'
+      - 'tools/test_check_doc_screens.py'
+      - 'docs/**.md'
+      - 'tools/flutter_test_failures.py'
+      - '.github/workflows/flutter.yml'
+  workflow_dispatch:
+
+concurrency:
+  group: flutter-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  FLUTTER_VERSION: '3.47.8'
+
+jobs:
+  analyze-test:
+    name: Analyze and widget tests
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: apps/mobile_desktop
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: stable
+          cache: true
+
+      # The version check runs here as well as in openapi-client.yml, because a
+      # change to pubspec.yaml alone matches this workflow's paths and not that
+      # one -- which is exactly the change that caused the drift (A-31).
+      # `working-directory: .` is the repository root; this job's default is the
+      # app directory, and both scripts resolve paths from the root.
+      - name: Version sources agree (pubspec, compiled default, API fallbacks)
+        working-directory: .
+        run: |
+          python3 tools/test_check_version.py
+          python3 tools/check_version.py
+
+      # Demo docs name screens and buttons; a doc that invents one is a defect.
+      # Runs after the version check because the two share the "only ever saw a
+      # clean tree" problem (D-58) and are mutation-tested the same way.
+      - name: Demo docs name only screens, keys and files that exist
+        working-directory: .
+        run: |
+          python3 tools/test_check_demo_docs.py
+          python3 tools/check_demo_docs.py
+
+      # Catches the class of defect a route checker cannot see: prose telling a
+      # reader to tap something that is not there. The app has no Settings screen,
+      # and three documents said it did (D-72).
+      - name: No document points at a Settings screen the app does not have
+        working-directory: .
+        run: |
+          python3 tools/test_check_doc_screens.py
+          python3 tools/check_doc_screens.py
+
+      - name: Versions
+        run: flutter --version
+
+      - name: Pub get
+        run: flutter pub get
+
+      # `flutter analyze` writes its diagnostics to stdout, which is not
+      # readable in this environment, so failures are re-published as
+      # annotations: one per diagnostic plus a catch-all with the head of the
+      # output.
+      - name: Analyze
+        run: |
+          if ! flutter analyze --fatal-infos > /tmp/analyze.log 2>&1; then
+            cat /tmp/analyze.log
+            n=0
+            while IFS= read -r line; do
+              case "$line" in
+                *" • "*)
+                  n=$((n + 1))
+                  echo "::error title=flutter analyze::$(echo "$line" | sed 's/^ *//' | cut -c1-900)" ;;
+              esac
+            done < /tmp/analyze.log
+            if [ "$n" -eq 0 ]; then
+              msg=$(head -c 900 /tmp/analyze.log | tr '\n' ' ')
+              echo "::error title=flutter analyze::$msg"
+            fi
+            exit 1
+          fi
+          cat /tmp/analyze.log
+
+      - name: Test
+        # A hung test file must not take the job with it, and a single opaque
+        # "Test" step says nothing about WHICH file hung. Each file gets its own
+        # bounded run and its own annotation.
+        timeout-minutes: 25
+        run: |
+          status=0
+          : > /tmp/test.json
+          for f in $(ls test/*_test.dart); do
+            echo "--- flutter test $f"
+            # 300 s per FILE: the whole suite once finished in 96 s, so a file that
+            # needs longer is hanging, not slow.
+            # `|| rc=$?` and not a bare call: the step runs under `set -e`, so a
+            # bare failing command aborts the whole loop at the first red file —
+            # before the `case` below can emit the annotation that says WHICH file.
+            # That is why three runs reported nothing but "exit code 1".
+            rc=0
+            timeout 300 flutter test "$f" --reporter json --timeout=30s \
+              > /tmp/t.json 2> /tmp/t.err || rc=$?
+            case "$rc" in
+              0) ;;   # green
+              124) echo "::error title=flutter test $f::TIMED OUT after 300 s — this file hangs, it is not slow"
+                   status=1 ;;
+              1)   if [ -s /tmp/t.json ]; then
+                     # A genuine test failure; the annotator below reports each one
+                     # by name. Still record the file in case the JSON is truncated.
+                     echo "::warning title=flutter test $f::failed (see per-test annotations)"
+                   else
+                     echo "::error title=flutter test $f::failed with no report — compile or load error"
+                     tail -c 1500 /tmp/t.err | tr '\n' ' '
+                   fi
+                   status=1 ;;
+              *)   echo "::error title=flutter test $f::exited $rc"
+                   tail -c 1500 /tmp/t.err | tr '\n' ' '
+                   status=1 ;;
+            esac
+            # Keep only complete JSON lines: a timed-out file leaves a half-written
+            # line, and a malformed line makes the annotator give up on the rest.
+            # Each file's report is annotated on its own, not concatenated: test ids
+            # restart at 1 in every `flutter test` process, so merging two files
+            # makes one file's failures overwrite the other's names and messages.
+            case "$rc" in
+              0) ;;
+              124) ;;
+              *) python3 ../../tools/flutter_test_failures.py /tmp/t.json || true ;;
+            esac
+            cp /tmp/t.json "/tmp/report-$(basename "$f" .dart).json" 2>/dev/null || true
+          done
+          # A short, greppable summary. Annotations are capped and long ones get
+          # dropped entirely, so the durable copy is a file uploaded as an artifact
+          # (fetchable with `gh run download` even when the job-log endpoint is not).
+          {
+            echo "flutter test summary — $(date -u +%FT%TZ)"
+            grep -h '"type":"error"' /tmp/report-*.json 2>/dev/null | cut -c1-400 | head -40
+          } > /tmp/test-summary.txt || true
+          tail -c 4000 /tmp/test-summary.txt
+
+          if [ "$status" -ne 0 ]; then
+            # Annotations have been unreliable here (long ones are dropped, and a
+            # `::group::` or `set -e` can swallow them), so the failing gate prints
+            # the reason on its own run page as well.
+            echo "===== failure detail ====="
+            grep -h '"type":"error"' /tmp/report-*.json 2>/dev/null | head -30 | cut -c1-500
+            echo "=========================="
+            echo "::error title=flutter test::at least one file failed — see the goye-flutter-diagnostics artifact"
+            exit 1
+          fi
+
+      - name: Upload test diagnostics
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: goye-flutter-diagnostics
+          path: |
+            /tmp/test-summary.txt
+            /tmp/report-*.json
+          if-no-files-found: warn
+          retention-days: 7

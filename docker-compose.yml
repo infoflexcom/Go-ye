@@ -1,0 +1,62 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: goye
+      POSTGRES_PASSWORD: goye
+      POSTGRES_DB: goye
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      # creates the non-superuser API role on first boot (RLS depends on it)
+      - ./docker/postgres-init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U goye"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "6379:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  api:
+    build:
+      context: ./apps/api
+      dockerfile: Dockerfile
+    environment:
+      PORT: 3000
+      # The API runs as a NON-superuser role so row-level security applies to it.
+      DATABASE_URL: postgresql://goye_app:goye_app@postgres:5432/goye
+      # Migrations need the owner role; the app never uses this connection for
+      # tenant data except pre-auth lookups (see docs/DECISIONS.md D-12).
+      DATABASE_ADMIN_URL: postgresql://goye:goye@postgres:5432/goye
+      MIGRATE_ON_START: "true"
+      # The API image runs with NODE_ENV=production, and the API refuses to
+      # start there on either development default secret — deliberately, because
+      # every token would be forgeable. Local compose therefore supplies long
+      # *development* secrets of its own; a real deployment sets both.
+      #
+      # They must differ. A single value for both means neither can be rotated
+      # alone, and the incident runbook in COMPLIANCE.md §7.3 rotates both (D-69).
+      JWT_SECRET: ${JWT_SECRET:-compose-only-development-secret-not-for-deployment}
+      TOKEN_PEPPER: ${TOKEN_PEPPER:-compose-only-development-pepper-not-for-deployment}
+      WRITE_OPENAPI: "false"
+      REDIS_URL: redis://redis:6379
+    ports:
+      - "3000:3000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
+volumes:
+  pgdata:
